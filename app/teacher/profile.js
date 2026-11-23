@@ -1,8 +1,19 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   profile.js — TehfizProfile — p23
+   profile.js — TehfizProfile — p24
+   Loaded by the teacher app only, from /app/teacher/profile.js?v=p24.
+
+   p24: a map holding several separate New lessons (saved before only one
+   was allowed) is tidied when the plan arrives: the latest lesson's New
+   part stays New, the others become Recent, and the result is saved
+   (tidyNew, TehfizMap.oneNew).
+
+   p24: ttMerge(id, serverTT) — a student's timetable as the calendar should
+   show it: the server's, except a part changed here and not sent yet. The
+   calendar used this device's copy whenever it had one, and that copy was
+   only refreshed when the student's Profile was opened, so on a second
+   device lessons set elsewhere were missing (and so were their "missed").
 
    p23: clock times follow Settings → Clock (12-hour unless 24-hour).
-   Loaded by the teacher app only, from /app/teacher/profile.js?v=p23.
 
    p16: applyLesson returns the map as it was (.before) and restoreMap puts
    it back, for an undone send; the PIN and code confirmations say when the
@@ -66,7 +77,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_PROFILE_VERSION = 'p23';
+const TEHFIZ_PROFILE_VERSION = 'p24';
 const K_TT = 'tehfiz_prof_tt';            // {sid: {days: {'1': {t:'17:00', len:45}, …}, lessons: [{at, len}]}}, 0 = Sunday — a cache
 const K_LSQ = 'tehfiz_prof_lsq';          // {sid: true} single lessons not yet on the server (p7)
 const K_MAPQ = 'tehfiz_prof_mapq';        // {sid: {pages, recent_auto, ayahs}} not yet on the server
@@ -155,6 +166,23 @@ function ttOf(id) {
   return { slots: t.days, tz: T() ? T().myTz() : null, lessons: t.lessons,
            next_lesson: c && c.timetable ? c.timetable.next_lesson || null : null };
 }
+/* p24: the server's timetable with this device's unsent changes on top, and
+   the device copy brought up to date on the way (as opening the Profile
+   does). Weekly times not yet sent are in this device's zone. */
+function ttMerge(id, tt) {
+  if (!tt) return ttOf(id);
+  const local = readJ(K_TT, {})[id];
+  const hasLocal = local && local.days && Object.keys(local.days).length;
+  // Same rule as loadPlan: weekly days set here before the server had any go up.
+  if (hasLocal && !Object.keys(tt.slots || {}).length && !readJ(K_TTQ, {})[id]) {
+    const q = readJ(K_TTQ, {}); q[id] = true; writeJ(K_TTQ, q); scheduleSave();
+  }
+  cacheTT(id, tt);
+  const t = timetable(id), daysQ = !!readJ(K_TTQ, {})[id], nlq = readJ(K_NLQ, {});
+  const myZ = T() ? T().myTz() : null;
+  return { slots: t.days, tz: daysQ ? myZ : (tt.tz || myZ), lessons: t.lessons,
+           next_lesson: Object.prototype.hasOwnProperty.call(nlq, id) ? nlq[id] : (tt.next_lesson || null) };
+}
 /* The student's own time zone when it differs from this device's, else ''. */
 function theirTz(id, ms) {
   const s = sync() && sync().student ? sync().student(id) : null;
@@ -193,6 +221,7 @@ async function loadPlan(id) {
     if (hasLocal && !Object.keys(p.timetable.slots || {}).length) { const q = readJ(K_TTQ, {}); q[id] = true; writeJ(K_TTQ, q); }
     plan = p;
     cachePlan(id, p);
+    tidyNew(id, (readJ(K_MAPQ, {})[id]) || p.map);   // p24
     const mq = readJ(K_MAPQ, {})[id];
     cacheTT(id, p.timetable);
     if (mq) { plan.map = { ...plan.map, pages: mq.pages, recent_auto: mq.recent_auto, ...(mq.ayahs != null ? { ayahs: mq.ayahs } : {}) }; }
@@ -248,6 +277,32 @@ async function flush() {
 }
 window.addEventListener('online', () => flush());
 function setNote(t) { saveNote = t; const el = $('tpfSaveNote'); if (el) el.textContent = t; }
+/* p24: one New lesson on the map (see the header). The latest lesson on
+   this device with a New part says which run is current. Returns true when
+   it changed the map (queued, to be saved). */
+function latestNewHalf(id) {
+  const M = window.TehfizMap;
+  let best = null, bestAt = '';
+  (sync() && sync().localSessionsFor ? sync().localSessionsFor(id) || [] : []).forEach((s) => {
+    const at = s.isoDate || s.dateYMD || '';
+    (s.segments || []).forEach((sg) => {
+      if (sg.type !== 'new' || !sg.startKey || !sg.endKey || at < bestAt) return;
+      const hs = M.halvesForRange(sg.startKey, sg.endKey);
+      if (hs.length) { best = hs[hs.length - 1]; bestAt = at; }
+    });
+  });
+  return best;
+}
+function tidyNew(id, map) {
+  const M = window.TehfizMap;
+  if (!M || !M.oneNew || !map || !M.valid(map.pages)) return false;
+  let fixed = M.oneNew(map.pages, latestNewHalf(id));
+  if (fixed === map.pages) return false;
+  if (map.recent_auto !== false) fixed = M.derive(fixed);
+  queueMap(id, fixed, map.recent_auto, map.ayahs);
+  scheduleSave();
+  return true;
+}
 /* p12: the ayahs always go with the pages, in step with them. */
 function queueMap(id, pages, recentAuto, ayahs) {
   const M = window.TehfizMap;
@@ -966,7 +1021,7 @@ function planFor(id, then) {
   if ((!c || Date.now() - (c.at || 0) > PLAN_FRESH_MS) && signedIn() && !fetching[id]) {
     fetching[id] = true;
     sync().api('/api/students/' + encodeURIComponent(id) + '/plan')
-      .then((p) => { cachePlan(id, p); cacheTT(id, p.timetable); if (then) then(cachedPlan(id)); })
+      .then((p) => { cachePlan(id, p); cacheTT(id, p.timetable); tidyNew(id, (readJ(K_MAPQ, {})[id]) || p.map); if (then) then(cachedPlan(id)); })
       .catch(() => {}).finally(() => { fetching[id] = false; });
   }
   return c;
@@ -1129,7 +1184,7 @@ function saveNextLesson(id, nx) {
   scheduleSave();
 }
 
-window.TehfizProfile = { open, close, isOpen: () => isOpen, nextLesson, nextOf, timetable, theirLine, ttOf, editLesson, setLessons, suggestPlan, startFromPlan,
+window.TehfizProfile = { open, close, isOpen: () => isOpen, nextLesson, nextOf, timetable, theirLine, ttOf, ttMerge, editLesson, setLessons, suggestPlan, startFromPlan,
   isEditing: () => !!(window.TehfizLesson && window.TehfizLesson.isOpen()),
   planFor, previewLesson, applyLesson, restoreMap, suggestNext, saveNextLesson, oldRotation, showMap, version: TEHFIZ_PROFILE_VERSION };
 })();

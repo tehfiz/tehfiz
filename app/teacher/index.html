@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz teacher app — v4_401
+     Tehfiz teacher app — v4_402
      Deployed from the `tehfiz` repo at app/teacher/index.html (the repo root
      is the web root). Locally, tehfiz-api/public/ is a clone of that repo:
      test with `npm run dev`, then commit and push from inside public/.
@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_401"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_402"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -2638,7 +2638,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_401';
+const APP_VERSION = 'v4_402';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -3962,6 +3962,13 @@ function switchView(mode) {
 
 let _activeJuzs = [];
 let _isFetchingJuz = false;
+/* v4_402: every redraw of the whole mushaf gets a new number, and a batch
+   drawing job stops once its number is out of date. The jobs add 3 pages per
+   animation frame and were never cancelled, and a hidden tab pauses frames.
+   So a juz still drawing (say 28) carried on after the next juz (say 1)
+   cleared the page, and its last pages turned up between Juz 1's, 3 at a time. */
+let _mushafGen = 0;
+
 let _infiniteScrollObserver = null;
 
 // ═══════════════════════════════════════════════════════════════════
@@ -4003,6 +4010,7 @@ async function loadJuz(juzNum, appendMode = 'replace') {
   if (appendMode === 'replace') {
     const ji=document.getElementById('jumpPageInput');
     if(ji && !_jumpTargetPage) ji.value=startPage; // don't overwrite while jumping to a specific page
+    _mushafGen++;   // stop any juz still drawing (v4_402)
     document.getElementById('pageContent').innerHTML=`<div class="loading-msg"><div class="loading-spinner"></div>Loading Juz ${juzNum}…</div>`;
     _activeJuzs = [juzNum];
   } else if (appendMode === 'append') {
@@ -4576,9 +4584,11 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
   });
 
   if (appendMode === 'replace') {
+    _mushafGen++;
     contentEl.innerHTML = '';
     contentEl.scrollTop = 0;
   }
+  const gen = _mushafGen;
 
   const JUZ_THRESHOLD = 3; // use virtualization for 3+ juz
   const useVirtual = appendMode === 'replace' && pageHtmlChunks.length > (JUZ_PAGES[JUZ_THRESHOLD-1] - JUZ_PAGES[0]);
@@ -4590,6 +4600,7 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
       const frag = document.createDocumentFragment();
       const referenceNode = appendMode === 'prepend' ? contentEl.firstChild : null;
       for(let i=0; i<pageHtmlChunks.length; i++){
+        if(gen !== _mushafGen) return;   // a newer redraw owns the page now
         const tmp = document.createElement('div');
         tmp.innerHTML = pageHtmlChunks[i];
         while(tmp.firstChild) frag.appendChild(tmp.firstChild);
@@ -4607,6 +4618,7 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
           await new Promise(r => requestAnimationFrame(r));
         }
       }
+      if(gen !== _mushafGen) return;
       attachMushafScaler();
       refreshSpotVisuals();
       _syncMushafPageBlockSize(contentEl);
@@ -15100,6 +15112,7 @@ async function load() {
   try {
     const data = await api('/api/admin/teachers');
     teachers = data.teachers || [];
+    loadAuto();
     // Opens on whoever is waiting, or on Active when nobody is.
     if (filter === 'auto') filter = teachers.some((t) => t.status === 'pending') ? 'pending' : 'active';
   } catch (err) {
@@ -15219,13 +15232,67 @@ function renderShell() {
       '<div class="tad-dim">They still sign in with Google — this only decides ' +
         'whether they wait for approval when they do.</div>' +
     '</div>' +
+    '<div class="tad-auto" id="tadAuto"></div>' +
     '<input class="tad-search" id="tadSearch" placeholder="Search name or email" autocomplete="off">' +
     '<div class="tad-chips" id="tadChips"></div>' +
     '<div class="tad-list" id="tadList"></div>';
   const box = $('tadSearch');
   box.addEventListener('input', () => { query = box.value; renderList(); });
+  renderAuto();
   renderCounts();
   renderList();
+}
+
+/* v4_402: "Approve new teachers automatically" (API /api/admin/settings,
+   migration 0018). Off, a new sign-up waits here as before; on, they're let
+   in at once and you get a mail saying so. Turning it on with teachers still
+   waiting offers to approve them too, in the row, rather than doing it
+   unasked. */
+let autoSet = null, autoBusy = false, autoOffer = false;
+async function loadAuto() {
+  try { autoSet = await api('/api/admin/settings'); }
+  catch (err) { autoSet = { error: err.network ? NET_MSG : err.message }; }
+  renderAuto();
+}
+function renderAuto() {
+  const host = $('tadAuto');
+  if (!host) return;
+  if (!autoSet) { host.innerHTML = '<div class="tad-dim">Checking auto-approve\u2026</div>'; return; }
+  if (autoSet.error) { host.innerHTML = '<div class="tad-dim">Auto-approve: ' + esc(autoSet.error) + '</div>'; return; }
+  if (!autoSet.ready) {
+    host.innerHTML = '<div class="tad-dim">Auto-approve needs migration 0018 applied to the database.</div>';
+    return;
+  }
+  const on = !!autoSet.autoApprove, waiting = (counts().pending || autoSet.pending || 0);
+  host.innerHTML =
+    '<div class="tad-auto-row">' +
+      '<div><div class="tad-auto-t">Approve new teachers automatically</div>' +
+      '<div class="tad-dim">' + (on ? 'On: anyone who signs up can use the app at once. You still get an email for each.'
+                                    : 'Off: new sign-ups wait here for you.') + '</div></div>' +
+      '<button class="tad-switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-tad="autoapprove"' +
+        (autoBusy ? ' disabled' : '') + ' aria-label="Approve new teachers automatically"><span></span></button>' +
+    '</div>' +
+    (on && autoOffer && waiting
+      ? '<div class="tad-auto-offer">' + waiting + ' teacher' + (waiting === 1 ? ' is' : 's are') + ' still waiting. ' +
+          '<button class="tad-mini" data-tad="approveall"' + (autoBusy ? ' disabled' : '') + '>Approve ' + (waiting === 1 ? 'them' : 'all ' + waiting) + '</button></div>'
+      : '');
+}
+async function saveAuto(body) {
+  autoBusy = true; renderAuto();
+  try {
+    autoSet = await api('/api/admin/settings', { method: 'POST', body });
+    if (body.approvePending) {
+      (teachers || []).forEach((t) => { if (t.status === 'pending') t.status = 'active'; });
+      toast(autoSet.approved ? 'Approved ' + autoSet.approved : 'Nobody was waiting');
+      autoOffer = false;
+      renderCounts(); renderList();
+    } else {
+      toast(autoSet.autoApprove ? 'Auto-approve on' : 'Auto-approve off');
+    }
+  } catch (err) {
+    toast(err.network ? NET_MSG : 'Could not save: ' + err.message);
+  }
+  autoBusy = false; renderAuto();
 }
 
 function renderCounts() {
@@ -16789,6 +16856,13 @@ document.addEventListener('click', async (e) => {
     delete cache.sessions;
     return setTab('sessions');
   }
+  if (act === 'autoapprove') {
+    if (!autoSet || autoBusy) return;
+    const turnOn = !autoSet.autoApprove;
+    autoOffer = turnOn;
+    return saveAuto({ autoApprove: turnOn });
+  }
+  if (act === 'approveall') return saveAuto({ approvePending: true });
   if (act === 'addtoggle') {
     addOpen = !addOpen;
     const f = document.querySelector('#tadBody .tad-filters');
@@ -17382,6 +17456,19 @@ html.tad-lock,html.tad-lock body{overflow:hidden;}
 .tad-sub-h{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--ink3);
   margin:16px 0 4px;}
 .tad-dim{color:var(--ink3);font-size:12px;}
+/* v4_402: the auto-approve row above the teacher list. */
+.tad-auto{margin-bottom:8px;}
+.tad-auto-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:var(--parchment2);border-radius:8px;padding:9px 11px;}
+.tad-auto-t{font-size:13px;font-weight:600;color:var(--ink);}
+.tad-switch{position:relative;flex-shrink:0;width:40px;height:22px;border-radius:11px;border:none;cursor:pointer;
+  background:var(--border2);transition:background .2s;padding:0;}
+.tad-switch span{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 4px rgba(0,0,0,.2);transition:transform .2s;}
+.tad-switch.on{background:var(--gold);}
+.tad-switch.on span{transform:translateX(18px);}
+.tad-switch:disabled{opacity:.6;cursor:default;}
+.tad-auto-offer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--ink2);padding:6px 11px 0;}
 .tad-scope{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--gold-pale);
   border:.5px solid var(--gold);border-radius:7px;padding:6px 10px;margin-bottom:8px;
   font-size:13px;color:var(--amber);}
@@ -19179,16 +19266,16 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/teacher/sessions-sent.js?v=m9"></script>
 <script src="/app/teacher/finish-session.js?v=f22"></script>
 <script src="/app/teacher/invoices.js?v=i10"></script>
-<script src="/app/shared/tehfiz-map.js?v=mp8"></script>
+<script src="/app/shared/tehfiz-map.js?v=mp9"></script>
 <script src="/app/shared/tehfiz-time.js?v=t5"></script>
 <script src="/app/shared/tehfiz-range.js?v=r6"></script>
 <script src="/app/teacher/progress.js?v=g3"></script>
 <script src="/app/teacher/past.js?v=pm12"></script>
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
-<script src="/app/teacher/profile.js?v=p23"></script>
+<script src="/app/teacher/profile.js?v=p24"></script>
 <script src="/app/teacher/range-picker.js?v=rg5"></script>
 <script src="/app/teacher/lesson-editor.js?v=le9"></script>
-<script src="/app/teacher/calendar.js?v=c8"></script>
+<script src="/app/teacher/calendar.js?v=c9"></script>
 <script src="/app/teacher/remind.js?v=r3"></script>
 <script src="/app/teacher/tz-converter.js?v=tc1"></script>
 <script src="/app/teacher/grades.js?v=g5"></script>

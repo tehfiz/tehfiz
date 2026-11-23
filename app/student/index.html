@@ -8,7 +8,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v1_217"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v1_218"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -1810,7 +1810,7 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v1_217';
+const APP_VERSION = 'v1_218';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz student viewer ' + APP_VERSION);
 
@@ -2053,6 +2053,13 @@ let mistakeFilterTime=null;         // null = all time | 'week' | 'month' | 'yea
 let currentPanelTab='mistakes',panelOpen=false,_navBusy=false,_resetScroll=false;
 let mushafZoomLevel = (isCompactViewport() || window.matchMedia('(pointer:coarse)').matches ? 7 : 0); // phones start near full width (95%); level 0 is 60%, which left Quran words 9px tall on a 390px screen
 let _activeJuzs=[],_isFetchingJuz=false,_infiniteScrollObserver=null;
+/* v1_218: every redraw of the whole mushaf gets a new number, and a batch
+   drawing job stops once its number is out of date. The jobs add 3 pages per
+   animation frame and were never cancelled, and a hidden tab pauses frames.
+   So a juz still drawing (say 28) carried on after the next juz (say 1)
+   cleared the page, and its last pages turned up between Juz 1's, 3 at a time. */
+let _mushafGen = 0;
+
 
 function isMobileUI(){ return document.body.classList.contains('compact-ui'); }
 function syncCompactUI(){
@@ -2336,6 +2343,7 @@ async function loadJuz(juzNum, appendMode='replace', scrollToPage=null){
     // Only reset the page input to juz start when NOT jumping to a specific page
     const ji=document.getElementById('jumpPageInput');
     if(ji) ji.value = scrollToPage || sp;
+    _mushafGen++;   // stop any juz still drawing (v1_218)
     document.getElementById('pageContent').innerHTML=`<div class="loading-msg"><div class="loading-spinner"></div>Loading Juz ${juzNum}…</div>`;
     _activeJuzs=[juzNum];
   } else if(appendMode==='append'){
@@ -3098,9 +3106,11 @@ function renderMushafFromQuranCom(juzNum,pageMap,startPage,endPage,hizbByVerse={
   });
 
   if(appendMode==='replace'){
+    _mushafGen++;
     contentEl.innerHTML='';
     if(_resetScroll){contentEl.scrollTop=0;_resetScroll=false;}
   }
+  const gen=_mushafGen;
 
   const useVirtual = appendMode==='replace' && pageHtmlChunks.length > (JUZ_PAGES[2] - JUZ_PAGES[0]);
   if(useVirtual){
@@ -3110,6 +3120,7 @@ function renderMushafFromQuranCom(juzNum,pageMap,startPage,endPage,hizbByVerse={
       const frag = document.createDocumentFragment();
       const referenceNode = appendMode==='prepend' ? contentEl.firstChild : null;
       for(let i=0;i<pageHtmlChunks.length;i++){
+        if(gen!==_mushafGen) return;   // a newer redraw owns the page now
         const tmp=document.createElement('div');
         tmp.innerHTML=pageHtmlChunks[i];
         while(tmp.firstChild) frag.appendChild(tmp.firstChild);
@@ -3126,6 +3137,7 @@ function renderMushafFromQuranCom(juzNum,pageMap,startPage,endPage,hizbByVerse={
           await new Promise(r=>requestAnimationFrame(r));
         }
       }
+      if(gen!==_mushafGen) return;
       attachMushafScaler();
       _syncMushafPageBlockSize(contentEl);
       _enforceMaxJuzLimit(contentEl, appendMode);
@@ -6461,7 +6473,7 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 </style>
 
 <!-- v1_174: My journey — the left panel and the next-lesson strip. -->
-<script src="/app/shared/tehfiz-map.js?v=mp8"></script>
+<script src="/app/shared/tehfiz-map.js?v=mp9"></script>
 <script src="/app/shared/tehfiz-range.js?v=r6"></script>
 <script src="/app/shared/tehfiz-time.js?v=t5"></script>
 <script src="/app/student/journey.js?v=j10"></script>

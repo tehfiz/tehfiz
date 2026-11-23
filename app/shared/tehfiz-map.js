@@ -1,5 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-map.js — TehfizMap — mp8
+   tehfiz-map.js — TehfizMap — mp9
+
+   mp9: oneNew(pages, keepHalf) — a map saved before mp8 can hold several
+   separate New lessons. All but one become Recent: the one holding
+   keepHalf (the app passes the latest lesson's New part), else the last.
 
    mp8 (stage 9, decided 17 Nov): one New lesson at a time. Marking a new
    lesson on the map turns the previous one Recent (unless the new marks
@@ -8,7 +12,7 @@
    quarter of the new lesson's juz is memorised, the second half of the juz
    before it stays Recent too; past a quarter, that juz is Old.
    Loaded by the teacher app (Profile → Memorised, sessions) and, read-only,
-   by the student viewer, from /app/shared/tehfiz-map.js?v=mp6.
+   by the student viewer, from /app/shared/tehfiz-map.js?v=mp9.
 
    mp6: By surah's search is the app's own surah search (other names,
    Arabic, spellings that sound alike).
@@ -57,7 +61,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_MAP_VERSION = 'mp8';
+const TEHFIZ_MAP_VERSION = 'mp9';
 const PAGES = 604, LEN = PAGES * 2;
 const STATES = { '-': 'Not yet', o: 'Old', r: 'Recent', n: 'New lesson' };
 const MEMO = (c) => c === 'o' || c === 'r' || c === 'n';
@@ -216,6 +220,24 @@ function derive(pages) {
     out += (c === 'o' || c === 'r') ? (h >= a && h <= b ? 'r' : 'o') : c;
   }
   return out;
+}
+
+/* mp9: one New lesson. Runs of New halves that don't touch are separate
+   lessons; every run but the one holding keepHalf (else the last) turns
+   Recent. Returns the pages unchanged when there is one run or none. */
+function oneNew(pages, keepHalf) {
+  if (!valid(pages)) return pages;
+  const runs = [];
+  for (let h = 0; h < LEN; h++) {
+    if (pages[h] !== 'n') continue;
+    const r = runs[runs.length - 1];
+    if (r && r[1] === h - 1) r[1] = h; else runs.push([h, h]);
+  }
+  if (runs.length < 2) return pages;
+  const keep = runs.find((r) => keepHalf != null && keepHalf >= r[0] && keepHalf <= r[1]) || runs[runs.length - 1];
+  const a = pages.split('');
+  runs.forEach((r) => { if (r !== keep) for (let h = r[0]; h <= r[1]; h++) a[h] = 'r'; });
+  return a.join('');
 }
 
 /* What a recited range says about the stage: anything not yet memorised, or
@@ -692,6 +714,6 @@ function viewState(el) {
 }
 
 window.TehfizMap = { LEN, empty, valid, derive, summary, newText, halvesText, nextHalf, juzOfPage, juzStart, juzEnd, halfKeys, halvesKeys, juzKeys,
-                     halvesForRange, stageFor, withLesson, render, viewState,
+                     halvesForRange, stageFor, withLesson, oneNew, render, viewState,
                      reconcile, withRanges, validAyahs: (x) => parseAyahs(x) !== null, version: TEHFIZ_MAP_VERSION };
 })();

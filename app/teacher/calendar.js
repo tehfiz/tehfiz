@@ -1,6 +1,15 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   calendar.js — TehfizCalendar — c8
-   Loaded by the teacher app only, from /app/teacher/calendar.js?v=c7.
+   calendar.js — TehfizCalendar — c9
+   Loaded by the teacher app only, from /app/teacher/calendar.js?v=c9.
+
+   c9: missed lessons show more reliably.
+     - A next lesson (set in Finish session or the lesson editor) that passed
+       with no session now shows as missed. It used to be dropped, and as it
+       stands in for a weekly lesson at the same time, that one went too.
+     - Each student's timetable comes from the server, with only this
+       device's unsent changes on top (TehfizProfile.ttMerge). A stale copy
+       on this device used to win, so other devices lacked lessons set
+       elsewhere.
 
    c7: removed a check for data-keep, which nothing ever set.
 
@@ -61,7 +70,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_CALENDAR_VERSION = 'c8';
+const TEHFIZ_CALENDAR_VERSION = 'c9';
 const MATCH_MS = 3 * 3600000;
 const K_PLANS = 'tehfiz_cal_plans';
 const K_DISMISS = 'tehfiz_cal_dismissed';
@@ -137,6 +146,8 @@ async function load() {
    holds changes not sent yet), else the server's. */
 function ttFor(p) {
   const id = p.student_id, pr = P();
+  // c9: the server's, with unsent changes here on top (p24).
+  if (pr && pr.ttMerge && (p.slots || p.lessons || p.next_lesson || p.tz)) return pr.ttMerge(id, p);
   const local = pr && pr.timetable ? pr.timetable(id) : null;
   const hasLocal = local && (Object.keys(local.days || {}).length || (local.lessons || []).length);
   if (hasLocal && pr.ttOf) {
@@ -200,7 +211,7 @@ function build() {
         const ended = o.at + (o.len || 30) * 60000 < now;
         let status = o.kind === 'set' ? 'next' : 'up';
         if (ended) {
-          if (o.kind === 'set' || dismissed[p.student_id + '|' + o.at]) return;
+          if (dismissed[p.student_id + '|' + o.at]) return;
           status = 'missed';
         }
         out.push({ ...o, sid: p.student_id, status, label: nm[p.student_id] || 'Student',
