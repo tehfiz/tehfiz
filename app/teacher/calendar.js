@@ -1,6 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   calendar.js — TehfizCalendar — c9
-   Loaded by the teacher app only, from /app/teacher/calendar.js?v=c9.
+   calendar.js — TehfizCalendar — c10
+   Loaded by the teacher app only, from /app/teacher/calendar.js?v=c10.
+
+   c10: Log it now (a missed lesson) sets up the lesson's ranges too, as
+   Start session does; it used to open an empty session.
 
    c9: missed lessons show more reliably.
      - A next lesson (set in Finish session or the lesson editor) that passed
@@ -70,7 +73,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_CALENDAR_VERSION = 'c9';
+const TEHFIZ_CALENDAR_VERSION = 'c10';
 const MATCH_MS = 3 * 3600000;
 const K_PLANS = 'tehfiz_cal_plans';
 const K_DISMISS = 'tehfiz_cal_dismissed';
@@ -577,7 +580,7 @@ async function review(e) {
 /* A new session for this student — the one open now stays in Sessions. */
 function startFor(e, dated) {
   close();
-  const planned = dated ? [] : T().planOf(e);
+  const planned = T().planOf(e);   // c10: Log it now too
   if (typeof startSessionFromPlan === 'function') {
     if (!startSessionFromPlan(e.sid, planned)) { toast('Save or clear the current session first'); return; }
   } else if (sync().pickStudent) sync().pickStudent(e.sid);

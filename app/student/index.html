@@ -8,7 +8,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v1_218"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v1_219"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -1810,7 +1810,7 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v1_218';
+const APP_VERSION = 'v1_219';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz student viewer ' + APP_VERSION);
 
@@ -4940,6 +4940,7 @@ async function submitPin(pin, confirmPin, firstTime) {
     code = (data.student && data.student.code) || pendingCode;
     localStorage.setItem(K.token, token);
     localStorage.setItem(K.code, code);
+    rememberLogin(code, pin);
     view = 'paired';
     busy = false;
     render();
@@ -4978,6 +4979,7 @@ async function changePin(currentPin, newPin, confirmPin) {
   busy = true; render();
   try {
     await api('/api/student/pin', { method: 'POST', body: { currentPin, newPin } });
+    rememberLogin(code, newPin);
     busy = false; view = 'paired'; render();
     toast('PIN changed — other devices signed out');
   } catch (err) {
@@ -5071,7 +5073,8 @@ async function pull(loud, reveal) {
 function open(focus) { if (reviewing()) return;
                   noFocusOnce = (focus === false);
                   $('tclOverlay').classList.add('tcl-on');
-                  view = paired() ? 'paired' : 'code'; errorMsg = ''; render(); }
+                  view = paired() ? 'paired' : 'code'; errorMsg = ''; render();
+                  if (focus !== false) offerSaved(); }
 function close() {
   $('tclOverlay').classList.remove('tcl-on'); errorMsg = '';
   // Signing in or out flips which hint the bar should be showing.
@@ -5120,14 +5123,16 @@ function render() {
     body.innerHTML = err + wait +
       '<p class="tcl-lead">Type the code your teacher gave you \u2014 it looks like ' +
       '<code>HUDHUD-S6PX</code> \u2014 and your PIN.</p>' +
-      '<label class="tcl-lbl">Your code</label>' +
-      '<input class="tcl-input tcl-code-input" id="tclCode" placeholder="HUDHUD-S6PX" ' +
-        'autocomplete="off" autocapitalize="characters" spellcheck="false" ' +
+      '<form class="tcl-form" data-tclform="signin-go" method="post" action="/app/student/">' +
+      '<label class="tcl-lbl" for="tclCode">Your code</label>' +
+      '<input class="tcl-input tcl-code-input" id="tclCode" name="username" placeholder="HUDHUD-S6PX" ' +
+        'autocomplete="username" autocapitalize="characters" spellcheck="false" ' +
         'value="' + esc(pendingCode) + '">' +
-      '<label class="tcl-lbl">Your PIN</label>' +
-      '<input class="tcl-input tcl-pin-input" id="tclPin" inputmode="numeric" ' +
-        'maxlength="4" placeholder="\u2022\u2022\u2022\u2022" autocomplete="off">' +
-      '<button class="tcl-btn tcl-primary" data-tcl="signin-go">Sign in</button>' +
+      '<label class="tcl-lbl" for="tclPin">Your PIN</label>' +
+      '<input class="tcl-input tcl-pin-input" id="tclPin" name="password" type="password" inputmode="numeric" pattern="[0-9]*" ' +
+        'maxlength="4" placeholder="\u2022\u2022\u2022\u2022" autocomplete="current-password">' +
+      '<button type="submit" class="tcl-btn tcl-primary">Sign in</button>' +
+      '</form>' +
       '<p class="tcl-note"><button class="tcl-linkbtn" data-tcl="go-setup">' +
       'First time, or has your teacher reset your PIN?</button></p>' +
       /* Last, below the first-time link, and only on the CODE screen — never on
@@ -5162,20 +5167,22 @@ function render() {
        Prefilled from pendingCode when there is one, so nobody who did type it
        first is asked twice. */
     body.innerHTML = err + wait + lead +
-      '<label class="tcl-lbl">Your code</label>' +
-      '<input class="tcl-input tcl-code-input" id="tclSetupCode" ' +
-        'placeholder="HUDHUD-S6PX" autocomplete="off" autocapitalize="characters" ' +
+      '<form class="tcl-form" data-tclform="setup-go" method="post" action="/app/student/">' +
+      '<label class="tcl-lbl" for="tclSetupCode">Your code</label>' +
+      '<input class="tcl-input tcl-code-input" id="tclSetupCode" name="username" ' +
+        'placeholder="HUDHUD-S6PX" autocomplete="username" autocapitalize="characters" ' +
         'spellcheck="false" value="' + esc(pendingCode) + '">' +
       '<p class="tcl-lead"><strong>Choose a secret PIN for yourself.</strong> ' +
       'Four numbers. You will type it each time you use a new phone or tablet, ' +
       'so pick something you will remember.</p>' +
-      '<label class="tcl-lbl">Your new PIN</label>' +
-      '<input class="tcl-input tcl-pin-input" id="tclPin" inputmode="numeric" ' +
-        'maxlength="4" placeholder="\u2022\u2022\u2022\u2022" autocomplete="off">' +
-      '<label class="tcl-lbl">Type it again</label>' +
-      '<input class="tcl-input tcl-pin-input" id="tclPin2" inputmode="numeric" ' +
-        'maxlength="4" placeholder="\u2022\u2022\u2022\u2022" autocomplete="off">' +
-      '<button class="tcl-btn tcl-primary" data-tcl="setup-go">Save my PIN</button>' +
+      '<label class="tcl-lbl" for="tclPin">Your new PIN</label>' +
+      '<input class="tcl-input tcl-pin-input" id="tclPin" name="password" type="password" inputmode="numeric" pattern="[0-9]*" ' +
+        'maxlength="4" placeholder="\u2022\u2022\u2022\u2022" autocomplete="new-password">' +
+      '<label class="tcl-lbl" for="tclPin2">Type it again</label>' +
+      '<input class="tcl-input tcl-pin-input" id="tclPin2" name="password2" type="password" inputmode="numeric" pattern="[0-9]*" ' +
+        'maxlength="4" placeholder="\u2022\u2022\u2022\u2022" autocomplete="new-password">' +
+      '<button type="submit" class="tcl-btn tcl-primary">Save my PIN</button>' +
+      '</form>' +
       '<button class="tcl-btn" data-tcl="back">Back to sign in</button>' +
       '<p class="tcl-note">Keep your PIN to yourself \u2014 not even your friends. ' +
       'Avoid 1234 or 0000; they are too easy to guess.</p>';
@@ -5193,13 +5200,17 @@ function render() {
     body.innerHTML = err + wait +
       '<p class="tcl-lead">Change your PIN. Every other device you are signed ' +
       'in on will be signed out.</p>' +
-      '<label class="tcl-lbl">Current PIN</label>' +
-      '<input class="tcl-input tcl-pin-input" id="tclCur" inputmode="numeric" maxlength="4" autocomplete="off">' +
-      '<label class="tcl-lbl">New PIN</label>' +
-      '<input class="tcl-input tcl-pin-input" id="tclNew" inputmode="numeric" maxlength="4" autocomplete="off">' +
-      '<label class="tcl-lbl">New PIN again</label>' +
-      '<input class="tcl-input tcl-pin-input" id="tclNew2" inputmode="numeric" maxlength="4" autocomplete="off">' +
-      '<button class="tcl-btn tcl-primary" data-tcl="changepin-go">Change PIN</button>' +
+      '<form class="tcl-form" data-tclform="changepin-go" method="post" action="/app/student/">' +
+      /* Which account the new PIN belongs to, for the password manager. */
+      '<input type="text" name="username" autocomplete="username" value="' + esc(code || '') + '" hidden readonly>' +
+      '<label class="tcl-lbl" for="tclCur">Current PIN</label>' +
+      '<input class="tcl-input tcl-pin-input" id="tclCur" name="password" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="current-password">' +
+      '<label class="tcl-lbl" for="tclNew">New PIN</label>' +
+      '<input class="tcl-input tcl-pin-input" id="tclNew" name="new-password" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">' +
+      '<label class="tcl-lbl" for="tclNew2">New PIN again</label>' +
+      '<input class="tcl-input tcl-pin-input" id="tclNew2" name="new-password2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password">' +
+      '<button type="submit" class="tcl-btn tcl-primary">Change PIN</button>' +
+      '</form>' +
       '<button class="tcl-btn" data-tcl="back-paired">Cancel</button>';
     return;
   }
@@ -5343,6 +5354,41 @@ document.addEventListener('click', async (e) => {
   }
 });
 
+/* v1_219: the code and PIN sit in real forms (above), with username and
+   password fields, so Google Password Manager, iCloud Keychain and the rest
+   offer to save them and fill them in next time. A submit runs the same
+   action the button used to; nothing is posted anywhere. */
+document.addEventListener('submit', (e) => {
+  const f = e.target && e.target.closest && e.target.closest('form[data-tclform]');
+  if (!f) return;
+  e.preventDefault();
+  const b = document.createElement('button');
+  b.dataset.tcl = f.dataset.tclform; b.hidden = true;
+  f.appendChild(b); b.click(); b.remove();
+});
+/* After a sign-in, a new PIN or a changed PIN works, tell the browser outright
+   (Chrome and Edge ask to save then; elsewhere the form is enough). */
+function rememberLogin(id, pin) {
+  try {
+    if (!id || !/^\d{4}$/.test(pin || '') || !window.PasswordCredential || !navigator.credentials) return;
+    navigator.credentials.store(new PasswordCredential({ id, password: pin, name: 'Tehf\u012bz \u00b7 ' + id })).catch(() => {});
+  } catch (e) {}
+}
+/* Opening sign-in with nothing typed: offer a saved code and PIN, if the
+   browser has one for this site. Never signs in by itself. */
+let offeredSaved = false;
+function offerSaved() {
+  if (offeredSaved || paired() || !window.PasswordCredential || !navigator.credentials) return;
+  offeredSaved = true;
+  navigator.credentials.get({ password: true, mediation: 'optional' }).then((c) => {
+    if (!c || !c.id || view !== 'code' || paired()) return;
+    const a = $('tclCode'), b = $('tclPin');
+    if (a && !a.value) a.value = c.id;
+    if (b && !b.value && c.password) b.value = c.password;
+    pendingCode = normaliseCodeInput(c.id) || pendingCode;
+  }).catch(() => {});
+}
+
 /* Enter moves to the next field, and submits from the last one — a child on a
    phone presses the keyboard's go key rather than hunting for the button.
 
@@ -5360,9 +5406,9 @@ document.addEventListener('keydown', (e) => {
   else if (id === 'tclPin') {
     e.preventDefault();
     if (view === 'setup') { const n = $('tclPin2'); if (n) n.focus(); }
-    else click('[data-tcl="signin-go"]');
+    else { const f = e.target.form; if (f && f.requestSubmit) f.requestSubmit(); }
   }
-  else if (id === 'tclPin2') { e.preventDefault(); click('[data-tcl="setup-go"]'); }
+  else if (id === 'tclPin2') { e.preventDefault(); const f = e.target.form; if (f && f.requestSubmit) f.requestSubmit(); }
 });
 
 /* ── boot ───────────────────────────────────────────────────────────────── */
