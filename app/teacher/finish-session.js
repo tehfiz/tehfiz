@@ -1,8 +1,16 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   finish-session.js — TehfizFinish — f22
+   finish-session.js — TehfizFinish — f23
+   Loaded by the teacher app only, from /app/teacher/finish-session.js?v=f23.
+
+   f23: Send clears the lesson from the app once sending has finished, or
+   once it is queued (no connection). Clearing never touches the send: the
+   send and the queue both read the saved copy of the lesson by its id, never
+   the app's open lesson. The Sent screen stays up with its choices, and
+   closing it no longer asks "What next?" (the f21 question is gone). Undo
+   send opens the lesson in the app again and returns to the form, as f18.
+   "Save without sending" still leaves the lesson open.
 
    f22: clock times follow Settings → Clock (12-hour unless 24-hour).
-   Loaded by the teacher app only, from /app/teacher/finish-session.js?v=f22.
 
    f21 (stage 9, decided 17 Nov): a lesson that was already sent and is
    finished again (Edit in Sessions) says "Send again to …": it replaces the
@@ -56,7 +64,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_FINISH_VERSION = 'f22';
+const TEHFIZ_FINISH_VERSION = 'f23';
 
 let open_ = false, view = 'form', moreOpen = false;
 let st = null;   // the sheet's working state, see begin()
@@ -196,9 +204,6 @@ body.compact-ui .tfs-foot{padding:12px 16px;padding-bottom:max(16px, env(safe-ar
 .tfs-pri:disabled{background:var(--parchment3);color:var(--ink2);cursor:default;}
 .tfs-sec2{display:flex;gap:10px;}
 .tfs-again{font-size:12.5px;color:var(--ink2);text-align:center;margin-top:-2px;}
-.tfs-ask{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;border:1px solid var(--border2);border-left:4px solid var(--amber,#8a5a00);background:var(--parchment2);font-size:13px;line-height:1.5;}
-.tfs-ask b{font-size:14px;}
-.tfs-ask-btns{display:flex;gap:8px;flex-wrap:wrap;}
 .tfs-sec{flex:1 1 0;min-height:44px;border:1px solid var(--border2);border-radius:8px;background:var(--surface,#fff);color:var(--ink);
   font:500 14px var(--ui-font);cursor:pointer;padding:0 8px;}
 .tfs-sec.strong{border-color:var(--ink);}
@@ -274,7 +279,6 @@ function begin() {
     /* f21: this lesson was sent before (opened again with Edit), and the
        question asked when the Sent screen is closed without a next step. */
     wasSent: (() => { try { return _currentSessionId != null && !!sync() && !!sync().sendState && sync().sendState(_currentSessionId) === 'sent'; } catch (e) { return false; } })(),
-    askClose: false,
   };
   if (timerRunning) toggleTimer();     // the lesson is over; Resume comes back on ✕
 }
@@ -652,10 +656,6 @@ function doneHtml() {
       '</div>' +
     '</div>' +
     '<div class="tfs-foot">' +
-      (st.askClose ? '<div class="tfs-ask" role="alertdialog" aria-labelledby="tfsAskH"><b id="tfsAskH">What next?</b>' +
-        '<span>This lesson is saved and stays open in the app. Marks added to it now change it.</span>' +
-        '<div class="tfs-ask-btns"><button class="tfs-sec" type="button" data-tfs="keep">Keep this lesson open</button>' +
-        '<button class="tfs-sec" type="button" data-tfs="ask-no">Back</button></div></div>' : '') +
       '<span class="tfs-l" style="margin:0;">Next</span>' +
       '<button class="tfs-pri" type="button" data-tfs="next">Start the next student</button>' +
       '<div class="tfs-sec2">' +
@@ -699,6 +699,14 @@ async function doUndo() {
   st.fixBusy = false;
   if (r !== 'undone') { toast(r === 'offline' ? 'No connection — it is still sent. Try again when you are online.' : 'Could not undo the send. Try again.'); render(); return; }
   const who = st.studentAfter;
+  // f23: the lesson was cleared when it was sent; open it in the app again,
+  // so the form below writes into it as before.
+  if (st.cleared) {
+    const s = (getSessions() || []).find((x) => String(x.id) === String(st.sessId));
+    if (s && typeof loadSessionIntoEditor === 'function') { try { await loadSessionIntoEditor(s); } catch (e) {} }
+    if (!st) return;
+    st.cleared = false;
+  }
   st.mapBack = !!(st.mapPv && st.mapPv.before && window.TehfizProfile && window.TehfizProfile.restoreMap && window.TehfizProfile.restoreMap(st.mapFor, st.mapPv.before));
   st.mapPv = null;
   // f18: back to the form, everything as it was when it was sent.
@@ -723,8 +731,9 @@ async function doMove() {
   if (had && P && P.restoreMap) P.restoreMap(st.mapFor, st.mapPv.before);
   st.mapPv = null;
   if (had && P) { st.mapPv = P.applyLesson(to.id, recitedRanges()); st.mapFor = to.id; }
-  // The session still open in the app is this one: bind it to the new student too.
-  if (sync().pickStudent) sync().pickStudent(to.id);
+  // The session still open in the app is this one: bind it to the new student
+  // too. f23: not once it has been cleared — the app holds a fresh lesson then.
+  if (!st.cleared && sync().pickStudent) sync().pickStudent(to.id);
   st.movedFrom = from ? (from.name || from.code) : '';
   st.studentAfter = { id: to.id, code: to.code, name: to.name || '' };
   st.fix = null; st.result = r === 'queued' ? 'queued' : 'sent'; render();
@@ -781,14 +790,6 @@ function cancel() {
   open_ = false; st = null; render();
 }
 function closeDone() { open_ = false; st = null; render(); }
-/* f21: ✕, the backdrop or Escape on the Sent screen: ask what comes next
-   rather than leave the finished lesson open without saying so. Asked once;
-   closing again keeps the lesson open. */
-function askDone() {
-  if (!st || st.askClose) return closeDone();
-  st.askClose = true; render();
-  const b = document.querySelector('#tfsRoot [data-tfs="next"]'); if (b) b.focus();
-}
 
 /* ── commit ─────────────────────────────────────────────────────────────── */
 function readForm() {
@@ -859,7 +860,11 @@ async function doSend() {
   let r = 'error';
   try { r = await sync().sendSession(st.sessId); } catch (e) { r = 'error'; }
   st.busy = false;
-  if (r === 'sent' || r === 'queued') { st.result = r; st.failed = false; st.notice = ''; view = 'done'; render(); return; }
+  if (r === 'sent' || r === 'queued') {
+    st.result = r; st.failed = false; st.notice = ''; view = 'done';
+    clearSent();   // f23: after the send has returned
+    render(); return;
+  }
   st.failed = r === 'error';
   st.error = r === 'inactive' ? 'Your account is waiting for approval. The session is saved on this device.'
     : r === 'nostudent' ? 'Choose a student first.'
@@ -875,6 +880,12 @@ async function doSend() {
 }
 /* The queued screen's "Try sending now". sendSession pushes directly (it does
    not wait for the queue's next round) and dequeues on success. */
+/* f23: sent (or safely queued from the saved copy): take it out of the app. */
+function clearSent() {
+  if (!st || st.cleared) return;
+  st.cleared = true;
+  try { resetCurrent(); } catch (e) {}
+}
 async function doRetry() {
   if (!st || st.retrying) return;
   st.retrying = true; render();
@@ -1028,9 +1039,7 @@ document.addEventListener('click', (e) => {
   if (!t) { if (st && st.acOpen && !e.target.closest('.tfs-stu')) { st.acOpen = false; render(); } return; }
   const a = t.dataset.tfs;
   if (a === 'close') return cancel();
-  if (a === 'close-done') return askDone();
-  if (a === 'keep') return closeDone();
-  if (a === 'ask-no') { st.askClose = false; render(); return; }
+  if (a === 'close-done') return closeDone();
   if (a === 'change') { st.picking = true; st.acOpen = true; render(); const i = $('tfsStu'); if (i) i.focus(); return; }
   if (a === 'pick') return pickId(t.dataset.id);
   if (a === 'fold') {
@@ -1065,13 +1074,13 @@ document.addEventListener('click', (e) => {
   if (a === 'do-undo') return doUndo();
   if (a === 'do-move') return doMove();
   if (a === 'next') {
-    closeDone(); resetCurrent();
+    const cl = st.cleared; closeDone(); if (!cl) resetCurrent();
     if (!compact()) { const n = $('studentName'); if (n) n.focus(); }
     toast('Ready for the next student');
     return;
   }
   if (a === 'again') {
-    const who = st.studentAfter; closeDone(); resetCurrent();
+    const who = st.studentAfter, cl = st.cleared; closeDone(); if (!cl) resetCurrent();
     if (who) sync().pickStudent(who.id);
     toast('New session' + (who ? ' for ' + (who.name || who.code) : ''));
     return;
@@ -1115,7 +1124,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     e.stopPropagation(); e.preventDefault();
     if (st && st.acOpen) { st.acOpen = false; render(); return; }
-    if (view === 'done') askDone(); else cancel();
+    if (view === 'done') closeDone(); else cancel();
     return;
   }
   if (e.target.id === 'tfsStu' && st && st.acOpen) {

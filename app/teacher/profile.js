@@ -1,6 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   profile.js — TehfizProfile — p24
-   Loaded by the teacher app only, from /app/teacher/profile.js?v=p24.
+   profile.js — TehfizProfile — p25
+   Loaded by the teacher app only, from /app/teacher/profile.js?v=p25.
+
+   p25: "Start a session" reads "Start this session".
 
    p24: a map holding several separate New lessons (saved before only one
    was allowed) is tidied when the plan arrives: the latest lesson's New
@@ -77,7 +79,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_PROFILE_VERSION = 'p24';
+const TEHFIZ_PROFILE_VERSION = 'p25';
 const K_TT = 'tehfiz_prof_tt';            // {sid: {days: {'1': {t:'17:00', len:45}, …}, lessons: [{at, len}]}}, 0 = Sunday — a cache
 const K_LSQ = 'tehfiz_prof_lsq';          // {sid: true} single lessons not yet on the server (p7)
 const K_MAPQ = 'tehfiz_prof_mapq';        // {sid: {pages, recent_auto, ayahs}} not yet on the server
@@ -507,7 +509,7 @@ function nextCardHtml(s) {
     '<span class="tpf-mut">' + esc(from) + (o.len ? ' · ' + o.len + ' min' : '') + '</span>' +
     planned.map((p) => '<span class="tpf-cov"><b>' + esc(p.mode === 'spot' ? 'Spot test' : stageLabel(p.type)) + '</b> ' +
       esc(p.label || p.text || (p.start ? p.start + '\u2013' + p.end : '')) + (p.label && p.text ? ' \u00b7 ' + esc(p.text) : '') + '</span>').join('') +
-    '<div class="tpf-row"><button class="tpf-btn" data-tpf="nxstart">Start a session' + (planned.some((p) => p.start) ? ' \u00b7 set up' : '') + '</button></div>' +
+    '<div class="tpf-row"><button class="tpf-btn" data-tpf="nxstart">Start this session' + (planned.some((p) => p.start) ? ' \u00b7 set up' : '') + '</button></div>' +
     (o.note ? '<span class="tpf-mut">' + esc(o.note) + '</span>' : '') + '</div>';
 }
 /* p7: the student's time zone — one line until opened. Not set means "same
@@ -1169,7 +1171,7 @@ function suggestPlan(id, pagesAfter) {
   if (o) { const k = M.juzKeys(o.juz); out.push({ type: 'old', mode: 'recite', start: k[0], end: k[1], label: 'Juz ' + o.juz, unit: 'juz', utext: String(o.juz) }); }
   return out;
 }
-/* Start a session for the student's next lesson, its segments set up. */
+/* Start this session: the student's next lesson, its segments set up. */
 function startFromPlan(id) {
   const o = T() && nextOf(id);
   const planned = o ? T().planOf(o) : [];

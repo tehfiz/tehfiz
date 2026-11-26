@@ -1,6 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   calendar.js — TehfizCalendar — c10
-   Loaded by the teacher app only, from /app/teacher/calendar.js?v=c10.
+   calendar.js — TehfizCalendar — c11
+   Loaded by the teacher app only, from /app/teacher/calendar.js?v=c11.
+
+   c11: Log it now is a reschedule: the session is dated today (not the
+   missed day), and the missed lesson stops showing as missed, as with
+   Didn't happen. "Start a session" reads "Start this session".
 
    c10: Log it now (a missed lesson) sets up the lesson's ranges too, as
    Start session does; it used to open an empty session.
@@ -59,7 +63,7 @@
 
    Tapping a lesson offers what fits it: Review (done), Edit details (the
    student's next lesson — the same editor as the Profile), Remove (a single
-   lesson), Open profile, Start a session, Log it now (missed).
+   lesson), Open profile, Start this session, Log it now (missed).
 
    Data: GET /api/plans (every student's timetable from this teacher, codes
    and times only); a copy is kept on this device (tehfiz_cal_plans) so the
@@ -73,7 +77,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_CALENDAR_VERSION = 'c10';
+const TEHFIZ_CALENDAR_VERSION = 'c11';
 const MATCH_MS = 3 * 3600000;
 const K_PLANS = 'tehfiz_cal_plans';
 const K_DISMISS = 'tehfiz_cal_dismissed';
@@ -473,7 +477,7 @@ function actionsHtml(e) {
   if (e.status === 'done') acts.push(b('review', 'Review', 'pri'));
   if (e.status === 'next' || e.status === 'up') {
     acts.push(b('edit', 'Edit', 'pri'));
-    acts.push(b('start', 'Start a session'));
+    acts.push(b('start', 'Start this session'));
     if (e.sid && window.TehfizRemind) acts.push(b('remind', 'Remind…'));
     if (e.kind === 'single' && e.status === 'up') acts.push(b('remove', 'Remove'));
   }
@@ -584,9 +588,10 @@ function startFor(e, dated) {
   if (typeof startSessionFromPlan === 'function') {
     if (!startSessionFromPlan(e.sid, planned)) { toast('Save or clear the current session first'); return; }
   } else if (sync().pickStudent) sync().pickStudent(e.sid);
+  /* c11: Log it now reschedules: the session is today's, and the missed
+     lesson is put away as if marked Didn't happen, so it stops asking. */
   if (dated) {
-    const el = $('sessionDate');
-    if (el) { el.value = ymd(e.at); if (typeof onSessionDateChange === 'function') onSessionDateChange(); }
+    const d = readJ(K_DISMISS, {}); d[e.sid + '|' + e.at] = Date.now(); writeJ(K_DISMISS, d);
   }
   toast('New session for ' + e.label + (planned.some((p) => p.start) ? ' · segments set up' : ''));
 }
