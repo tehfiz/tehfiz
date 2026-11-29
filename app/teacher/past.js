@@ -1,6 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    past.js — TehfizPast — pm4 (17 Nov 2026)
 
+   pm13 (29 Nov): marks keep up while the page is scrolling, autoscroll
+   included. Redraws waited for scrolling to pause for 150 ms, and
+   autoscroll never pauses, so pages scrolling into view had no marks until
+   it stopped. Now they redraw at least every 250 ms while it moves.
+
    pm12 (17 Nov): the shade inside the box at 5%.
 
    pm11 (17 Nov): dots at 85%, and a 10% shade inside the box.
@@ -71,7 +76,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'pm12';
+const VERSION = 'pm13';
 const KEY = 'tehfiz_past';
 const E = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -251,7 +256,18 @@ function drawBoxes() {
     });
   });
 }
-const repaint = () => { clearTimeout(timer); timer = setTimeout(paint, 120); };
+/* pm13: run fn at most every `ms`, and once more after the last call, so a
+   steady stream of calls (autoscroll) still runs it regularly. */
+function steady(fn, ms) {
+  let t = null, last = 0;
+  return () => {
+    const wait = ms - (Date.now() - last);
+    clearTimeout(t);
+    if (wait <= 0) { last = Date.now(); fn(); }
+    else t = setTimeout(() => { last = Date.now(); fn(); }, wait);
+  };
+}
+const repaint = steady(() => paint(), 150);
 async function refresh(force) {
   const now = curSid();
   if (!opt.on) { sid = now; clear(); return; }
@@ -404,7 +420,7 @@ function start() {
     });
     mo.observe(pc, { childList: true, subtree: true });
     // Boxes follow zoom and the pages coming into view (pm7).
-    let bt = null; const later = () => { clearTimeout(bt); bt = setTimeout(drawBoxes, 150); };
+    const later = steady(drawBoxes, 250);   // pm13
     pc.addEventListener('scroll', later, { passive: true });
     if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(later); ro.observe(pc); if (pc.firstElementChild) ro.observe(pc.firstElementChild); }
   }

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz teacher app — v4_405
+     Tehfiz teacher app — v4_406
      Deployed from the `tehfiz` repo at app/teacher/index.html (the repo root
      is the web root). Locally, tehfiz-api/public/ is a clone of that repo:
      test with `npm run dev`, then commit and push from inside public/.
@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_405"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_406"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -2638,7 +2638,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_405';
+const APP_VERSION = 'v4_406';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -4998,6 +4998,10 @@ async function navigateToVerse(surah, ayah, wordPos, onSettled) {
       let stableFrames = 0;
       let lastUpgradeAttempt = started;
       const UPGRADE_INTERVAL_MS = 200;
+      // v4_406: one smooth scroll, not a new one every frame. Restarting it
+      // each frame kept it at the slow start of its curve, so a long jump
+      // crawled (seconds) and could run out of time before arriving.
+      let issuedTop = null, issuedAt = 0, didLeap = false;
 
       function pollForWord(){
         _autoScrollHoldForJump();
@@ -5061,9 +5065,20 @@ async function navigateToVerse(surah, ayah, wordPos, onSettled) {
         const targetScrollTop = Math.max(0, anchorTopInPanel - 24);
         const dist = Math.abs(panel.scrollTop - targetScrollTop);
 
-        // Always scroll if not within tolerance — return immediately and re-poll
+        // Not there yet. A long way off: go most of the way at once, then glide
+        // the last stretch. The glide is issued again only if the target has
+        // moved (pages still arriving) or it has stalled; after 3 s, snap.
         if(dist > 4){
-          panel.scrollTo({top: targetScrollTop, behavior:'smooth'});
+          const now = Date.now(), h = panel.clientHeight || 600;
+          if(!didLeap && dist > h * 1.5){
+            didLeap = true;
+            panel.scrollTop = targetScrollTop + (panel.scrollTop < targetScrollTop ? -h * 0.5 : h * 0.5);
+            issuedTop = null;
+          }
+          if(issuedTop == null || Math.abs(issuedTop - targetScrollTop) > 30 || now - issuedAt > 900){
+            panel.scrollTo({top: targetScrollTop, behavior: now - started > 3000 ? 'auto' : 'smooth'});
+            issuedTop = targetScrollTop; issuedAt = now;
+          }
           stableFrames = 0;
           lastScrollTop = panel.scrollTop;
           if(Date.now() - started < POLL_CAP) requestAnimationFrame(pollForWord);
@@ -19270,7 +19285,7 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/shared/tehfiz-time.js?v=t5"></script>
 <script src="/app/shared/tehfiz-range.js?v=r6"></script>
 <script src="/app/teacher/progress.js?v=g3"></script>
-<script src="/app/teacher/past.js?v=pm12"></script>
+<script src="/app/teacher/past.js?v=pm13"></script>
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
 <script src="/app/teacher/profile.js?v=p25"></script>
 <script src="/app/teacher/range-picker.js?v=rg5"></script>
