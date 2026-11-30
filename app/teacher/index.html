@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz teacher app — v4_408
+     Tehfiz teacher app — v4_409
      Deployed from the `tehfiz` repo at app/teacher/index.html (the repo root
      is the web root). Locally, tehfiz-api/public/ is a clone of that repo:
      test with `npm run dev`, then commit and push from inside public/.
@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_408"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_409"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -2638,7 +2638,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_408';
+const APP_VERSION = 'v4_409';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -12185,7 +12185,8 @@ function openKeySettings(){
 }
 function switchSetTab(tab){
   if(tab==='keys' && window.TehfizKeys) TehfizKeys.renderSettings(document.getElementById('tzkSettings'));
-  ['session','display','datetime','storage','keys'].forEach(t=>{
+  if(window.TehfizConnect){ if(tab==='apps') TehfizConnect.open(); else TehfizConnect.forget(); }
+  ['session','display','datetime','storage','keys','apps'].forEach(t=>{
     document.getElementById(`stt-${t}`)?.classList.toggle('active', t===tab);
     const p=document.getElementById(`stp-${t}`);
     if(p) p.style.display = t===tab ? '' : 'none';
@@ -12483,6 +12484,8 @@ document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>
         <button class="vtab-btn" id="stt-datetime" onclick="switchSetTab('datetime')"><span>◷</span>Date &amp; time</button>
         <button class="vtab-btn" id="stt-storage" onclick="switchSetTab('storage')"><span>▤</span>Storage</button>
         <button class="vtab-btn" id="stt-keys" onclick="switchSetTab('keys')"><span>⌨</span>Keyboard</button>
+        <!-- v4_409: shown only when /api/me says connectedApps (connected-apps.js). -->
+        <button class="vtab-btn" id="stt-apps" onclick="switchSetTab('apps')" style="display:none;"><span>⇄</span>Connected apps</button>
       </div>
       <div class="vtabs-panels">
         <div id="stp-session">
@@ -12630,6 +12633,7 @@ document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>
         </div>
         <!-- v4_358: change or remove shortcut keys (TehfizKeys.renderSettings). -->
         <div id="stp-keys" style="display:none;"><div id="tzkSettings"></div></div>
+        <div id="stp-apps" style="display:none;"><div id="tcaRoot"></div></div>
         <div id="stp-storage" style="display:none;">
 <div class="edit-form-group" style="padding-top:2px;">
       <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:4px;font-weight:600;">Import a session</label>
@@ -15290,7 +15294,17 @@ function renderAuto() {
     (on && autoOffer && waiting
       ? '<div class="tad-auto-offer">' + waiting + ' teacher' + (waiting === 1 ? ' is' : 's are') + ' still waiting. ' +
           '<button class="tad-mini" data-tad="approveall"' + (autoBusy ? ' disabled' : '') + '>Approve ' + (waiting === 1 ? 'them' : 'all ' + waiting) + '</button></div>'
-      : '');
+      : '') +
+    /* v4_409: who sees Settings → Connected apps (PunchClock), 0019. */
+    '<div class="tad-auto-row" style="margin-top:6px;">' +
+      '<div><div class="tad-auto-t">Connected apps</div>' +
+      '<div class="tad-dim">' + (autoSet.connectedApps === 'all' ? 'Every approved teacher can connect PunchClock.'
+                                                              : 'Only you can see and use it. Other teachers see no change.') + '</div></div>' +
+      '<div class="tad-seg" role="group" aria-label="Connected apps">' +
+        '<button class="tad-mini' + (autoSet.connectedApps !== 'all' ? ' on' : '') + '" data-tad="capps" data-v="owner" aria-pressed="' + (autoSet.connectedApps !== 'all') + '"' + (autoBusy ? ' disabled' : '') + '>Owner only</button>' +
+        '<button class="tad-mini' + (autoSet.connectedApps === 'all' ? ' on' : '') + '" data-tad="capps" data-v="all" aria-pressed="' + (autoSet.connectedApps === 'all') + '"' + (autoBusy ? ' disabled' : '') + '>All teachers</button>' +
+      '</div>' +
+    '</div>';
 }
 async function saveAuto(body) {
   autoBusy = true; renderAuto();
@@ -15302,7 +15316,8 @@ async function saveAuto(body) {
       autoOffer = false;
       renderCounts(); renderList();
     } else {
-      toast(autoSet.autoApprove ? 'Auto-approve on' : 'Auto-approve off');
+      toast(body.connectedApps ? (body.connectedApps === 'all' ? 'Connected apps: all teachers' : 'Connected apps: owner only')
+                               : (autoSet.autoApprove ? 'Auto-approve on' : 'Auto-approve off'));
     }
   } catch (err) {
     toast(err.network ? NET_MSG : 'Could not save: ' + err.message);
@@ -16878,6 +16893,10 @@ document.addEventListener('click', async (e) => {
     return saveAuto({ autoApprove: turnOn });
   }
   if (act === 'approveall') return saveAuto({ approvePending: true });
+  if (act === 'capps') {
+    if (!autoSet || autoBusy || autoSet.connectedApps === t.dataset.v) return;
+    return saveAuto({ connectedApps: t.dataset.v });
+  }
   if (act === 'addtoggle') {
     addOpen = !addOpen;
     const f = document.querySelector('#tadBody .tad-filters');
@@ -17483,6 +17502,8 @@ html.tad-lock,html.tad-lock body{overflow:hidden;}
 .tad-switch.on{background:var(--gold);}
 .tad-switch.on span{transform:translateX(18px);}
 .tad-switch:disabled{opacity:.6;cursor:default;}
+.tad-seg{display:flex;gap:4px;flex-shrink:0;}
+.tad-seg .tad-mini.on{background:var(--ink);color:var(--parchment);border-color:var(--ink);}
 .tad-auto-offer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--ink2);padding:6px 11px 0;}
 .tad-scope{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--gold-pale);
   border:.5px solid var(--gold);border-radius:7px;padding:6px 10px;margin-bottom:8px;
@@ -19280,7 +19301,8 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 </script>
 <script src="/app/teacher/sessions-sent.js?v=m9"></script>
 <script src="/app/teacher/finish-session.js?v=f23"></script>
-<script src="/app/teacher/invoices.js?v=i10"></script>
+<script src="/app/teacher/invoices.js?v=i11"></script>
+<script src="/app/teacher/connected-apps.js?v=ca1"></script>
 <script src="/app/shared/tehfiz-map.js?v=mp9"></script>
 <script src="/app/shared/tehfiz-time.js?v=t5"></script>
 <script src="/app/shared/tehfiz-range.js?v=r6"></script>

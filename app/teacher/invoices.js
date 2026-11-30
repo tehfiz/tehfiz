@@ -1,6 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   invoices.js — TehfizInvoices — i6
-   Loaded by the teacher app only, from /app/teacher/invoices.js?v=i10.
+   invoices.js — TehfizInvoices — i11
+   Loaded by the teacher app only, from /app/teacher/invoices.js?v=i11.
+
+   i11: with a live PunchClock key (Settings → Connected apps), a one-line
+   note says the teacher bills in PunchClock. Nothing else changes.
    i7: redrawing (a tap on a row, a status change) keeps the place on the page.
    Opened from the header menu (Menu → Invoices), and used by a student's
    Profile (profile.js) for that student's Billing tab.
@@ -36,7 +39,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_INVOICES_VERSION = 'i10';
+const TEHFIZ_INVOICES_VERSION = 'i11';
 const K_BILLTO = 'tehfiz_inv_billto', K_STATUS = 'tehfiz_inv_status', K_PAY = 'tehfiz_inv_payment';
 const K_LASTEND = 'tehfiz_inv_lastend';   // {sid: 'YYYY-MM-DD'} end of the last period printed
 const K_RANGE = 'tehfiz_inv_range';       // the last custom range used on the list {from, to}
@@ -272,6 +275,7 @@ function injectCss() {
 .tinv-bar{height:56px;flex:none;background:var(--chrome);color:var(--on-ink);display:flex;align-items:center;gap:10px;padding:0 10px;
   border-bottom:2px solid var(--chrome-rule);}
 .tinv-bar h1{margin:0 0 0 4px;font-size:17px;font-weight:600;}
+.tinv-pc{margin:0 0 10px;padding:7px 11px;border-radius:8px;background:var(--parchment3);color:var(--ink2);font-size:13px;}
 .tinv-back{height:40px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border:1px solid var(--chrome-3);border-radius:8px;
   background:var(--chrome-2);color:var(--on-ink);font:500 14px var(--ui-font);cursor:pointer;}
 .tinv-back:hover{background:var(--chrome-3);}
@@ -533,8 +537,10 @@ function mainHtml() {
       '<button data-tinv="mode-range" aria-pressed="' + isRange + '">Custom range</button></div>' +
     pick +
     '<div class="tinv-acts"><button class="tinv-btn" data-tinv="defaults">Billing defaults</button>';
-  if (loading) return head + '</div></div><div class="tinv-empty">Loading ' + esc(pLabel(period)) + '…</div>';
-  if (error) return head + '</div></div><div class="tinv-err" role="alert">' + esc(error) + '</div>';
+  const pc = window.TehfizConnect && TehfizConnect.billsElsewhere()
+    ? '<div class="tinv-pc">You bill in PunchClock. These figures are for reference.</div>' : '';
+  if (loading) return head + '</div></div>' + pc + '<div class="tinv-empty">Loading ' + esc(pLabel(period)) + '…</div>';
+  if (error) return head + '</div></div>' + pc + '<div class="tinv-err" role="alert">' + esc(error) + '</div>';
   const lines = (data.rows || []).map((r) => lineFor(r))
     .sort((a, c) => (a.s.name || '~' + a.s.code).localeCompare(c.s.name || '~' + c.s.code));
   const printable = lines.filter((L) => !L.free && L.amount != null);
@@ -543,7 +549,7 @@ function mainHtml() {
   const curs = Array.from(new Set(printable.map((L) => L.currency)));
   const due = printable.filter((L) => !L.status.paid).reduce((n, L) => n + L.amount, 0);
   const actions = head +
-    '<button class="tinv-btn pri" data-tinv="printall"' + (printable.length ? '' : ' disabled') + '>Print all ' + printable.length + '</button></div></div>';
+    '<button class="tinv-btn pri" data-tinv="printall"' + (printable.length ? '' : ' disabled') + '>Print all ' + printable.length + '</button></div></div>' + pc;
   if (!lines.length) {
     return actions + '<div class="tinv-empty">No sessions sent with a date in ' + esc(pLabel(period)) + '.' +
       (monthsWithData.length ? '<br>Months with teaching: ' + monthsWithData.slice(0, 6).map((m) =>
@@ -826,6 +832,8 @@ async function open() {
   }
   isOpen = true; editing = null; preview = null; showDefaults = false;
   loading = true; month = month || ymNow(); period = period || monthPeriod(month); render();
+  // i11: whether a PunchClock key is live (for the note), once per visit.
+  if (window.TehfizConnect && TehfizConnect.allowed()) TehfizConnect.refresh(() => { if (isOpen) render(); });
   await Promise.all([loadMonths(), bill().loadProfile().catch(() => {})]);
   if (period.kind === 'range') await loadPeriod(period);
   else await loadMonth(defaultMonth());
