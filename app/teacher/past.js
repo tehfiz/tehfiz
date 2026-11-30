@@ -1,6 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    past.js — TehfizPast — pm4 (17 Nov 2026)
 
+   pm14 (29 Nov): no more jerks in autoscroll with past mistakes on. A
+   redraw while scrolling now only adds the marks of pages coming into view
+   (see drawBoxes); it no longer clears and measures every mark each time.
+
    pm13 (29 Nov): marks keep up while the page is scrolling, autoscroll
    included. Redraws waited for scrolling to pause for 150 ms, and
    autoscroll never pauses, so pages scrolling into view had no marks until
@@ -76,7 +80,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'pm13';
+const VERSION = 'pm14';
 const KEY = 'tehfiz_past';
 const E = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -209,51 +213,83 @@ function paint() {
    the page and never in the way of a tap. Only for pages on screen: measuring
    words on a page the browser has skipped would make it lay that page out. */
 function clearBoxes() { document.querySelectorAll('.pm-span-box,.pm-span-n').forEach((b) => b.remove()); }
-function drawBoxes() {
-  clearBoxes();
+/* pm14: drawn a page at a time, and only what is missing. Autoscroll moves
+   the page every frame; pm13 cleared and redrew every box, measuring every
+   mark on screen, four times a second, and the page jerked each time. Now a
+   box, once drawn, stays (it sits inside its page and scrolls with it), and
+   a redraw while scrolling only adds the marks of pages just come into view:
+   on a page already done it measures nothing and changes nothing. Reads all
+   happen before any writes. Everything is redrawn only when the marks
+   change, or the page width does (zoom, window size). */
+let drawn = new Map(), byPage = null, byPageOf = null;
+function spansByPage() {
+  if (byPageOf === spans) return byPage;
+  byPage = new Map(); byPageOf = spans;
+  spans.forEach((sp, k) => {
+    const pg = pageForVerse(sp.surah, sp.ayah);
+    (byPage.get(pg) || byPage.set(pg, []).get(pg)).push([k, sp]);
+  });
+  return byPage;
+}
+function drawBoxes(full) {
+  if (full !== false) { clearBoxes(); drawn = new Map(); }
   if (!opt.on || !spans.size) return;
   const pc = document.getElementById('pageContent'); if (!pc) return;
-  const vr = pc.getBoundingClientRect();
-  const onScreen = new Set([...pc.querySelectorAll('.mushaf-page')].filter((pg) => {
-    const r = pg.getBoundingClientRect(); return r.bottom > vr.top - 400 && r.top < vr.bottom + 400;
-  }));
-  spans.forEach((sp) => {
-    const words = [];
-    for (let w = sp.a; w <= sp.b; w++) {
-      const el = pc.querySelector('[data-surah="' + sp.surah + '"][data-ayah="' + sp.ayah + '"][data-pos="' + w + '"]');
-      if (el && (!onScreen.size || onScreen.has(el.closest('.mushaf-page')))) words.push(el);
-    }
-    if (!words.length) return;
-    const host = words[0].offsetParent || pc, hr = host.getBoundingClientRect();
-    // Group by line, then one box around each line's words.
-    const lines = [];
-    words.forEach((el) => {
-      const r = el.getBoundingClientRect(); if (!r.width) return;
-      const L = lines.find((l) => Math.abs(l.top - r.top) < r.height * 0.5);
-      if (L) { L.left = Math.min(L.left, r.left); L.right = Math.max(L.right, r.right); L.top = Math.min(L.top, r.top); L.bottom = Math.max(L.bottom, r.bottom); L.els.push(el); }
-      else lines.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom, els: [el] });
+  const vr = pc.getBoundingClientRect(), m = Math.max(400, vr.height);
+  const groups = spansByPage();
+  // read: the pages near the view, and the marks on them not drawn yet
+  const todo = [];
+  pc.querySelectorAll('.mushaf-page[id^="pg-"]').forEach((pg) => {
+    const list = groups.get(+pg.id.slice(3));
+    if (!list) return;
+    const r = pg.getBoundingClientRect();
+    if (r.bottom < vr.top - m || r.top > vr.bottom + m) return;
+    list.forEach(([k, sp]) => {
+      const had = drawn.get(k);
+      if (had && had.every((el) => el.isConnected)) return;
+      const words = [];
+      for (let w = sp.a; w <= sp.b; w++) {
+        const sel = '[data-surah="' + sp.surah + '"][data-ayah="' + sp.ayah + '"][data-pos="' + w + '"]';
+        const el = pg.querySelector(sel) || pc.querySelector(sel);
+        if (el) words.push(el);
+      }
+      if (!words.length) return;
+      const host = words[0].offsetParent || pc, hr = host.getBoundingClientRect();
+      const lines = [];
+      words.forEach((el) => {
+        const r2 = el.getBoundingClientRect(); if (!r2.width) return;
+        const L = lines.find((l) => Math.abs(l.top - r2.top) < r2.height * 0.5);
+        if (L) { L.left = Math.min(L.left, r2.left); L.right = Math.max(L.right, r2.right); L.top = Math.min(L.top, r2.top); L.bottom = Math.max(L.bottom, r2.bottom); L.els.push(el); }
+        else lines.push({ left: r2.left, right: r2.right, top: r2.top, bottom: r2.bottom, els: [el] });
+      });
+      if (lines.length) todo.push({ k, sp, words, host, hr, sl: host.scrollLeft, st: host.scrollTop, lines, had });
     });
+  });
+  // write
+  todo.forEach(({ k, sp, words, host, hr, sl, st, lines, had }) => {
+    if (had) had.forEach((el) => el.remove());
+    const made = [];
     const col = colOf(sp.worst), head = words.find((el) => +el.dataset.pos === sp.a) || words[0];
-    // Several marks on one word (different spans) stack their numbers.
     lines.forEach((L, li) => {
-      const x = L.left - hr.left + host.scrollLeft - 4, y = L.top - hr.top + host.scrollTop - 3;
+      const x = L.left - hr.left + sl - 4, y = L.top - hr.top + st - 3;
       const b = document.createElement('div'), bw = L.right - L.left + 8, bh = L.bottom - L.top + 6;
       b.className = 'pm-span-box';
       b.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + bw + 'px;height:' + bh + 'px;--pm-c:' + col;
       // pm10: round dots along a rounded rectangle.
       b.innerHTML = '<svg width="' + bw + '" height="' + bh + '" aria-hidden="true"><rect x="1.5" y="1.5" width="' + Math.max(0, bw - 3) +
         '" height="' + Math.max(0, bh - 3) + '" rx="7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 8"/></svg>';
-      host.appendChild(b);
+      host.appendChild(b); made.push(b);
       // The number on the line that holds the mistake's first word, above the text.
       if (L.els.includes(head) || (li === 0 && !lines.some((z) => z.els.includes(head)))) {
         const n = document.createElement('span');
         n.className = 'pm-span-n'; n.textContent = sp.lessons.size;
         // pm8: past the box's bottom-left corner, mostly outside it.
-        n.style.cssText = 'left:' + (x - 13) + 'px;top:' + (y + (L.bottom - L.top + 6) - 4) + 'px;--pm-c:' + col;
+        n.style.cssText = 'left:' + (x - 13) + 'px;top:' + (y + bh - 4) + 'px;--pm-c:' + col;
         n.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); pop(head, sp); });
-        host.appendChild(n);
+        host.appendChild(n); made.push(n);
       }
     });
+    drawn.set(k, made);
   });
 }
 /* pm13: run fn at most every `ms`, and once more after the last call, so a
@@ -268,6 +304,10 @@ function steady(fn, ms) {
   };
 }
 const repaint = steady(() => paint(), 150);
+/* pm14: add the marks of pages that have come into view, on the next frame
+   and at most every 300 ms; nothing is measured on pages already done. */
+let moreF = 0;
+const more = steady(() => { if (moreF) return; moreF = requestAnimationFrame(() => { moreF = 0; drawBoxes(false); }); }, 300);
 async function refresh(force) {
   const now = curSid();
   if (!opt.on) { sid = now; clear(); return; }
@@ -416,13 +456,17 @@ function start() {
     const ours = (n) => n.nodeType === 1 && n.classList && (n.classList.contains('pm-span-box') || n.classList.contains('pm-span-n'));
     mo = new MutationObserver((list) => {
       if (list.every((r) => [...r.addedNodes, ...r.removedNodes].every(ours))) return;   // our own boxes
-      repaint();
+      more();   // pm14: pages added or upgraded: draw what they need
     });
     mo.observe(pc, { childList: true, subtree: true });
     // Boxes follow zoom and the pages coming into view (pm7).
-    const later = steady(drawBoxes, 250);   // pm13
-    pc.addEventListener('scroll', later, { passive: true });
-    if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(later); ro.observe(pc); if (pc.firstElementChild) ro.observe(pc.firstElementChild); }
+    pc.addEventListener('scroll', more, { passive: true });
+    // Zoom or a new window size moves every word: then all is redrawn.
+    let w0 = pc.clientWidth;
+    const resized = steady(() => { const w = pc.clientWidth; if (Math.abs(w - w0) > 1) { w0 = w; drawBoxes(); } else drawBoxes(false); }, 250);
+    // Late fonts change where the words sit: redraw all once they are in.
+    try { document.fonts.addEventListener('loadingdone', steady(() => drawBoxes(), 300)); } catch (e) {}
+    if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(resized); ro.observe(pc); if (pc.firstElementChild) ro.observe(pc.firstElementChild); }
   }
   if (!poll) poll = setInterval(() => { if (curSid() !== sid) refresh(); }, 1500);
 }
