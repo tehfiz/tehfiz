@@ -1,6 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    past.js — TehfizPast — pm4 (17 Nov 2026)
 
+   pm15 (30 Nov): marks follow the zoom setting (the app's zoom resizes the
+   pages, not the window, so pm14 kept the marks where they were); and the
+   check for pages coming into view runs once the page has moved half a
+   screen, not every 300 ms, so autoscroll makes far less garbage to clear.
+
    pm14 (29 Nov): no more jerks in autoscroll with past mistakes on. A
    redraw while scrolling now only adds the marks of pages coming into view
    (see drawBoxes); it no longer clears and measures every mark each time.
@@ -80,7 +85,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'pm14';
+const VERSION = 'pm15';
 const KEY = 'tehfiz_past';
 const E = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -279,6 +284,7 @@ function drawBoxes(full) {
       b.innerHTML = '<svg width="' + bw + '" height="' + bh + '" aria-hidden="true"><rect x="1.5" y="1.5" width="' + Math.max(0, bw - 3) +
         '" height="' + Math.max(0, bh - 3) + '" rx="7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="0 8"/></svg>';
       host.appendChild(b); made.push(b);
+      made.head = head;
       // The number on the line that holds the mistake's first word, above the text.
       if (L.els.includes(head) || (li === 0 && !lines.some((z) => z.els.includes(head)))) {
         const n = document.createElement('span');
@@ -289,8 +295,23 @@ function drawBoxes(full) {
         host.appendChild(n); made.push(n);
       }
     });
+    made.at = [head.offsetLeft, head.offsetTop, head.offsetWidth];
     drawn.set(k, made);
   });
+  lastTop = pc.scrollTop;
+}
+/* pm15: have the words moved under the marks (zoom)? A few marks are
+   enough to tell; offsets are cheap to read. */
+let lastTop = -1e9;
+function moved() {
+  let n = 0;
+  for (const made of drawn.values()) {
+    const h = made.head;
+    if (!h || !h.isConnected || !made.at) continue;
+    if (h.offsetLeft !== made.at[0] || h.offsetTop !== made.at[1] || h.offsetWidth !== made.at[2]) return true;
+    if (++n >= 4) break;
+  }
+  return false;
 }
 /* pm13: run fn at most every `ms`, and once more after the last call, so a
    steady stream of calls (autoscroll) still runs it regularly. */
@@ -308,6 +329,12 @@ const repaint = steady(() => paint(), 150);
    and at most every 300 ms; nothing is measured on pages already done. */
 let moreF = 0;
 const more = steady(() => { if (moreF) return; moreF = requestAnimationFrame(() => { moreF = 0; drawBoxes(false); }); }, 300);
+/* pm15: scrolling: look again once the page has moved half a screen. */
+function onScroll() {
+  const pc = document.getElementById('pageContent');
+  if (pc && Math.abs(pc.scrollTop - lastTop) < pc.clientHeight * 0.5) return;
+  more();
+}
 async function refresh(force) {
   const now = curSid();
   if (!opt.on) { sid = now; clear(); return; }
@@ -460,10 +487,26 @@ function start() {
     });
     mo.observe(pc, { childList: true, subtree: true });
     // Boxes follow zoom and the pages coming into view (pm7).
-    pc.addEventListener('scroll', more, { passive: true });
+    pc.addEventListener('scroll', onScroll, { passive: true });
     // Zoom or a new window size moves every word: then all is redrawn.
     let w0 = pc.clientWidth;
-    const resized = steady(() => { const w = pc.clientWidth; if (Math.abs(w - w0) > 1) { w0 = w; drawBoxes(); } else drawBoxes(false); }, 250);
+    const resized = steady(() => {
+      const w = pc.clientWidth;
+      if (Math.abs(w - w0) > 1 || moved()) { w0 = w; drawBoxes(); } else drawBoxes(false);
+    }, 250);
+    // pm15: the app's zoom resizes the pages in place. Redraw everything
+    // just after it does (twice: off-screen pages catch up a moment later).
+    if (typeof window.applyMushafZoomToDOM === 'function' && !window.applyMushafZoomToDOM.pm) {
+      const orig = window.applyMushafZoomToDOM;
+      const after = steady(() => { if (opt.on) drawBoxes(); }, 120);
+      window.applyMushafZoomToDOM = function () {
+        const r = orig.apply(this, arguments);
+        requestAnimationFrame(() => requestAnimationFrame(after));
+        setTimeout(after, 450);
+        return r;
+      };
+      window.applyMushafZoomToDOM.pm = true;
+    }
     // Late fonts change where the words sit: redraw all once they are in.
     try { document.fonts.addEventListener('loadingdone', steady(() => drawBoxes(), 300)); } catch (e) {}
     if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(resized); ro.observe(pc); if (pc.firstElementChild) ro.observe(pc.firstElementChild); }
