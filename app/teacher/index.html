@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz teacher app — v4_409
+     Tehfiz teacher app — v4_410
      Deployed from the `tehfiz` repo at app/teacher/index.html (the repo root
      is the web root). Locally, tehfiz-api/public/ is a clone of that repo:
      test with `npm run dev`, then commit and push from inside public/.
@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_409"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_410"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -2638,7 +2638,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_409';
+const APP_VERSION = 'v4_410';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -15295,17 +15295,52 @@ function renderAuto() {
       ? '<div class="tad-auto-offer">' + waiting + ' teacher' + (waiting === 1 ? ' is' : 's are') + ' still waiting. ' +
           '<button class="tad-mini" data-tad="approveall"' + (autoBusy ? ' disabled' : '') + '>Approve ' + (waiting === 1 ? 'them' : 'all ' + waiting) + '</button></div>'
       : '') +
-    /* v4_409: who sees Settings → Connected apps (PunchClock), 0019. */
-    '<div class="tad-auto-row" style="margin-top:6px;">' +
-      '<div><div class="tad-auto-t">Connected apps</div>' +
-      '<div class="tad-dim">' + (autoSet.connectedApps === 'all' ? 'Every approved teacher can connect PunchClock.'
-                                                              : 'Only you can see and use it. Other teachers see no change.') + '</div></div>' +
-      '<div class="tad-seg" role="group" aria-label="Connected apps">' +
-        '<button class="tad-mini' + (autoSet.connectedApps !== 'all' ? ' on' : '') + '" data-tad="capps" data-v="owner" aria-pressed="' + (autoSet.connectedApps !== 'all') + '"' + (autoBusy ? ' disabled' : '') + '>Owner only</button>' +
-        '<button class="tad-mini' + (autoSet.connectedApps === 'all' ? ' on' : '') + '" data-tad="capps" data-v="all" aria-pressed="' + (autoSet.connectedApps === 'all') + '"' + (autoBusy ? ' disabled' : '') + '>All teachers</button>' +
-      '</div>' +
-    '</div>';
+    capRow();
 }
+/* v4_409/v4_410: who sees Settings → Connected apps (PunchClock), 0019/0020.
+   Owner only / Selected teachers / All teachers; with Selected, the list of
+   teachers let in, each with Remove, and a search to add more (approved
+   teachers only). Takes effect at once; nobody is emailed. */
+let capQuery = '';
+function capRow() {
+  const mode = autoSet.connectedApps || 'owner';
+  const opt = (v, l) => '<button class="tad-mini' + (mode === v ? ' on' : '') + '" data-tad="capps" data-v="' + v + '" aria-pressed="' + (mode === v) + '"' + (autoBusy ? ' disabled' : '') + '>' + l + '</button>';
+  const note = mode === 'all' ? 'Every approved teacher can connect PunchClock.'
+    : mode === 'selected' ? 'You, and the teachers listed below. Others see no change.'
+    : 'Only you can see and use it. Other teachers see no change.';
+  let list = '';
+  if (mode === 'selected') {
+    if (!autoSet.allowReady) list = '<div class="tad-dim" style="padding:6px 11px 0;">The list needs migration 0020 applied to the database.</div>';
+    else {
+      const allow = autoSet.allow || [];
+      const inList = new Set(allow.map((a) => a.teacher_id));
+      const q = capQuery.trim().toLowerCase();
+      const hits = q ? (teachers || []).filter((t) => t.status === 'active' && !inList.has(t.id) &&
+        ((t.name || '').toLowerCase().includes(q) || (t.email || '').toLowerCase().includes(q))).slice(0, 6) : [];
+      list = '<div class="tad-cap">' +
+        (allow.length ? allow.map((a) => '<div class="tad-cap-row"><div><b>' + esc(a.name || '(no name)') + '</b> <span class="tad-dim">' + esc(a.email || '') +
+            (a.status !== 'active' ? ' · ' + esc(a.status) : '') + '</span></div>' +
+            '<button class="tad-mini" data-tad="capdel" data-id="' + esc(a.teacher_id) + '"' + (autoBusy ? ' disabled' : '') + '>Remove</button></div>').join('')
+          : '<div class="tad-dim">No teachers added yet.</div>') +
+        '<div class="tad-cap-add"><input class="tad-search" id="tadCapQ" placeholder="Add teacher: search name or email" autocomplete="off" value="' + esc(capQuery) + '">' +
+          (q ? (hits.length ? hits.map((t) => '<div class="tad-cap-row"><div><b>' + esc(t.name || '(no name)') + '</b> <span class="tad-dim">' + esc(t.email) + '</span></div>' +
+                 '<button class="tad-mini" data-tad="capadd" data-id="' + esc(t.id) + '"' + (autoBusy ? ' disabled' : '') + '>Add</button></div>').join('')
+             : '<div class="tad-dim">No approved teacher matches.</div>') : '') +
+        '</div></div>';
+    }
+  }
+  return '<div class="tad-auto-row" style="margin-top:6px;">' +
+      '<div><div class="tad-auto-t">Connected apps</div><div class="tad-dim">' + note + '</div></div>' +
+      '<div class="tad-seg" role="group" aria-label="Connected apps">' + opt('owner', 'Owner only') + opt('selected', 'Selected teachers') + opt('all', 'All teachers') + '</div>' +
+    '</div>' + list;
+}
+document.addEventListener('input', (e) => {
+  if (!e.target || e.target.id !== 'tadCapQ') return;
+  capQuery = e.target.value;
+  const at = e.target.selectionStart;
+  renderAuto();
+  const box = $('tadCapQ'); if (box) { box.focus(); try { box.setSelectionRange(at, at); } catch (x) {} }
+});
 async function saveAuto(body) {
   autoBusy = true; renderAuto();
   try {
@@ -15316,8 +15351,9 @@ async function saveAuto(body) {
       autoOffer = false;
       renderCounts(); renderList();
     } else {
-      toast(body.connectedApps ? (body.connectedApps === 'all' ? 'Connected apps: all teachers' : 'Connected apps: owner only')
-                               : (autoSet.autoApprove ? 'Auto-approve on' : 'Auto-approve off'));
+      toast(body.connectedApps ? ({ all: 'Connected apps: all teachers', selected: 'Connected apps: selected teachers' }[body.connectedApps] || 'Connected apps: owner only')
+        : body.allowAdd ? 'Added to Connected apps' : body.allowRemove ? 'Removed from Connected apps'
+        : (autoSet.autoApprove ? 'Auto-approve on' : 'Auto-approve off'));
     }
   } catch (err) {
     toast(err.network ? NET_MSG : 'Could not save: ' + err.message);
@@ -16705,29 +16741,35 @@ function bkPaint() {
   const when2 = (ms) => { try { return new Date(ms).toLocaleString(undefined, tehfizTimeOpts({ weekday: 'short', day: 'numeric', month: 'short' })); } catch { return ''; } };
   host.innerHTML = (!bk.configured ? '<p class="tad-warn-note">Reports are switched off: the server has no BACKUP_REPORT_KEY yet.</p>' : '') +
     (st && st.warn ? '<p class="tad-warn-note">' + esc(st.text) + '</p>' : '') +
-    (bk.runs.length ? '<div class="bk-list">' + bk.runs.slice(0, 14).map((r) => {
+    (bk.runs.length ? '<div class="bk-list">' + bk.runs.slice(0, bkAll ? 40 : 7).map((r) => {
       const good = r.ok && r.uploaded !== 0;
       const label = !r.ok ? 'Failed' : r.uploaded === 0 ? 'Not uploaded' : r.uploaded == null ? 'OK, this computer only' : 'OK';
       const bits = [mb(r.bytes), r.uploaded === 1 ? 'copied off-site and checked' : '', r.sessions != null ? r.sessions + ' sessions' : '', r.host || ''].filter(Boolean);
       return '<div class="bk-row"><span class="bk-pill ' + (good ? 'ok' : 'bad') + '">' + esc(label) + '</span><b>' + esc(when2(r.at)) + '</b>' +
         '<span class="tad-dim">' + esc(bits.concat(r.message && !good ? [r.message] : []).join(' \u00b7 ')) + '</span></div>';
-    }).join('') + '</div>'
+    }).join('') + '</div>' +
+      (bk.runs.length > 7 ? '<button class="tad-mini" style="margin-top:6px;" data-tad="bkall">' + (bkAll ? 'Show the last 7' : 'Show all ' + Math.min(bk.runs.length, 40)) + '</button>' : '')
     : '<p class="tad-note">No reports yet. They start with the next backup once the script has its key.</p>');
 }
+let bkAll = false;   // v4_410: the last 7 reports, or all of them
 function renderIntegrity(data) {
   const c = data.counts || {};
   const orphans = data.orphanPayloads || [];
   const tombs = data.tombstones || [];
   $('tadBody').innerHTML =
-    '<div class="tad-scroll" style="flex:none;min-height:0;overflow:visible;"><div class="tad-sub-h">Backups</div><div id="tadBackups"><p class="tad-note">Loading\u2026</p></div>' +
-      '<div class="tad-sub-h" style="margin-top:14px;">Integrity</div></div>' +
+    /* v4_410: the whole tab is one scrolling area. The backups list sat in
+       a block that could not scroll, so a long list pushed Integrity off
+       the screen with no way to reach it. */
+    '<div class="tad-scroll">' +
+    '<div class="tad-sub-h">Backups</div><div id="tadBackups"><p class="tad-note">Loading\u2026</p></div>' +
+      '<div class="tad-sub-h" style="margin-top:14px;">Integrity</div>' +
     '<div class="tad-stats">' +
       '<div class="tad-stat"><b>' + (c.orphan_payloads || 0) + '</b><span>orphan payloads</span></div>' +
       '<div class="tad-stat"><b>' + (c.orphan_students || 0) + '</b><span>orphan students</span></div>' +
       '<div class="tad-stat"><b>' + (c.tombstones || 0) + '</b><span>tombstones</span></div>' +
       '<div class="tad-stat"><b>' + (c.stranded_page_rows || 0) + '</b><span>stranded rows</span></div>' +
     '</div>' +
-    '<div class="tad-scroll">' +
+    '<div>' +
       '<div class="tad-sub-h">Orphaned payloads' +
         (c.orphan_bytes ? ' — ' + Math.round(c.orphan_bytes / 1024) + ' KB' : '') + '</div>' +
       '<p class="tad-note">Recitation data with no session row. It appears in no other ' +
@@ -16755,7 +16797,7 @@ function renderIntegrity(data) {
                that still describes what was recited. */
             ? '<span class="tad-tag warn">still has content</span>' : '') +
         '</div>').join('') : '<div class="tad-empty">None.</div>') +
-    '</div>';
+    '</div></div>';
 }
 
 function setTab(t) {
@@ -16893,10 +16935,13 @@ document.addEventListener('click', async (e) => {
     return saveAuto({ autoApprove: turnOn });
   }
   if (act === 'approveall') return saveAuto({ approvePending: true });
+  if (act === 'bkall') { bkAll = !bkAll; bkPaint(); return; }
   if (act === 'capps') {
     if (!autoSet || autoBusy || autoSet.connectedApps === t.dataset.v) return;
     return saveAuto({ connectedApps: t.dataset.v });
   }
+  if (act === 'capadd') { capQuery = ''; return saveAuto({ allowAdd: t.dataset.id }); }
+  if (act === 'capdel') return saveAuto({ allowRemove: t.dataset.id });
   if (act === 'addtoggle') {
     addOpen = !addOpen;
     const f = document.querySelector('#tadBody .tad-filters');
@@ -17502,7 +17547,11 @@ html.tad-lock,html.tad-lock body{overflow:hidden;}
 .tad-switch.on{background:var(--gold);}
 .tad-switch.on span{transform:translateX(18px);}
 .tad-switch:disabled{opacity:.6;cursor:default;}
-.tad-seg{display:flex;gap:4px;flex-shrink:0;}
+.tad-seg{display:flex;gap:4px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
+.tad-cap{margin:4px 0 0;padding:8px 11px;border-radius:8px;background:var(--parchment2);display:flex;flex-direction:column;gap:4px;}
+.tad-cap-row{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0;}
+.tad-cap-add{border-top:.5px solid var(--border);margin-top:4px;padding-top:6px;display:flex;flex-direction:column;gap:2px;}
+.tad-cap-add .tad-search{margin:0 0 4px;}
 .tad-seg .tad-mini.on{background:var(--ink);color:var(--parchment);border-color:var(--ink);}
 .tad-auto-offer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--ink2);padding:6px 11px 0;}
 .tad-scope{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--gold-pale);
@@ -17750,6 +17799,25 @@ html.tad-lock,html.tad-lock body{overflow:hidden;}
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+
+/* ══ v4_410: admin on a phone ═══════════════════════════════════════════
+   - The Connected apps row and the auto-approve row wrap: the three-way
+     control was running off the screen.
+   - Teacher rows put their buttons under the name instead of squeezing it.
+   - The Teachers tab scrolls as one page; its list was a small box under
+     the switches. (Other tabs already scroll as a whole.)
+   - Session rows read top to bottom: the range on its own line, the details
+     under it, instead of two thin columns. */
+@media(max-width:640px){
+  .tad-auto-row{flex-wrap:wrap;}
+  .tad-auto-row > div:first-child{flex:1 1 200px;}
+  .tad-seg{width:100%;justify-content:flex-start;}
+  .tad-row{flex-wrap:wrap;}
+  .tad-who{flex:1 1 100%;}
+  .tad-row-main,.tad-row-sub{flex:1 1 100%;}
+  .tad-body:has(#tadAuto){overflow-y:auto;}
+  .tad-body:has(#tadAuto) .tad-list{overflow:visible;flex:none;min-height:0;}
 }
 </style>
 
