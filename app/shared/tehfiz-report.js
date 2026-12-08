@@ -1,6 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    tehfiz-report.js — TehfizReport — rp8 (19 Nov 2026)
 
+   rp9: in the teacher app, Revision rotation gets an "Open the rotation"
+   button (hook 'rotation'), which opens the floating rotation window.
+
    rp8: clock times follow Settings → Clock (12-hour unless 24-hour).
 
    The progress report, moved here from the student viewer so the teacher app
@@ -32,7 +35,7 @@
    Loaded by both apps after tehfiz-shared.js; reads the app's STRENGTH_MODEL
    and sessionDateText, which both define, at call time.
    ═══════════════════════════════════════════════════════════════════════════ */
-const TEHFIZ_REPORT_VERSION = 'rp8';
+const TEHFIZ_REPORT_VERSION = 'rp9';
 // var, not const: a top-level const is not a property of window, and the range
 // module and the teacher app's panel look for window.TehfizReport.
 var TehfizReport = { version: TEHFIZ_REPORT_VERSION, hooks: {} };
@@ -1419,7 +1422,8 @@ function _msRotation(S, mem){
 
   return `<div class="ms-sec">
     <div class="ms-sec-head"><span>Revision rotation</span>${_rpHelpBtn('rotation')}
-      <span class="ms-sec-note">${stale.length} of ${rows.length} need attention</span></div>
+      <span class="ms-sec-note">${stale.length} of ${rows.length} need attention</span>${typeof TehfizReport.hooks.rotation === 'function' && _rpIsTeacher()
+        ? `<button type="button" style="margin-left:auto;border:none;background:none;padding:0;font:600 12px var(--ui-font,inherit);color:var(--ink2);text-decoration:underline;text-underline-offset:2px;cursor:pointer;" onclick="TehfizReport.hooks.rotation()">Open the rotation ↗</button>` : ''}</div>
     <div class="jz-strip">${rows.map(cell).join('')}</div>
     <div class="jz-key">
       <span>needs attention:</span>

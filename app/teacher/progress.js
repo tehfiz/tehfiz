@@ -1,5 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   progress.js — TehfizProgress — g3 (17 Nov 2026)
+   progress.js — TehfizProgress — g4 (8 Dec 2026)
+
+   g4: an "Open the rotation" button on Revision rotation opens the
+   floating rotation window for this student (hook 'rotation').
 
    g3: every lesson on the server, page by page (tehfizListAll, A6), not the first 500.
 
@@ -224,6 +227,7 @@ function hooks() {
     },
     label: () => { const s = sync() && sync().student ? sync().student(sid) : null; return s ? (s.name ? s.name + ' · ' + s.code : s.code) : ''; },
     openMap: () => { const id = sid; close(); if (window.TehfizProfile) TehfizProfile.open(id, 'memorised'); },
+    rotation: window.TehfizRotation ? () => { const id = sid; close(); TehfizRotation.open(id); } : null,
   });
 }
 function unhook() {

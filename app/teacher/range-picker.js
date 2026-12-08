@@ -1,6 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   range-picker.js — TehfizRange — rg5
-   Loaded by the teacher app only, from /app/teacher/range-picker.js?v=rg5.
+   range-picker.js — TehfizRange — rg6
+   Loaded by the teacher app only, from /app/teacher/range-picker.js?v=rg6.
+
+   rg6: switching tabs carries the selection across. A surah and verses
+   picked in Surah & verse show on Juz & page (its pages outlined, its juz
+   open, the exact verses kept), and pages picked in Juz & page fill From
+   and To. It used to keep whatever the other tab had before.
 
    rg5: with only the first page (or half) picked, the end still to come,
    the selected range says so and Set reads "Set only p. 22, first half" —
@@ -58,7 +63,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_RANGE_VERSION = 'rg5';
+const TEHFIZ_RANGE_VERSION = 'rg6';
 // rg3: the first verse (1–6236) of each quarter-hizb; 8 to a juz.
 const RUB = [1,33,51,67,82,99,113,131,149,165,184,196,210,226,240,250,260,270,279,290,308,326,345,368,386,406,426,446,464,479,494,505,517,529,551,567,581,593,607,628,641,656,670,681,696,710,720,736,751,766,778,802,825,848,863,884,900,916,930,940,955,985,1001,1019,1042,1071,1096,1110,1125,1143,1161,1182,1201,1221,1236,1254,1269,1281,1295,1310,1328,1346,1357,1375,1390,1417,1435,1454,1479,1497,1514,1534,1557,1581,1603,1626,1649,1673,1697,1712,1726,1742,1760,1778,1803,1851,1902,1931,1952,1976,1991,2012,2030,2052,2079,2099,2128,2157,2172,2191,2215,2239,2272,2309,2349,2403,2431,2459,2484,2512,2534,2566,2596,2614,2633,2655,2674,2709,2748,2792,2812,2826,2844,2856,2876,2908,2933,2984,3043,3113,3160,3186,3215,3241,3264,3281,3303,3328,3341,3366,3386,3410,3440,3463,3491,3514,3534,3551,3564,3584,3593,3616,3630,3652,3675,3701,3733,3765,3810,3871,3933,3991,4022,4066,4090,4111,4134,4154,4174,4199,4227,4243,4265,4285,4299,4323,4349,4382,4431,4485,4511,4531,4555,4578,4601,4613,4626,4657,4706,4759,4810,4855,4902,4980,5054,5091,5105,5118,5137,5157,5178,5192,5218,5230,5242,5272,5324,5394,5448,5495,5552,5610,5673,5759,5830,5885,5949,6024,6091,6155];
 const NV = 6236;
@@ -161,6 +166,30 @@ function result() {
   const n = (hi - lo + 1) / 2;
   return { startKey: keys[0], endKey: keys[1], label, unit: 'juz', text: lo + '-' + hi,
            sub: keys[0] + ' → ' + keys[1] + ' · ' + (n % 1 ? n.toFixed(1) : n) + ' page' + (n === 1 ? '' : 's') };
+}
+/* rg6: take the selection from the tab being left to the tab being opened.
+   Nothing changes on the other side when this tab has no complete pick. */
+function carryTo(unit) {
+  if (unit === 'juz' && S.unit === 'verses') {
+    const a = absVerse(S.from.s, S.from.a), z = absVerse(S.to.s, S.to.a);
+    if (a && z && z >= a && M()) {
+      const sk = S.from.s + ':' + S.from.a, ek = S.to.s + ':' + S.to.a;
+      const hs = M().halvesForRange(sk, ek);
+      if (hs.length) {
+        const r = result();   // still the verses tab: its label
+        S.a = hs[0]; S.b = hs[hs.length - 1]; S.tap = 'a'; S.cyc = null; S.whole = null;
+        S.exact = { a, z, j: null, i: null, label: r.label || (sk + '–' + ek) };   // the exact verses, not rounded to pages
+        S.openJuz = juzOf(pageOf(S.a));
+      }
+    }
+  } else if (unit === 'verses' && S.unit === 'juz' && S.a != null && !endPending()) {
+    const r = result();
+    if (r && r.startKey && r.endKey) {
+      const [s1, a1] = r.startKey.split(':').map(Number), [s2, a2] = r.endKey.split(':').map(Number);
+      S.from = { s: s1, a: a1 }; S.to = { s: s2, a: a2 };
+    }
+  }
+  S.unit = unit;
 }
 /* rg5: a start has been picked on the pages and the end has not. */
 function endPending() {
@@ -417,7 +446,7 @@ function onClick(e) {
   if (a === 'close') return close();
   if (a === 'set') return apply();
   if (a === 'words') { const cb = S.onWords; close(); if (cb) cb(); return; }
-  if (a === 'unit') { S.unit = t.dataset.u; S.act = null; S.q = ''; }
+  if (a === 'unit') { if (t.dataset.u !== S.unit) carryTo(t.dataset.u); S.act = null; S.q = ''; }
   else if (a === 'jm') { S.jmode = t.dataset.m; S.jfirst = null; }
   else if (a === 'juz') {
     const j = +t.dataset.j;

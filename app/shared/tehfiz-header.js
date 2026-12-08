@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-header.js — TehfizHeader — h8
-   Loaded by both apps from /app/shared/tehfiz-header.js?v=h8, after
+   tehfiz-header.js — TehfizHeader — h9
+   Loaded by both apps from /app/shared/tehfiz-header.js?v=h9, after
    tehfiz-shared.js. Styles live in tehfiz-shared.css under .tzh-.
 
    The one-row header. The bar's own markup is in each app (it has to paint
@@ -26,7 +26,8 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_HEADER_VERSION = 'h8';
+const TEHFIZ_HEADER_VERSION = 'h9';
+/* h9: a 'rotation' icon, for Menu → Revision rotation in the teacher app. */
 /* h8: flash(text, {tour}) — a small note under the Menu button that goes by
    itself. It replaces the sign-in panels both apps used to open on their
    own: "Sign in from the menu · New here? Take the tour". */
@@ -54,6 +55,7 @@ const ICONS = {
   admin:    '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   invoices: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  rotation: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',   // h9: Revision rotation
   journey:  '<path d="M4 19c4 0 4-6 8-6s4-6 8-6"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="7" r="1.5"/>',
   import:   '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',

@@ -1,8 +1,15 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   lesson-editor.js — TehfizLesson — le9
+   lesson-editor.js — TehfizLesson — le11
+   Loaded by the teacher app only, from /app/teacher/lesson-editor.js?v=le11.
+
+   le11: setOld(seg) and currentSid(), for the rotation window: a juz or run
+   of pages picked there becomes this lesson's Old part.
+
+   le10: What to recite ends with the revision rotation (rotation-strip.js),
+   folded to one line by default. Opened, tapping a juz makes it the plan's
+   Old recite segment (replacing the Old range if there is one).
 
    le9: clock times follow Settings → Clock (12-hour unless 24-hour).
-   Loaded by the teacher app only, from /app/teacher/lesson-editor.js?v=le9.
 
    le8: typing a time no longer jumps (10 became 00): the fields aren't
    rebuilt between keystrokes.
@@ -62,7 +69,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_LESSON_VERSION = 'le9';
+const TEHFIZ_LESSON_VERSION = 'le11';
 const K_HOURS = 'tehfiz_teach_hours';     // {from:'15:00', to:'21:00'} — optional, set in Settings
 const K_PLANS = 'tehfiz_cal_plans';       // the calendar's copy of every student's timetable
 const SNAP = 15;
@@ -358,6 +365,7 @@ function render() {
               (P() && P().suggestPlan ? '<button type="button" class="tle-link" data-tle="suggest">Suggest</button>' : '') + '</div>' +
             (ed.plan.length ? ed.plan.map(planRowHtml).join('') : '<div class="tle-mut">Nothing planned yet. Add what ' + esc(name) + ' should recite, or leave it open.</div>') +
             '<div class="tle-row"><button type="button" class="tle-chip" data-tle="addrec">+ Recite</button><button type="button" class="tle-chip" data-tle="addspot">+ Spot test</button></div>' +
+            rotationHtml() +
           '</div>') +
         '<div class="tle-box"><div class="tle-h">Note</div><input class="tle-in" data-tlein="note" value="' + esc(ed.note) + '" placeholder="Optional \u2014 shown to ' + esc(name) + '"></div>' +
       '</div>' +
@@ -415,8 +423,39 @@ function readText() {
   document.querySelectorAll('#tleRoot [data-tlein="text"]').forEach((el) => { const p = ed.plan[+el.dataset.i]; if (p) p.text = el.value; });
   const n = document.querySelector('#tleRoot [data-tlein="note"]'); if (n) ed.note = n.value;
 }
+/* le10: the revision rotation under What to recite. */
+function oldSeg() { return ed.plan.find((p) => p.type === 'old' && p.mode !== 'spot'); }
+function rotationHtml() {
+  if (!window.TehfizRotation || !ed.sid) return '';
+  const o = oldSeg(), M = window.TehfizMap;
+  let sel = null;
+  if (o && o.start && M && M.juzKeys) for (let j = 1; j <= 30; j++) { const k = M.juzKeys(j); if (k[0] === o.start && k[1] === o.end) { sel = j; break; } }
+  return window.TehfizRotation.html(ed.sid, 'lesson', sel);
+}
+window.addEventListener('tehfiz-rotation', (e) => { if (ed && e.detail && e.detail.sid === ed.sid) { readText(); render(); } });
+function setOld(seg) {
+  if (!ed || !seg) return;
+  readText();
+  const o = oldSeg();
+  if (o) Object.assign(o, seg); else ed.plan.push(Object.assign({}, seg));
+  ed.fold.plan = false;
+  render();
+}
+function onRotation(t) {
+  const a = t.dataset.trs;
+  if (a === 'fold') { window.TehfizRotation.toggle('lesson'); return render(); }
+  if (a === 'openwin') { window.TehfizRotation.open(ed.sid); return; }
+  if (a === 'juz') {
+    const j = +t.dataset.j, M = window.TehfizMap; if (!M || !M.juzKeys) return;
+    const k = M.juzKeys(j), seg = { type: 'old', mode: 'recite', start: k[0], end: k[1], label: 'Juz ' + j, unit: 'juz', utext: String(j) };
+    const o = oldSeg();
+    if (o) Object.assign(o, seg); else ed.plan.push(seg);
+    return render();
+  }
+}
 function onClick(e) {
   if (!ed) return;
+  const r = e.target.closest('[data-trs]'); if (r) { readText(); return onRotation(r); }
   const t = e.target.closest('[data-tle]'); if (!t) return;
   const a = t.dataset.tle;
   readText();
@@ -718,5 +757,5 @@ body.compact-ui .tle-card{max-width:none;max-height:94vh;border-radius:16px 16px
   document.head.appendChild(el);
 }
 
-window.TehfizLesson = { open, close, isOpen, version: TEHFIZ_LESSON_VERSION };
+window.TehfizLesson = { open, close, isOpen, setOld, currentSid: () => (ed ? ed.sid : null), version: TEHFIZ_LESSON_VERSION };
 })();

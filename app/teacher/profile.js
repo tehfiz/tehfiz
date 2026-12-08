@@ -1,6 +1,17 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   profile.js — TehfizProfile — p25
-   Loaded by the teacher app only, from /app/teacher/profile.js?v=p25.
+   profile.js — TehfizProfile — p27
+   Loaded by the teacher app only, from /app/teacher/profile.js?v=p27.
+
+   p27: lessonsOf(id) and planOld(id, seg) for the rotation window
+   (rotation-strip.js rs2): Plan for next lesson opens the student's next
+   lesson in the editor with that Old part set.
+
+   p26: the next Old portion follows the same rotation as the progress
+   report: never verified first, then urgent, overdue, due a look; within a
+   band, the lowest condition, then the longest unheard. It went only by the
+   date a juz was last heard, so it could disagree with the report.
+   oldRotation() also returns that band (att), the condition now
+   (projected), and the days since heard, for the rotation strip.
 
    p25: "Start a session" reads "Start this session".
 
@@ -79,7 +90,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_PROFILE_VERSION = 'p25';
+const TEHFIZ_PROFILE_VERSION = 'p27';
 const K_TT = 'tehfiz_prof_tt';            // {sid: {days: {'1': {t:'17:00', len:45}, …}, lessons: [{at, len}]}}, 0 = Sunday — a cache
 const K_LSQ = 'tehfiz_prof_lsq';          // {sid: true} single lessons not yet on the server (p7)
 const K_MAPQ = 'tehfiz_prof_mapq';        // {sid: {pages, recent_auto, ayahs}} not yet on the server
@@ -224,6 +235,7 @@ async function loadPlan(id) {
     plan = p;
     cachePlan(id, p);
     tidyNew(id, (readJ(K_MAPQ, {})[id]) || p.map);   // p24
+    warmLessons(id);                                   // p26
     const mq = readJ(K_MAPQ, {})[id];
     cacheTT(id, p.timetable);
     if (mq) { plan.map = { ...plan.map, pages: mq.pages, recent_auto: mq.recent_auto, ...(mq.ayahs != null ? { ayahs: mq.ayahs } : {}) }; }
@@ -1023,13 +1035,35 @@ function planFor(id, then) {
   if ((!c || Date.now() - (c.at || 0) > PLAN_FRESH_MS) && signedIn() && !fetching[id]) {
     fetching[id] = true;
     sync().api('/api/students/' + encodeURIComponent(id) + '/plan')
-      .then((p) => { cachePlan(id, p); cacheTT(id, p.timetable); tidyNew(id, (readJ(K_MAPQ, {})[id]) || p.map); if (then) then(cachedPlan(id)); })
+      .then((p) => { cachePlan(id, p); cacheTT(id, p.timetable); tidyNew(id, (readJ(K_MAPQ, {})[id]) || p.map); warmLessons(id); if (then) then(cachedPlan(id)); })
       .catch(() => {}).finally(() => { fetching[id] = false; });
   }
   return c;
 }
 /* Which old juz is due: the one with old pages that was heard longest ago in
    this device's sessions (never heard counts as longest). */
+/* p26: every lesson for a student, this device's and the server's, as the
+   progress report reads them (TehfizPast.lessonsFor). Kept per student and
+   fetched when the student's plan is loaded; until it arrives, this
+   device's lessons are used. */
+const lessonCache = {};
+function warmLessons(id) {
+  if (!id || !window.TehfizPast || !window.TehfizPast.lessonsFor) return;
+  const c = lessonCache[id];
+  if (c && (c.busy || Date.now() - c.at < 5 * 60 * 1000)) return;
+  lessonCache[id] = { busy: true, at: Date.now(), list: c && c.list };
+  window.TehfizPast.lessonsFor(id).then((ls) => {
+    lessonCache[id] = { at: Date.now(), list: ls || [] };
+    // The rotation strip redraws with the full list (rotation-strip.js).
+    try { window.dispatchEvent(new CustomEvent('tehfiz-rotation', { detail: { sid: id } })); } catch (e) {}
+  })
+    .catch(() => { lessonCache[id] = { at: 0, list: c && c.list }; });
+}
+function lessonsOf(id) {
+  const c = lessonCache[id];
+  warmLessons(id);
+  return (c && c.list) || sync().localSessionsFor(id) || [];
+}
 function oldRotation(id, pages) {
   const M = window.TehfizMap; if (!M || !M.valid(pages)) return null;
   const cand = [];
@@ -1040,7 +1074,8 @@ function oldRotation(id, pages) {
   }
   if (!cand.length) return null;
   const last = {};
-  (sync().localSessionsFor(id) || []).forEach((s) => {
+  const lessons = lessonsOf(id);
+  lessons.forEach((s) => {
     const d = s.dateYMD || ''; if (!d) return;
     (s.segments || []).forEach((sg) => {
       if (!sg.startKey || !sg.endKey) return;
@@ -1050,6 +1085,25 @@ function oldRotation(id, pages) {
       });
     });
   });
+  // p26: the report's rotation (portionCondition in tehfiz-report.js).
+  let rows = null;
+  if (typeof window.portionCondition === 'function') {
+    try { rows = window.portionCondition(lessons, new Set(cand)); } catch (e) { rows = null; }
+  }
+  if (rows && rows.length) {
+    const RANK = { unknown: 0, urgent: 1, overdue: 2, due: 3, settled: 4 };
+    const by = {}; rows.forEach((r) => { by[r.juz] = r; });
+    const at = (j) => by[j] || { att: 'unknown', projected: null, daysSince: null };
+    cand.sort((x, y) => {
+      const a = at(x), b = at(y);
+      return (RANK[a.att] ?? 0) - (RANK[b.att] ?? 0) ||
+        (a.projected ?? -1) - (b.projected ?? -1) ||
+        (b.daysSince ?? 1e9) - (a.daysSince ?? 1e9) || x - y;
+    });
+    const r = at(cand[0]);
+    return { juz: cand[0], heard: last[cand[0]] || null, att: r.att, projected: r.projected, daysSince: r.daysSince,
+             rows: cand.map((j) => Object.assign({ juz: j }, at(j))) };
+  }
   cand.sort((x, y) => (last[x] || '').localeCompare(last[y] || '') || x - y);
   return { juz: cand[0], heard: last[cand[0]] || null };
 }
@@ -1156,6 +1210,12 @@ function lessonEditor(opts) {
   window.TehfizLesson.open({ mode: 'save', ...opts, onDone: (r) => { if (isOpen) render(); if (after) after(r); } });
 }
 function editLesson(id, occ, onDone) { lessonEditor({ sid: id, occ, onDone }); }
+/* p27: the next lesson (or a new one) in the editor, its Old part set. */
+function planOld(id, seg) {
+  const o = T() ? nextOf(id) : null;
+  lessonEditor(o ? { sid: id, occ: o } : { sid: id });
+  setTimeout(() => { if (window.TehfizLesson && TehfizLesson.setOld) TehfizLesson.setOld(seg); }, 0);
+}
 /* What to recite next, from the map, as planned segments: the next half page
    as New, the recent juz as Recent, the old juz that is due as Old. */
 function suggestPlan(id, pagesAfter) {
@@ -1188,5 +1248,5 @@ function saveNextLesson(id, nx) {
 
 window.TehfizProfile = { open, close, isOpen: () => isOpen, nextLesson, nextOf, timetable, theirLine, ttOf, ttMerge, editLesson, setLessons, suggestPlan, startFromPlan,
   isEditing: () => !!(window.TehfizLesson && window.TehfizLesson.isOpen()),
-  planFor, previewLesson, applyLesson, restoreMap, suggestNext, saveNextLesson, oldRotation, showMap, version: TEHFIZ_PROFILE_VERSION };
+  planFor, previewLesson, applyLesson, restoreMap, suggestNext, saveNextLesson, oldRotation, warmLessons, lessonsOf, planOld, showMap, version: TEHFIZ_PROFILE_VERSION };
 })();

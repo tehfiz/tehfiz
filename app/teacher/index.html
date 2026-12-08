@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz teacher app — v4_410
+     Tehfiz teacher app — v4_414
      Deployed from the `tehfiz` repo at app/teacher/index.html (the repo root
      is the web root). Locally, tehfiz-api/public/ is a clone of that repo:
      test with `npm run dev`, then commit and push from inside public/.
@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_410"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_414"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -19,10 +19,10 @@ if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia
 <link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s25">
 <script src="/app/shared/tehfiz-shared.js?v=s32"></script>
 <!-- v4_374: the progress report, shared with the viewer, runs here too (TehfizProgress, progress.js). -->
-<script src="/app/shared/tehfiz-report.js?v=rp8"></script>
+<script src="/app/shared/tehfiz-report.js?v=rp9"></script>
 <script src="/app/teacher/lesson-store.js?v=ls1"></script>
 <script src="/app/shared/tehfiz-ornament.js?v=o2"></script>
-<script src="/app/shared/tehfiz-header.js?v=h8"></script>
+<script src="/app/shared/tehfiz-header.js?v=h9"></script>
 <script src="/app/shared/tehfiz-callink.js?v=cl2"></script>
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
 <script src="/app/shared/tehfiz-keys.js?v=k2"></script>
@@ -1035,6 +1035,9 @@ input.corr-btn.sel-c4{background:var(--parchment3);color:var(--ink2);border-colo
 .ss-text{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .ss-edit{margin-left:auto;color:var(--ink3);font-size:13px;}
 .seg-panel{margin-top:5px;padding:6px 7px;background:var(--parchment2);border-radius:5px;border:.5px solid var(--border);}
+/* v4_412: the revision rotation box under the segments. */
+.seg-rot:not(:empty){margin-top:5px;padding:0 7px;background:var(--parchment2);border-radius:5px;border:.5px solid var(--border);}
+.seg-rot .trs{border-top:none;margin-top:0;padding-top:0;}
 /* Segments accumulate; the mistake list and stats below must not be pushed out
    of view because of it. Cap the list and scroll it instead. */
 .seg-panel .seg-scroll{max-height:min(30vh,220px);overflow-y:auto;margin:0 -3px;padding:0 3px;}
@@ -1274,6 +1277,15 @@ body.seg-arming .word-btn:hover,body.seg-arming .qcf-word:hover{outline:2px soli
 .m-ref{display:flex;align-items:baseline;gap:6px;}
 .m-ref-verse{font-family:'IBM Plex Mono',monospace;}
 .m-ref-time{margin-left:auto;font-family:var(--ui-font);font-style:italic;opacity:.75;white-space:nowrap;}
+/* v4_414: the type badge used to be the card's own first column, so the body
+   (and the level pill in it) started wherever the badge ended: further right
+   for "Wrong harakah" than for "Skipped", and squeezed narrow enough that the
+   pill broke onto two lines. The badge now leads the ref row, so every body
+   starts at the same edge and gets the full card width. */
+.mistake-item .m-ref{align-items:center;flex-wrap:wrap;row-gap:3px;margin-bottom:2px;}
+.mistake-item .m-ref .m-badge{margin-top:0;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;}
+/* The level pill is one unit: it never wraps inside itself. */
+.mistake-item .m-corr{white-space:nowrap;}
 
 .m-word{font-family:'UthmanicHafs','Scheherazade New','Amiri',serif;font-size:15px;direction:rtl;color:var(--ink);display:block;}
 .m-corr{font-size:12px;margin-top:1px;}
@@ -2089,6 +2101,8 @@ body.compact-ui .quick-form::before{
 
       <!-- Segment ranges: rendered by renderSegments(). -->
       <div class="seg-panel" id="segPanel"></div>
+      <!-- v4_412: the revision rotation, folded by default (rotation-strip.js). -->
+      <div class="seg-rot" id="segRot"></div>
 <!-- One bar instead of five pills: same information, a third of the height,
            and each band filters the list below rather than just being read. -->
       <div class="statbar" id="statBar" title="Tap a band to filter the list below"></div>
@@ -2638,7 +2652,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_410';
+const APP_VERSION = 'v4_414';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -6077,9 +6091,66 @@ function _suggestStagesFromMap(){
   });
 }
 
+/* v4_412: the revision rotation under the segments (rotation-strip.js):
+   the bound student's old juz by how due each is. Tapping one adds it as an
+   Old recite segment, or changes the Old recite segment already there. */
+function renderSegRotation(){
+  const host = document.getElementById('segRot');
+  if(!host) return;
+  const sid = window.TehfizSync && TehfizSync.currentStudentId && TehfizSync.currentStudentId();
+  if(!sid || !window.TehfizRotation || reviewingSession){ host.innerHTML=''; return; }
+  const o = segments.find(s=>s.type==='old' && s.mode!=='spot');
+  let sel = null;
+  if(o && o.startKey && window.TehfizMap && TehfizMap.juzKeys){
+    for(let j=1;j<=30;j++){ const k=TehfizMap.juzKeys(j); if(k[0]===o.startKey && k[1]===o.endKey){ sel=j; break; } }
+  }
+  // v4_413: one line that opens the rotation window; it no longer opens here.
+  host.innerHTML = TehfizRotation.buttonHtml ? TehfizRotation.buttonHtml(sid) : TehfizRotation.html(sid, 'session', sel);
+}
+/* v4_413: a juz or run of pages from the rotation window becomes the
+   session's Old recite segment (or fills an empty one). */
+window.rotationToSession = function(seg){
+  if(!seg || !keyValid(seg.start) || !keyValid(seg.end)) return;
+  cancelSegmentArm();
+  let sg = segments.find(s=>s.type==='old' && s.mode!=='spot');
+  if(!sg){
+    sg = segments.length===1 && !segments[0].startKey && segments[0].mode!=='spot' ? segments[0] : null;
+    if(!sg){ sg = newSegment('recite'); segments.push(sg); }
+  }
+  sg.type = 'old'; sg.typeAuto = false;
+  sg.startKey = seg.start; sg.endKey = seg.end; sg.startSrc = 'marked'; sg.endSrc = 'marked';
+  sg.rangeLabel = seg.label || null; sg.rangeUnit = seg.unit || null; sg.rangeText = seg.utext || '';
+  activeSegmentId = sg.id; sessionSaved = false;
+  renderSegments();
+  goToSegmentStart(sg.id);
+};
+window.addEventListener('tehfiz-rotation', ()=>{ try{ renderSegRotation(); }catch(e){} });
+document.addEventListener('click', (e)=>{
+  const t = e.target.closest && e.target.closest('#segRot [data-trs]');
+  if(!t) return;
+  if(t.dataset.trs==='openwin'){ TehfizRotation.open(window.TehfizSync && TehfizSync.currentStudentId && TehfizSync.currentStudentId()); return; }
+  if(t.dataset.trs==='fold'){ TehfizRotation.toggle('session'); renderSegRotation(); return; }
+  if(t.dataset.trs==='juz'){
+    const j = +t.dataset.j, k = TehfizMap.juzKeys(j);
+    cancelSegmentArm();
+    let sg = segments.find(s=>s.type==='old' && s.mode!=='spot');
+    if(!sg){
+      // An empty plain segment is used rather than adding a second one.
+      sg = segments.length===1 && !segments[0].startKey && segments[0].mode!=='spot' ? segments[0] : null;
+      if(!sg){ sg = newSegment('recite'); segments.push(sg); }
+    }
+    sg.type = 'old'; sg.typeAuto = false;
+    sg.startKey = k[0]; sg.endKey = k[1]; sg.startSrc = 'marked'; sg.endSrc = 'marked';
+    sg.rangeLabel = 'Juz '+j; sg.rangeUnit = 'juz'; sg.rangeText = String(j);
+    activeSegmentId = sg.id; sessionSaved = false;
+    renderSegments();
+    goToSegmentStart(sg.id);
+  }
+});
 function renderSegments(){
   const el = document.getElementById('segPanel');
   if(!el) return;
+  try{ renderSegRotation(); }catch(e){}
   _suggestStagesFromMap();
   if(!reviewingSession) mergeTouchingSegments();
   // v4_350: a redraw while a boundary is being typed keeps what was typed.
@@ -7664,7 +7735,7 @@ function commitMistake(){
       const list=document.getElementById('mistakesList');
       const cards=list.querySelectorAll('.mistake-item');
       if(cards.length){
-        const target=[...cards].find(c=>c.querySelector('.m-ref')?.textContent.startsWith(`${m.surah}:${m.ayah}`));
+        const target=[...cards].find(c=>c.querySelector('.m-ref-verse')?.textContent===`${m.surah}:${m.ayah}`);
         const card=target||cards[0];
         card.scrollIntoView({behavior:'smooth',block:'nearest'});
         card.classList.add('flash-card');
@@ -7741,9 +7812,8 @@ function renderMistakesList(){
   if(!shown.length){list.innerHTML=`<div class="empty-hint">No mistakes at this level</div>`;return;}
   list.innerHTML=[...shown].sort((a,b)=>a.surah-b.surah||a.ayah-b.ayah||a.wordPos-b.wordPos).map(m=>`
     <div class="mistake-item ${sevForMistake(m).cls}">
-      <span class="m-badge" style="${typeBadgeStyle(m.typeConfig||null,m.type)}">${mTypeLabel(m)}</span>
       <div class="m-body" onclick="navigateToVerse(${m.surah},${m.ayah},${m.wordPos})">
-        <div class="m-ref"><span class="m-ref-verse">${m.surah}:${m.ayah}</span>${mistakeTimeText(m)?`<span class="m-ref-time" title="${mistakeTimeTitle(m)}">${mistakeTimeText(m)}</span>`:''}</div>
+        <div class="m-ref"><span class="m-badge" style="${typeBadgeStyle(m.typeConfig||null,m.type)}">${mTypeLabel(m)}</span><span class="m-ref-verse">${m.surah}:${m.ayah}</span>${mistakeTimeText(m)?`<span class="m-ref-time" title="${mistakeTimeTitle(m)}">${mistakeTimeText(m)}</span>`:''}</div>
         ${(()=>{const b=(m.context?.before||[]).join(' '),a=(m.context?.after||[]).join(' ');return(b||a)?`<div class="m-ctx">${b?`<span class="m-ctx-side">${b}</span> `:''}<span class="m-ctx-word">${wordWithLetter(m)}</span>${a?` <span class="m-ctx-side">${a}</span>`:''}</div>`:`<span class="m-word">${wordWithLetter(m)}</span>`;})()}
         <div class="m-corr ${isTajweedMistake(m)?'c-tajweed':corrClass2[m.correction]}">${mLevelText(m)}</div>
         ${m.note?`<div class="m-note">${esc(m.note)}</div>`:''}
@@ -13150,6 +13220,13 @@ function pick(student) {
   }
   closeAc();
   renderChip();
+  // v4_412: the revision rotation for this student, once their plan is here.
+  try {
+    if (typeof renderSegRotation === 'function') {
+      renderSegRotation();
+      if (window.TehfizProfile && TehfizProfile.planFor) TehfizProfile.planFor(student.id, () => renderSegRotation());
+    }
+  } catch (e) {}
 }
 
 function renderChip() {
@@ -18202,9 +18279,9 @@ const DEMO_FORM =
 const DEMO_MISTAKE =
   '<div class="mistake-item sev-2 ttr-demo ttr-demo-mistake" id="ttrDemoMistake">' +
     '<span class="ttr-demo-pill">Example</span>' +
-    '<span class="m-badge" style="' + typeBadgeStyle(null, 'hesitation') + '">Hesitation</span>' +
     '<div class="m-body">' +
-      '<div class="m-ref"><span class="m-ref-verse">2:5</span>' +
+      '<div class="m-ref"><span class="m-badge" style="' + typeBadgeStyle(null, 'hesitation') + '">Hesitation</span>' +
+        '<span class="m-ref-verse">2:5</span>' +
         '<span class="m-ref-time">10:42</span></div>' +
       '<div class="m-ctx"><span class="m-ctx-side">\u0635\u0650\u0631\u064e\u0627\u0637\u064e</span> ' +
         '<span class="m-ctx-word">\u0627\u0644\u0645\u064f\u0633\u0652\u062a\u064e\u0642\u0650\u064a\u0645\u064e</span></div>' +
@@ -19283,6 +19360,9 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
         { id: 'sessions', label: 'Sessions', icon: 'sessions', group: 'main', run: () => openSessions() },
         { id: 'calendar', label: 'Calendar', icon: 'calendar', group: 'main',
           hidden: !window.TehfizCalendar, run: () => window.TehfizCalendar.open() },
+        { id: 'rotation', label: 'Revision rotation', icon: 'rotation', group: 'main',
+          kbd: (window.TehfizKeys && (TehfizKeys.list().find((x) => x.id === 'rotation') || {}).key) || undefined,
+          hidden: !window.TehfizRotation, run: () => window.TehfizRotation.open() },
         { id: 'invoices', label: 'Invoices', icon: 'invoices', group: 'main',
           hidden: !window.TehfizInvoices, run: () => window.TehfizInvoices.open() },
         // v4_342: the way into Admin, for the owner only (the server checks too).
@@ -19337,6 +19417,7 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
     { id: 'timer',    key: 'Shift+T', group: 'Anywhere', label: 'Start / pause the timer',       run: () => toggleTimer() },
     { id: 'settings', key: ',',       group: 'Anywhere', label: 'Settings',                      run: () => openSettings() },
     { id: 'finish',   key: 'Shift+F', group: 'Anywhere', label: 'Open Finish session', run: () => window.TehfizFinish && TehfizFinish.open() },
+    { id: 'rotation', key: 'r',       group: 'Anywhere', label: 'Revision rotation (open / close)', run: () => window.TehfizRotation && TehfizRotation.toggleWindow() },
     { id: 'zoomIn',   key: '+', alias: '=', group: 'Page', inForm: true, repeat: true, label: 'Zoom in',  run: () => changeMushafZoom(1) },
     { id: 'zoomOut',  key: '-',             group: 'Page', inForm: true, repeat: true, label: 'Zoom out', run: () => changeMushafZoom(-1) },
     { id: 'asToggle', key: 'a',       group: 'Auto-scroll', inForm: true, label: 'Auto-scroll on / off', run: () => toggleAutoScroll() },
@@ -19371,15 +19452,16 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/teacher/finish-session.js?v=f23"></script>
 <script src="/app/teacher/invoices.js?v=i11"></script>
 <script src="/app/teacher/connected-apps.js?v=ca1"></script>
+<script src="/app/teacher/rotation-strip.js?v=rs2"></script>
 <script src="/app/shared/tehfiz-map.js?v=mp9"></script>
 <script src="/app/shared/tehfiz-time.js?v=t5"></script>
 <script src="/app/shared/tehfiz-range.js?v=r6"></script>
-<script src="/app/teacher/progress.js?v=g3"></script>
+<script src="/app/teacher/progress.js?v=g4"></script>
 <script src="/app/teacher/past.js?v=pm15"></script>
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
-<script src="/app/teacher/profile.js?v=p25"></script>
-<script src="/app/teacher/range-picker.js?v=rg5"></script>
-<script src="/app/teacher/lesson-editor.js?v=le9"></script>
+<script src="/app/teacher/profile.js?v=p27"></script>
+<script src="/app/teacher/range-picker.js?v=rg6"></script>
+<script src="/app/teacher/lesson-editor.js?v=le11"></script>
 <script src="/app/teacher/calendar.js?v=c11"></script>
 <script src="/app/teacher/remind.js?v=r3"></script>
 <script src="/app/teacher/tz-converter.js?v=tc1"></script>
