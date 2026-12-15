@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz teacher app — v4_414
+     Tehfiz teacher app — v4_443
      Deployed from the `tehfiz` repo at app/teacher/index.html (the repo root
      is the web root). Locally, tehfiz-api/public/ is a clone of that repo:
      test with `npm run dev`, then commit and push from inside public/.
@@ -9,23 +9,25 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_414"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_443"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
 (function(){try{var d=document.documentElement,t=localStorage.getItem('tehfiz_theme'),m=localStorage.getItem('tehfiz_mode');
 if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
 if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
-<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s25">
-<script src="/app/shared/tehfiz-shared.js?v=s32"></script>
+<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s27">
+<script src="/app/shared/tehfiz-shared.js?v=s33"></script>
 <!-- v4_374: the progress report, shared with the viewer, runs here too (TehfizProgress, progress.js). -->
-<script src="/app/shared/tehfiz-report.js?v=rp9"></script>
+<script src="/app/shared/tehfiz-report.js?v=rp10"></script>
 <script src="/app/teacher/lesson-store.js?v=ls1"></script>
 <script src="/app/shared/tehfiz-ornament.js?v=o2"></script>
-<script src="/app/shared/tehfiz-header.js?v=h9"></script>
+<script src="/app/shared/tehfiz-header.js?v=h13"></script>
 <script src="/app/shared/tehfiz-callink.js?v=cl2"></script>
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
 <script src="/app/shared/tehfiz-keys.js?v=k2"></script>
+<script src="/app/shared/tehfiz-practice.js?v=pr19"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz13"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <!-- Installable app (v4_305): manifest, icons, and the service worker TehfizPWA registers. -->
 <link rel="manifest" href="/app/teacher/manifest.webmanifest">
@@ -2652,7 +2654,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_414';
+const APP_VERSION = 'v4_443';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -3720,6 +3722,8 @@ function computeMushafZoomMetrics(overrideWidth){
     const padR = parseFloat(cs.paddingRight)||0;
     viewportW = Math.max(100, panel.clientWidth - padL - padR);
   }
+  // Two pages side by side (TehfizSpread, tehfiz-shared.js s33): each page gets half the width.
+  if(window.TehfizSpread && TehfizSpread.active()) viewportW = Math.max(100, Math.floor((viewportW - 4) / 2));
   const widthPct = Math.max(MUSHAF_ZOOM_MIN_PCT, Math.min(MUSHAF_ZOOM_MAX_PCT,
     MUSHAF_ZOOM_BASE_PCT + mushafZoomLevel * MUSHAF_ZOOM_STEP_PCT));
   // Percentage floor AND absolute pixel floor both apply — whichever gives the
@@ -12585,6 +12589,9 @@ document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>
       <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:6px;font-weight:600;">Page style</label>
       <div class="tz-theme-choice" id="pageStyleChoice"></div>
       <div style="font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.5;">How the mushaf page is framed. Continuous drops the frame and the gap between pages, for unbroken reading and auto-scroll; printing always uses Illuminated.</div>
+      <label style="display:block;font-size:13px;color:var(--ink2);margin:12px 0 6px;font-weight:600;">Pages side by side</label>
+      <div class="tz-spread-choice" id="pageSpreadChoice" role="group" aria-label="One page or two"></div>
+      <div style="font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.5;">Two pages show as an open mushaf: odd pages on the right, even pages on the left. Needs a framed style and a wide enough window.</div>
     </div>
 <div class="edit-form-group" style="border-top:.5px solid var(--border);padding-top:10px;margin-top:4px;">
       <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:6px;font-weight:600;">Line spacing</label>
@@ -19363,6 +19370,13 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
         { id: 'rotation', label: 'Revision rotation', icon: 'rotation', group: 'main',
           kbd: (window.TehfizKeys && (TehfizKeys.list().find((x) => x.id === 'rotation') || {}).key) || undefined,
           hidden: !window.TehfizRotation, run: () => window.TehfizRotation.open() },
+        // v4_415: Practice for the teacher's own revision (TehfizPractice).
+        { id: 'practice', label: 'Practice', icon: 'practice', group: 'main', hidden: !window.TehfizPractice,
+          kbd: (window.TehfizKeys && (TehfizKeys.list().find((x) => x.id === 'practice') || {}).key) || undefined,
+          run: () => window.TehfizPractice.toggle() },
+        { id: 'puzzles', label: 'Puzzles', icon: 'puzzles', group: 'main', hidden: !window.TehfizPuzzles,
+          kbd: (window.TehfizKeys && (TehfizKeys.list().find((x) => x.id === 'puzzles') || {}).key) || undefined,
+          run: () => window.TehfizPuzzles.toggle() },
         { id: 'invoices', label: 'Invoices', icon: 'invoices', group: 'main',
           hidden: !window.TehfizInvoices, run: () => window.TehfizInvoices.open() },
         // v4_342: the way into Admin, for the owner only (the server checks too).
@@ -19418,6 +19432,8 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
     { id: 'settings', key: ',',       group: 'Anywhere', label: 'Settings',                      run: () => openSettings() },
     { id: 'finish',   key: 'Shift+F', group: 'Anywhere', label: 'Open Finish session', run: () => window.TehfizFinish && TehfizFinish.open() },
     { id: 'rotation', key: 'r',       group: 'Anywhere', label: 'Revision rotation (open / close)', run: () => window.TehfizRotation && TehfizRotation.toggleWindow() },
+    { id: 'practice', key: 'm',       group: 'Anywhere', label: 'Practice', run: () => window.TehfizPractice && TehfizPractice.toggle() },
+      { id: 'puzzles', key: 'q', group: 'Anywhere', label: 'Puzzles', run: () => window.TehfizPuzzles && TehfizPuzzles.toggle() },
     { id: 'zoomIn',   key: '+', alias: '=', group: 'Page', inForm: true, repeat: true, label: 'Zoom in',  run: () => changeMushafZoom(1) },
     { id: 'zoomOut',  key: '-',             group: 'Page', inForm: true, repeat: true, label: 'Zoom out', run: () => changeMushafZoom(-1) },
     { id: 'asToggle', key: 'a',       group: 'Auto-scroll', inForm: true, label: 'Auto-scroll on / off', run: () => toggleAutoScroll() },
@@ -19438,6 +19454,36 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
       { label: 'Added / missing, on the sub-rule row', keys: '`' },
     ],
   });
+  /* v4_415: Practice (TehfizPractice, /app/shared/tehfiz-practice.js), for the
+     teacher's own revision: not tied to a student, opens on the page in view,
+     no past-mistake marks (they belong to students), nothing sent anywhere. */
+  if (window.TehfizPractice) window.TehfizPractice.init({
+    app: 'teacher',
+    past: false,
+    goVerse: (s, a) => TehfizHeader.goVerse(s, a),
+    defaultRange: () => {
+      const s = (typeof _posNavLastSurah !== 'undefined' && _posNavLastSurah) || 0;
+      const a = (typeof _posNavLastAyah !== 'undefined' && _posNavLastAyah) || 0;
+      const w = s && document.querySelector(`.mushaf-page .qcf-word[data-surah="${s}"][data-ayah="${a}"]`);
+      const pg = w && w.closest('.mushaf-page');
+      if (!pg) return null;
+      let lo = Infinity, hi = 0;
+      pg.querySelectorAll('.qcf-word').forEach((el) => { const v = absVerse(+el.dataset.surah, +el.dataset.ayah); lo = Math.min(lo, v); hi = Math.max(hi, v); });
+      if (!hi) return null;
+      const n = (pg.id || '').replace('pg-', '');
+      return { a: lo, b: hi, label: TehfizPractice.labelFor(lo, hi) + (n ? ' · p. ' + n : '') };
+    },
+    pickRange: (cur, done) => {
+      if (!window.TehfizRange) { done(null); return; }
+      const k = (n) => { const v = verseFromAbs(n); return v ? v.surah + ':' + v.ayah : null; };
+      TehfizRange.open({
+        title: 'Practise which part?', unit: 'verses',
+        start: cur ? k(cur.a) : null, end: cur ? k(cur.b) : null,
+        mushaf: { juz: (typeof currentJuzNum === 'function' ? currentJuzNum() : null), surah: (typeof _posNavLastSurah !== 'undefined' && _posNavLastSurah) || null },
+        onSet: (r) => done(r && { a: keyAbs(r.startKey), b: keyAbs(r.endKey) }),
+      });
+    },
+  });
   /* g: the Go to sheet on a phone; on a wide screen the juz list in the bar. */
   function goToShortcut() {
     const sel = document.querySelector('#topbarNav select');
@@ -19456,10 +19502,10 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/shared/tehfiz-map.js?v=mp9"></script>
 <script src="/app/shared/tehfiz-time.js?v=t5"></script>
 <script src="/app/shared/tehfiz-range.js?v=r6"></script>
-<script src="/app/teacher/progress.js?v=g4"></script>
+<script src="/app/teacher/progress.js?v=g6"></script>
 <script src="/app/teacher/past.js?v=pm15"></script>
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
-<script src="/app/teacher/profile.js?v=p27"></script>
+<script src="/app/teacher/profile.js?v=p30"></script>
 <script src="/app/teacher/range-picker.js?v=rg6"></script>
 <script src="/app/teacher/lesson-editor.js?v=le11"></script>
 <script src="/app/teacher/calendar.js?v=c11"></script>

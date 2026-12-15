@@ -8,18 +8,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v1_221"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v1_248"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
 (function(){try{var d=document.documentElement,t=localStorage.getItem('tehfiz_theme'),m=localStorage.getItem('tehfiz_mode');
 if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
 if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
-<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s25">
-<script src="/app/shared/tehfiz-shared.js?v=s32"></script>
-<script src="/app/shared/tehfiz-report.js?v=rp9"></script>
+<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s27">
+<script src="/app/shared/tehfiz-shared.js?v=s33"></script>
+<script src="/app/shared/tehfiz-report.js?v=rp10"></script>
 <script src="/app/shared/tehfiz-ornament.js?v=o2"></script>
-<script src="/app/shared/tehfiz-header.js?v=h9"></script>
+<script src="/app/shared/tehfiz-header.js?v=h13"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <script src="/app/shared/tehfiz-callink.js?v=cl2"></script>
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
@@ -1480,6 +1480,9 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
       <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:6px;font-weight:600;">Page style</label>
       <div class="tz-theme-choice" id="pageStyleChoice"></div>
       <div style="font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.5;">How the mushaf page is framed. Continuous drops the frame and the gap between pages, for unbroken reading and auto-scroll; printing always uses Illuminated.</div>
+      <label style="display:block;font-size:13px;color:var(--ink2);margin:12px 0 6px;font-weight:600;">Pages side by side</label>
+      <div class="tz-spread-choice" id="pageSpreadChoice" role="group" aria-label="One page or two"></div>
+      <div style="font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.5;">Two pages show as an open mushaf: odd pages on the right, even pages on the left. Needs a framed style and a wide enough window.</div>
     </div>
 
     <div style="border-top:.5px solid var(--border);padding-top:10px;margin-top:10px;">
@@ -1810,7 +1813,7 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v1_221';
+const APP_VERSION = 'v1_248';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz student viewer ' + APP_VERSION);
 
@@ -2038,7 +2041,9 @@ let viewMode='mushaf',currentJuz=1,currentSurah=null,pageVerses=[],allVerseWords
 let arabicSize=28;
 let savedSessions=[],activeSessions=[],activeMistakes=[],repeatWordKeys=new Set();
 // v1_204: the shared progress report reads this page's lessons through its hook.
-TehfizReport.use({ lessons: () => activeSessions });
+TehfizReport.use({ lessons: () => activeSessions,
+  // v1_248: one practice line in the report, from this device (none while a teacher reviews)
+  practice: () => (window.TehfizReview && TehfizReview.active()) || !window.TehfizPractice || !TehfizPractice.summary ? '' : TehfizPractice.reportLine(TehfizPractice.summary(), true) });
 // Mistake list grouping & filtering state
 let mistakeGroupMode='juz'; // 'juz' | 'surah' | 'none'
 let mistakeFilterTypes=new Set();   // empty = show all types
@@ -2627,6 +2632,8 @@ function computeMushafZoomMetrics(){
     const padR=parseFloat(cs.paddingRight)||0;
     viewportW=Math.max(100,panel.clientWidth-padL-padR);
   }
+  // Two pages side by side (TehfizSpread, tehfiz-shared.js s33): each page gets half the width.
+  if(window.TehfizSpread && TehfizSpread.active()) viewportW = Math.max(100, Math.floor((viewportW - 4) / 2));
   const widthPct=Math.max(MUSHAF_ZOOM_MIN_PCT,Math.min(MUSHAF_ZOOM_MAX_PCT,
     MUSHAF_ZOOM_BASE_PCT+mushafZoomLevel*MUSHAF_ZOOM_STEP_PCT));
   // Percentage floor AND absolute pixel floor both apply — whichever gives the
@@ -3053,9 +3060,9 @@ function renderMushafFromQuranCom(juzNum,pageMap,startPage,endPage,hizbByVerse={
         if(mList.length){
           // Pass w.text (text_uthmani) so the tooltip shows readable Arabic, not PUA glyphs
           const enc=encodeURIComponent(JSON.stringify(mList.map(m=>({type:m.type,correction:m.correction,note:m.note||'',sessionRange:m.sessionRange||'',sessionDate:m.sessionDate||'',ref:`${w.sNum}:${w.aNum}`,word:w.text,typeConfig:m.typeConfig||null,subrule:m.subrule||null,typeLabel:m.typeLabel||'',corrLabel:m.corrLabel||''})))).replace(/'/g,'%27');
-          return`<span class="${cls}" style="${fs}" data-s="${w.sNum}" data-a="${w.aNum}" data-pos="${w.position}" onclick="showTT(event,this,'${enc}')">${w.code}</span>`;
+          return`<span class="${cls}" style="${fs}" data-s="${w.sNum}" data-a="${w.aNum}" data-pos="${w.position}" data-word="${encodeURIComponent(w.text||'')}" onclick="showTT(event,this,'${enc}')">${w.code}</span>`;
         }
-        return`<span class="${cls}" style="${fs}" data-s="${w.sNum}" data-a="${w.aNum}" data-pos="${w.position}">${w.code}</span>`;
+        return`<span class="${cls}" style="${fs}" data-s="${w.sNum}" data-a="${w.aNum}" data-pos="${w.position}" data-word="${encodeURIComponent(w.text||'')}">${w.code}</span>`;
       }).join('');
 
       const sc=lineWords.filter(w=>!w.isEnd).length===1?' msl-single':'';
@@ -5546,7 +5553,13 @@ function isSynced(id) {
   return Object.prototype.hasOwnProperty.call(index, String(id));
 }
 
-window.TehfizClaim = { open, sync, isSynced, isPaired: paired, code: () => code || '' };
+/* v1_246: the student's practice goes to their teachers (tehfiz-practice.js pr17, API 0021).
+   Numbers and Quran positions only. Nothing is sent until this device is paired. */
+function practiceSync(body) {
+  if (!paired()) return Promise.resolve(null);
+  return api('/api/student/practice', { method: 'POST', body });
+}
+window.TehfizClaim = { open, sync, isSynced, isPaired: paired, code: () => code || '', practice: practiceSync };
 
 })();
 </script>
@@ -6548,6 +6561,10 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/shared/tehfiz-range.js?v=r6"></script>
 <script src="/app/shared/tehfiz-time.js?v=t5"></script>
 <script src="/app/student/journey.js?v=j10"></script>
+<!-- v1_222: Practice (hide and reveal) and the joins drill; the range picker is the teacher app's. -->
+<script src="/app/teacher/range-picker.js?v=rg6"></script>
+<script src="/app/shared/tehfiz-practice.js?v=pr19"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz13"></script>
 
 <script>
 /* ═══ Header configuration (TehfizHeader, /app/shared/tehfiz-header.js) ═══ */
@@ -6563,6 +6580,12 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
         { id: 'journey', label: review() ? 'Journey' : 'My journey', icon: 'journey', group: 'main',
           hidden: !window.TehfizJourney, run: () => window.TehfizJourney.open() },
         { id: 'sessions', label: 'Sessions', icon: 'panel', group: 'main', run: () => togglePanel() },
+        { id: 'practice', label: 'Practice', icon: 'practice', group: 'main', hidden: !window.TehfizPractice,
+          kbd: (window.TehfizKeys && (TehfizKeys.list().find((x) => x.id === 'practice') || {}).key) || undefined,
+          run: () => window.TehfizPractice.toggle() },
+        { id: 'puzzles', label: 'Puzzles', icon: 'puzzles', group: 'main', hidden: !window.TehfizPuzzles,
+          kbd: (window.TehfizKeys && (TehfizKeys.list().find((x) => x.id === 'puzzles') || {}).key) || undefined,
+          run: () => window.TehfizPuzzles.toggle() },
         { id: 'account', label: paired ? 'Account' : 'Log in', icon: 'account', group: 'main',
           hidden: review(), run: () => claim() && claim().open() },
         { id: 'sync', label: 'Check for new sessions', icon: 'sync', group: 'main',
@@ -6588,6 +6611,88 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
     },
   });
 
+  /* v1_222: Practice (TehfizPractice, /app/shared/tehfiz-practice.js). It opens
+     on the latest lesson's New and Recent parts; Change uses the teacher app's
+     range picker (TehfizRange, /app/teacher/range-picker.js). */
+  if (window.TehfizPractice) {
+    window.TehfizPractice.init({
+      app: 'viewer',
+      past: true,
+      who: () => (claim() && claim().code && claim().code()) || null,
+      /* v1_246: practice reaches the teacher, when this device is paired (never while a teacher reviews) */
+      sync: (b) => (window.TehfizReview && TehfizReview.active()) || !claim() || !claim().practice ? Promise.resolve(null) : claim().practice(b),
+      isMushaf: () => viewMode === 'mushaf',
+      goVerse: (s, a) => TehfizHeader.goVerse(s, a),
+      /* v1_232: Practice & Puzzles' portion picker reads the teacher's
+         memorisation map (old / recent / new half pages). */
+      mapPages: () => {
+        const m = window.TehfizJourney && TehfizJourney.map && TehfizJourney.map();
+        if (!m || !m.pages) return null;
+        const auto = m.recent_auto !== false && m.recent_auto !== 0;
+        return auto && window.TehfizMap ? TehfizMap.derive(m.pages) : m.pages;
+      },
+      /* v1_240: the Practice home's "last revised" counts lessons too. */
+      lessons: () => {
+        const out = [];
+        (savedSessions || []).forEach((x) => {
+          const d = typeof _sessDate === 'function' ? _sessDate(x) : null;
+          if (!d) return;
+          (x.segments || []).forEach((raw) => {
+            const g = segOrdered(raw), a = keyAbs(g.startKey), b = keyAbs(g.endKey);
+            if (a && b) out.push({ at: +d, a, b });
+          });
+        });
+        return out;
+      },
+      /* v1_231: Spot drill's Weak places are the Hifz mistakes the teacher
+         marked in this portion, across all lessons; recent ones count more. */
+      weakPlaces: (r) => {
+        const out = [], now = Date.now();
+        (savedSessions || []).forEach((x) => {
+          const when = (typeof _sessDate === 'function' && _sessDate(x)) || null;
+          const age = when ? Math.max(0, (now - when) / 864e5) : 90;
+          const w = Math.pow(0.5, age / 30) + 0.25;
+          (x.mistakes || []).forEach((m) => {
+            if (!m.surah || !m.ayah || isTajweedMistake(m, x.typeConfig || null)) return;
+            const v = absVerse(m.surah, m.ayah);
+            if (v < r.a || v > r.b || (r.only && !r.only.has(v))) return;
+            out.push({ s: m.surah, a: m.ayah, pos: m.wordPos || 1, w, why: 'Marked wrong in a lesson', at: when ? +when : null });   /* v1_245: at = the lesson's date, so a spot cleared earlier comes back */
+          });
+        });
+        return out;
+      },
+      defaultRange: () => {
+        const list = (savedSessions || []).filter((x) => (x.segments || []).some((g) => g.type === 'new' || g.type === 'recent'));
+        const when = (x) => (typeof _sessDate === 'function' && _sessDate(x)) || new Date(0);
+        list.sort((x, y) => when(y) - when(x));
+        const last = list[0];
+        if (last) {
+          const only = new Set();
+          last.segments.filter((g) => g.type === 'new' || g.type === 'recent').forEach((raw) => {
+            const g = segOrdered(raw); const a = keyAbs(g.startKey), b = keyAbs(g.endKey);
+            if (a && b) for (let v = a; v <= b && only.size < 2000; v++) only.add(v);
+          });
+          if (only.size) {
+            const a = Math.min(...only), b = Math.max(...only);
+            const parts = last.segments.filter((g) => g.type === 'new' || g.type === 'recent').map((g) => g.type === 'new' ? 'New' : 'Recent');
+            return { a, b, only, label: TehfizPractice.labelFor(a, b) + ' · last lesson’s ' + [...new Set(parts)].join(' and ') };
+          }
+        }
+        return null;   // no lesson yet: the range picker asks
+      },
+      pickRange: (cur, done) => {
+        if (!window.TehfizRange) { done(null); return; }
+        const k = (n) => { const v = verseFromAbs(n); return v ? v.surah + ':' + v.ayah : null; };
+        TehfizRange.open({
+          title: 'Practise which part?', unit: 'verses',
+          start: cur ? k(cur.a) : null, end: cur ? k(cur.b) : null,
+          mushaf: { juz: currentJuz, surah: (typeof _posNavLastSurah !== 'undefined' && _posNavLastSurah) || null },
+          onSet: (r) => done(r && { a: keyAbs(r.startKey), b: keyAbs(r.endKey) }),
+        });
+      },
+    });
+  }
+
   /* v1_188: app-wide shortcuts (TehfizKeys, /app/shared/tehfiz-keys.js). */
   if (window.TehfizKeys) {
     window.TehfizKeys.register([
@@ -6599,6 +6704,8 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
           sel.focus(); if (sel.showPicker) { try { sel.showPicker(); } catch (e) {} } } },
       { id: 'settings', key: ',', group: 'Anywhere', label: 'Settings', run: () => openSettings() },
       { id: 'journey', key: 'j', group: 'Anywhere', label: 'My journey',                    run: () => window.TehfizJourney && TehfizJourney.toggle() },
+      { id: 'practice', key: 'm', group: 'Anywhere', label: 'Practice', run: () => window.TehfizPractice && TehfizPractice.toggle() },
+      { id: 'puzzles', key: 'q', group: 'Anywhere', label: 'Puzzles', run: () => window.TehfizPuzzles && TehfizPuzzles.toggle() },
       { id: 'zoomIn',  key: '+', alias: '=', group: 'Page', repeat: true, label: 'Zoom in',  when: () => viewMode === 'mushaf', run: () => changeMushafZoom(1) },
       { id: 'zoomOut', key: '-',             group: 'Page', repeat: true, label: 'Zoom out', when: () => viewMode === 'mushaf', run: () => changeMushafZoom(-1) },
       { id: 'asToggle', key: 'a', group: 'Auto-scroll', label: 'Auto-scroll on / off', run: () => toggleAutoScroll() },

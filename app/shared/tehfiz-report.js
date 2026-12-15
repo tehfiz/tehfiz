@@ -1,5 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   tehfiz-report.js — TehfizReport — rp8 (19 Nov 2026)
+   tehfiz-report.js — TehfizReport — rp10 (15 Dec 2026)
+
+   rp10: one practice line under the header, from hook 'practice' (each app
+   gives a short sentence, or nothing): "Practised 9 days in the last 30 ·
+   4 spots ready to check". Also the first line after the header in text().
 
    rp9: in the teacher app, Revision rotation gets an "Open the rotation"
    button (hook 'rotation'), which opens the floating rotation window.
@@ -35,7 +39,7 @@
    Loaded by both apps after tehfiz-shared.js; reads the app's STRENGTH_MODEL
    and sessionDateText, which both define, at call time.
    ═══════════════════════════════════════════════════════════════════════════ */
-const TEHFIZ_REPORT_VERSION = 'rp9';
+const TEHFIZ_REPORT_VERSION = 'rp10';
 // var, not const: a top-level const is not a property of window, and the range
 // module and the teacher app's panel look for window.TehfizReport.
 var TehfizReport = { version: TEHFIZ_REPORT_VERSION, hooks: {} };
@@ -704,6 +708,8 @@ const _RP_DEFAULTS = {
   label:     () => (window.TehfizReviewLabel ? window.TehfizReviewLabel() : ''),
 };
 const _rpHook = (k) => (typeof TehfizReport.hooks[k] === 'function' ? TehfizReport.hooks[k] : _RP_DEFAULTS[k]);
+/* rp10: the practice line, or '' (no hook, nothing practised, or an error). */
+const _rpPractice = () => { const h = TehfizReport.hooks.practice; if (typeof h !== 'function') return ''; try { return String(h() || ''); } catch { return ''; } };
 const _rpLessons  = () => _rpHook('lessons')() || [];
 const _rpRoot     = () => _rpHook('root')();
 const _rpShow     = () => _rpHook('show')();
@@ -724,7 +730,7 @@ const _rpRangeSet = () => !!(window.TehfizReportRange && !TehfizReportRange.isWh
 TehfizReport.text = () => {
   const S = _msReportSessions();
   const ml = []; S.forEach((s) => (s.mistakes || []).forEach((m) => ml.push({ ...m, typeConfig: s.typeConfig || null })));
-  const head = window.TehfizReportRange ? 'Showing: ' + TehfizReportRange.describe() + '\n' : '';
+  const head = (window.TehfizReportRange ? 'Showing: ' + TehfizReportRange.describe() + '\n' : '') + (_rpPractice() ? _rpPractice() + '\n' : '');
   const body = shareMode() === 'full' && typeof window.buildReport === 'function' ? window.buildReport(S, ml) : shortTextReport(S, ml);
   return head + body;
 };
@@ -1384,6 +1390,7 @@ function _msHeader(S, mem){
   return `<div class="rv-head">
     <h2>${esc(title)}</h2>
     <p class="rv-sub">${S.length} sessions · ${esc(span)}${days?` · ${days} days`:''}</p>
+    ${_rpPractice() ? `<p class="rv-sub rv-prac" style="margin-top:2px;">${esc(_rpPractice())}</p>` : ''}
     <div class="rv-badges">
       <span class="m-badge" style="background:var(--parchment3);color:var(--ink2);">${totalM} mistakes</span>
       <span class="m-badge" style="background:var(--parchment3);color:var(--ink2);">${mem.set.size} juz memorised</span>

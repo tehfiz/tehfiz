@@ -1,5 +1,14 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   progress.js — TehfizProgress — g4 (8 Dec 2026)
+   progress.js — TehfizProgress — g6 (15 Dec 2026)
+
+   g6: the report's practice line (hook 'practice', TehfizProfile.practiceLine).
+
+   g5: the report is a tab of the student's Profile (profile.js p29).
+   mount(host, id) draws it inside the Profile's Progress tab (no bar of its
+   own: the Profile has the name, Back and ‹ ›), unmount() takes it away.
+   The node is kept between the Profile's redraws, so range, time and tab
+   stay. open(id) now opens the Profile on that tab; the full-screen panel
+   below is only the fallback when profile.js did not load.
 
    g4: an "Open the rotation" button on Revision rotation opens the
    floating rotation window for this student (hook 'rotation').
@@ -28,10 +37,11 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'g3';
+const VERSION = 'g6';
 const sync = () => window.TehfizSync || null;
 const E = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+let emb = false;          // g5: drawn inside the Profile's Progress tab
 let el = null, sid = null, lessons = [], unsynced = 0, note = '', pickOpen = false, pickQ = '', pickHi = 0, firstDraw = true;
 const cache = {};          // sid -> {lessons, unsynced, note}, for this visit
 
@@ -93,18 +103,24 @@ function apply(id) {
 }
 
 /* ── the panel ──────────────────────────────────────────────────────────── */
-function frame() {
+function frame(host) {
   el = document.createElement('div');
-  el.id = 'tprg'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Progress report');
+  el.id = 'tprg';
+  if (host) el.className = 'tprg-emb'; else { el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Progress report'); }
   el.innerHTML = '<div class="tprg-bar"></div><div class="tprg-scroll"><div class="tprg-note" hidden></div><div class="tprg-body" id="tprgBody"></div></div>';
   el.addEventListener('click', onClick);
   el.addEventListener('keydown', onKey);
   el.addEventListener('input', (e) => { if (e.target.id === 'tprgQ') { pickQ = e.target.value; pickHi = 0; drawPick(); } });
-  document.body.appendChild(el);
+  (host || document.body).appendChild(el);
   document.body.classList.add('tprg-open');
 }
 function drawBar() {
   const s = sync() && sync().student ? sync().student(sid) : null;
+  if (emb) {   // g5: the Profile above has the name, Back and ‹ ›
+    el.querySelector('.tprg-bar').innerHTML = '<span class="tprg-sp"></span>' +
+      '<button type="button" class="tpf-btn" data-g="copy" title="Copy the report as text">Copy text</button>';
+    return;
+  }
   el.querySelector('.tprg-bar').innerHTML =
     '<button type="button" class="tprg-b" data-g="close" aria-label="Back">← <span class="tprg-wide">Back</span></button>' +
     '<span class="tprg-t tprg-wide">Progress report</span>' +
@@ -215,19 +231,20 @@ function hooks() {
     root: () => document.getElementById('tprgBody'),
     show: () => {},
     isOpen: () => !!el,
-    goto: (s, a) => { close(); if (typeof navigateToVerse === 'function') navigateToVerse(s, a, null); },
+    goto: (s, a) => { leave(); if (typeof navigateToVerse === 'function') navigateToVerse(s, a, null); },
     help: (t) => TehfizReport.helpPopover(t),
     map: () => { const p = plan(); return p && p.map && p.map.pages ? p.map : null; },
     mapPages: () => { const p = plan(); return p && p.map ? p.map.pages || null : null; },
     isTeacher: () => true,
+    practice: () => (window.TehfizProfile && TehfizProfile.practiceLine ? TehfizProfile.practiceLine(sid) : ''),   // g6
     toast: (m) => showToast(m),
     openLesson: (id) => {
       const s = lessons.find((x) => String(x.id) === String(id));
       if (s && typeof reviewSessionObject === 'function') reviewSessionObject(s);
     },
     label: () => { const s = sync() && sync().student ? sync().student(sid) : null; return s ? (s.name ? s.name + ' · ' + s.code : s.code) : ''; },
-    openMap: () => { const id = sid; close(); if (window.TehfizProfile) TehfizProfile.open(id, 'memorised'); },
-    rotation: window.TehfizRotation ? () => { const id = sid; close(); TehfizRotation.open(id); } : null,
+    openMap: () => { const id = sid; if (emb) { TehfizProfile.open(id, 'memorised'); return; } close(); if (window.TehfizProfile) TehfizProfile.open(id, 'memorised'); },
+    rotation: window.TehfizRotation ? () => { const id = sid; leave(); TehfizRotation.open(id); } : null,
   });
 }
 function unhook() {
@@ -236,9 +253,39 @@ function unhook() {
 }
 
 /* ── open / close ───────────────────────────────────────────────────────── */
+/* g5: leaving the report for the mushaf or another window closes the Profile too. */
+function leave() { if (emb) { if (window.TehfizProfile) TehfizProfile.close(); else unmount(); } else close(); }
+const ready = () => !!(window.TehfizReport && typeof openReview === 'function');
+/* g5: inside the Profile. Called on every Profile redraw: the same node goes
+   back into the new host, so the report keeps its state; a different student
+   loads that student's lessons. */
+function mount(host, id) {
+  if (!host) return;
+  if (!ready()) { host.innerHTML = '<div class="tpf-empty">The progress report did not load. Reload the page.</div>'; return; }
+  if (el && !emb) close();
+  if (!el) {
+    emb = true; sid = id; firstDraw = true; pickOpen = false; pickQ = '';
+    hooks(); frame(host);
+    apply(id); load(id);
+    return;
+  }
+  host.appendChild(el);
+  if (id !== sid) go(id);
+}
+function unmount() {
+  if (!el || !emb) return;
+  el.remove(); el = null; sid = null; lessons = []; emb = false;
+  document.body.classList.remove('tprg-open');
+  unhook();
+}
 function open(id) {
-  if (!window.TehfizReport || typeof openReview !== 'function') { showToast('The progress report did not load. Reload the page.'); return; }
-  if (el) close();
+  // g5: the report is the Profile's Progress tab.
+  if (window.TehfizProfile && TehfizProfile.open) { if (el && !emb) close(); TehfizProfile.open(id, 'progress'); return; }
+  openPanel(id);
+}
+function openPanel(id) {
+  if (!ready()) { showToast('The progress report did not load. Reload the page.'); return; }
+  if (el) { if (emb) unmount(); else close(); }
   sid = id; firstDraw = true; pickOpen = false; pickQ = '';
   hooks(); frame();
   document.addEventListener('keydown', onDocKey);
@@ -246,13 +293,14 @@ function open(id) {
 }
 function close() {
   if (!el) return;
+  if (emb) { unmount(); return; }
   el.remove(); el = null; sid = null; lessons = [];
   document.body.classList.remove('tprg-open');
   document.removeEventListener('keydown', onDocKey);
   unhook();
 }
 
-window.TehfizProgress = { open, close, isOpen: () => !!el, version: VERSION };
+window.TehfizProgress = { open, close, mount, unmount, isOpen: () => !!el && !emb, isMounted: () => !!el && emb, version: VERSION };
 
 /* ── styles (.tprg-*) ───────────────────────────────────────────────────── */
 const css = document.createElement('style');
@@ -283,6 +331,13 @@ body.tprg-open #reviewModal,body.tprg-open #shareModal{z-index:1300;}
 .tprg-scroll{flex:1;overflow-y:auto;}
 .tprg-note{max-width:1000px;margin:14px auto 0;padding:8px 12px;box-sizing:border-box;width:calc(100% - 28px);font-size:13px;color:var(--ink2);background:var(--surface,#fff);border:1px dashed var(--border2);border-radius:8px;}
 .tprg-body{max-width:1000px;margin:0 auto;padding:6px 14px 40px;}
+/* g5: inside the Profile's Progress tab */
+#tprg.tprg-emb{position:static;inset:auto;z-index:auto;background:none;display:block;}
+#tprg.tprg-emb .tprg-bar{background:none;color:var(--ink);min-height:0;padding:0;display:flex;}
+#tprg.tprg-emb .tprg-scroll{overflow:visible;}
+#tprg.tprg-emb .tprg-note{width:100%;margin:8px 0 0;}
+#tprg.tprg-emb .tprg-body{padding:6px 0 0;}
+body.tprg-open .modal-bg.open{z-index:1300;}
 @media (max-width:640px){
   .tprg-wide{display:none;}
   .tprg-step{display:none;}

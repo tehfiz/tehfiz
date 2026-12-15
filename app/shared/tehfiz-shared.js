@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-shared.js — s32
+   tehfiz-shared.js — s33
    Loaded by BOTH apps (teacher /app/teacher/, viewer /app/student/) before
    their own scripts, from /app/shared/tehfiz-shared.js?v=<version>.
 
@@ -18,8 +18,9 @@
    · Nothing here may run against the page at load time: this file runs in the
      <head>, before <body> exists. Declarations and pure tables only.
    ═══════════════════════════════════════════════════════════════════════ */
-const TEHFIZ_SHARED_VERSION = 's32';
+const TEHFIZ_SHARED_VERSION = 's33';
 
+/* s33: TehfizSpread, one page or two side by side (see its block). */
 /* s32: the clock. Times show 12-hour (5:30 PM) unless Settings → Clock says
    24-hour (17:30). It no longer follows the browser's language, which was why
    a phone set to 12-hour could show 17:30: phones keep their clock setting
@@ -3739,6 +3740,100 @@ function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace
   apply(get());
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
   window.TehfizPageStyle = { get:get, set:set, setContinuous:setContinuous, render:render, forPrint:forPrint };
+})();
+
+/* ═══ TehfizSpread (s33) ═══════════════════════════════════════════════
+   One page or two pages side by side, as an open printed mushaf: odd pages
+   on the right, even pages on the left, whichever page a juz starts on (a
+   juz that starts on an even page starts on the left, with the right side
+   empty). Storage key 'tehfiz_page_spread' ('two' | 'one'), shared by both
+   apps. Two pages need a framed style (not Continuous), the mushaf view and
+   a page area at least SPREAD_MIN_W wide; otherwise one page shows and the
+   setting waits. Applied as <html data-tz-spread>; #pageContent becomes a
+   two-column grid written right to left, and each page is put in its column
+   by number (style.gridColumn), so a juz added above or below falls in place.
+   Each app's computeMushafZoomMetrics halves the width while active(), so
+   Text size and Fit work on each page of the pair. Controls are drawn in
+   #viewSpreadChoice (View popover, made here beside #viewPagesChoice) and
+   #pageSpreadChoice (Settings, if an app adds it); the phone menu asks
+   TehfizSpread too (tehfiz-header.js). */
+(function(){
+  var KEY = 'tehfiz_page_spread';
+  var SPREAD_MIN_W = 640;
+  function get(){ var t = null; try { t = localStorage.getItem(KEY); } catch(e) {} return t === 'two' ? 'two' : 'one'; }
+  function panelW(){
+    var p = document.getElementById('pageContent'); if (!p) return 0;
+    var cs = getComputedStyle(p);
+    return p.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  }
+  function active(){
+    if (get() !== 'two') return false;
+    if (window.TehfizPageStyle && TehfizPageStyle.get() === 'continuous') return false;
+    if (typeof viewMode !== 'undefined' && viewMode !== 'mushaf') return false;
+    return panelW() >= SPREAD_MIN_W;
+  }
+  function place(){
+    var p = document.getElementById('pageContent'); if (!p) return;
+    for (var i = 0; i < p.children.length; i++) {
+      var c = p.children[i], m = /^pg-(\d+)$/.exec(c.id || '');
+      var col = m && c.classList.contains('mushaf-page') ? (+m[1] % 2 ? '1' : '2') : '1 / -1';
+      if (c.style.gridColumn !== col) c.style.gridColumn = col;
+    }
+  }
+  var shown = null, mo = null, q = 0;
+  function sync(){
+    q = 0;
+    var on = active();
+    if (on) place();
+    if (on !== shown) {
+      var a = shown === null ? null : _tzCaptureWordAnchor();
+      if (on) document.documentElement.setAttribute('data-tz-spread', ''); else document.documentElement.removeAttribute('data-tz-spread');
+      if (shown !== null) _tzRelayoutMushaf(a);
+      shown = on;
+    }
+    var p = document.getElementById('pageContent');
+    if (p && !mo && window.MutationObserver) { mo = new MutationObserver(function(){ if (shown) place(); }); mo.observe(p, { childList: true }); }
+  }
+  function soon(){ if (!q) q = requestAnimationFrame(sync); }
+  function set(v){
+    try { localStorage.setItem(KEY, v === 'two' ? 'two' : 'one'); } catch(e) {}
+    render();
+    sync();
+    if (v === 'two' && !active() && typeof showToast === 'function') {
+      showToast(window.TehfizPageStyle && TehfizPageStyle.get() === 'continuous' ? 'Two pages needs Framed pages' : 'Two pages needs a wider window: showing one for now');
+    }
+  }
+  function btns(cls){
+    var two = get() === 'two';
+    return '<button type="button" class="' + cls + '" data-tzsp="one" aria-pressed="' + !two + '">One page</button>' +
+           '<button type="button" class="' + cls + '" data-tzsp="two" aria-pressed="' + two + '">Two pages</button>';
+  }
+  function render(){
+    var pc = document.getElementById('viewPagesChoice');
+    var el = document.getElementById('viewSpreadChoice');
+    if (!el && pc && pc.parentNode) {
+      var row = document.createElement('div');
+      row.className = 'view-controls'; row.id = 'spreadControls';
+      row.innerHTML = '<span class="tzh-vp-l">SPREAD</span><div id="viewSpreadChoice" class="tz-vseg-row" role="group" aria-label="One page or two"></div>';
+      pc.parentNode.parentNode.insertBefore(row, pc.parentNode.nextSibling);
+      el = document.getElementById('viewSpreadChoice');
+    }
+    if (el) el.innerHTML = btns('vc-btn tz-vseg');
+    var st = document.getElementById('pageSpreadChoice');
+    if (st) st.innerHTML = btns('vc-btn tz-vseg');
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-tzsp]');
+    if (b) set(b.dataset.tzsp);
+    // Framed / Continuous changes whether two pages can show
+    if (e.target.closest && e.target.closest('[data-tzpv], .tz-page-opt')) setTimeout(soon, 0);
+  });
+  window.addEventListener('resize', soon);
+  window.addEventListener('storage', function(e){ if (e.key === KEY) { render(); soon(); } });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ render(); soon(); }); else { render(); soon(); }
+  // the page area changes width without a window resize (the sessions panel, the mushaf loading)
+  setInterval(function(){ if (get() === 'two' && active() !== shown) soon(); }, 1000);
+  window.TehfizSpread = { get: get, set: set, active: active, sync: sync, render: render, buttons: btns };
 })();
 
 /* ═══ TehfizMode ═════════════════════════════════════════════════════════

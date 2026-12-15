@@ -1,6 +1,22 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   profile.js — TehfizProfile — p27
-   Loaded by the teacher app only, from /app/teacher/profile.js?v=p27.
+   profile.js — TehfizProfile — p30
+   Loaded by the teacher app only, from /app/teacher/profile.js?v=p30.
+
+   p30: ‹ and › sit either side of the name. practiceLine(id) gives the
+   progress report its practice line (from the Practice tab's server data,
+   loaded on the Progress tab too).
+
+   p29: the progress report is a tab here (Progress, after Overview), drawn
+   by TehfizProgress.mount (progress.js g5) into #tpfRepHost and kept across
+   redraws. ‹ › beside the name step through the students (A–Z, archived left
+   out) and stay on the same tab. Esc and keys pass through to a lesson
+   report or help opened from the report.
+
+   p28: a Practice tab — the student's own practice, from the viewer through
+   the server (API 0021, GET/POST /api/students/:id/practice): the weak
+   spots ready to check (Clear / Keep / Open), days practised, time and
+   pages over 30 days, the spots still on the 1/3/7-day schedule, recently
+   cleared, and the latest runs. Numbers and Quran positions only.
 
    p27: lessonsOf(id) and planOld(id, seg) for the rotation window
    (rotation-strip.js rs2): Plan for next lesson opens the student's next
@@ -90,7 +106,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_PROFILE_VERSION = 'p27';
+const TEHFIZ_PROFILE_VERSION = 'p30';
 const K_TT = 'tehfiz_prof_tt';            // {sid: {days: {'1': {t:'17:00', len:45}, …}, lessons: [{at, len}]}}, 0 = Sunday — a cache
 const K_LSQ = 'tehfiz_prof_lsq';          // {sid: true} single lessons not yet on the server (p7)
 const K_MAPQ = 'tehfiz_prof_mapq';        // {sid: {pages, recent_auto, ayahs}} not yet on the server
@@ -120,7 +136,7 @@ function cachedPlan(id) {
 const DAYS = [1, 2, 3, 4, 5, 6, 0];       // shown Monday first
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 // p6: the tabs read Memorisation and Schedule (the keys stay as they were).
-const TABS = [['overview', 'Overview'], ['memorised', 'Memorisation'], ['timetable', 'Schedule'], ['billing', 'Billing']];
+const TABS = [['overview', 'Overview'], ['progress', 'Progress'], ['memorised', 'Memorisation'], ['practice', 'Practice'], ['timetable', 'Schedule'], ['billing', 'Billing']];
 
 let isOpen = false, sid = null, tab = 'overview', ask = null, busy = false;
 /* p5: folded lines — Login on the Overview, the rate and the monthly hours on Billing. */
@@ -387,8 +403,33 @@ function injectCss() {
 .tpf-tab[aria-selected="true"]{color:var(--on-ink);border-bottom-color:var(--on-ink);font-weight:600;}
 .tpf-main{flex:1 1 auto;overflow:auto;padding:18px 16px 40px;}
 .tpf-inner{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px;}
+.tpf-inner.wide{max-width:1000px;}
+.tpf-step{height:40px;width:36px;flex:none;border:1px solid var(--chrome-3);border-radius:8px;background:transparent;color:var(--on-ink);font:500 18px var(--ui-font);cursor:pointer;}
+.tpf-step:hover{background:var(--chrome-3);}
+@media(max-width:600px){.tpf-step{width:32px;}}
 .tpf-card{background:var(--surface,#fff);border:1px solid var(--border);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;}
 .tpf-card.lead{border-left:4px solid var(--ink);}
+.tpf-prtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+@media(max-width:600px){.tpf-prtiles{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.tpf-prt{background:var(--surface,#fff);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;}
+.tpf-prt b{font:600 20px ui-monospace,'IBM Plex Mono',monospace;}
+.tpf-prt span{font-size:13px;}
+.tpf-prt small{font-size:12px;color:var(--ink3);}
+.tpf-prcal{display:grid;grid-template-columns:repeat(7,22px);gap:4px;}
+.tpf-prcal i{width:22px;height:22px;border-radius:5px;background:var(--parchment);border:1px solid var(--border);}
+.tpf-prcal i.l0{background:color-mix(in srgb,var(--ink) 12%,var(--surface,#fff));}
+.tpf-prcal i.l1{background:color-mix(in srgb,var(--ink) 35%,var(--surface,#fff));}
+.tpf-prcal i.l2{background:color-mix(in srgb,var(--ink) 60%,var(--surface,#fff));}
+.tpf-prcal i.l3{background:var(--ink);}
+.tpf-prcal i.fut{opacity:.35;}
+.tpf-prcal i.today{outline:2px solid var(--ink);outline-offset:1px;}
+.tpf-prrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--border);font-size:14px;}
+.tpf-btn.sm{height:34px;padding:0 11px;font-size:13px;}
+.tpf-prtblw{overflow-x:auto;}
+.tpf-prtbl{border-collapse:collapse;width:100%;font-size:13px;}
+.tpf-prtbl td{padding:5px 6px;border-top:1px solid var(--border);white-space:nowrap;}
+.tpf-prtbl td:nth-child(3){white-space:normal;}
+.tpf-prtbl td.n{text-align:right;}
 .tpf-h{font-size:12px;font-weight:600;color:var(--ink3);letter-spacing:.03em;}
 .tpf-big{font-size:19px;font-weight:600;}
 .tpf-mut{font-size:13px;color:var(--ink3);}
@@ -831,18 +872,24 @@ function renderNow() {
   root.dataset.tab = tab;
   const keep = window.TehfizMap ? TehfizMap.viewState($('tpfMap')) : null;
   if (keep) mapView = keep;
-  const body = tab === 'timetable' ? timetableHtml(s) : tab === 'billing' ? billingHtml(s)
+  const body = tab === 'progress' ? '<div id="tpfRepHost"></div>' : tab === 'practice' ? practiceHtml(s) : tab === 'timetable' ? timetableHtml(s) : tab === 'billing' ? billingHtml(s)
     : tab === 'memorised' ? memorisedHtml(s) : overviewHtml(s);
   root.innerHTML = '<div class="tpf" role="dialog" aria-modal="true" aria-label="Profile for ' + esc(nameOf(s)) + '">' +
     '<div class="tpf-bar"><button class="tpf-back" data-tpf="close">‹ Back</button>' +
+      (stepList().length > 1 ? '<button class="tpf-step" data-tpf="step" data-d="-1" aria-label="Previous student" title="Previous student">‹</button>' : '') +
       (nameEdit
         ? '<div class="tpf-nameed"><input class="tpf-in" data-tpfin="name" value="' + esc(s.name || '') + '" placeholder="Student name" aria-label="Name" autocomplete="off">' +
             '<button class="tpf-btn pri" data-tpf="namesave">Save</button><button class="tpf-btn" data-tpf="namecancel">Cancel</button></div>'
         : '<div class="tpf-ttl"><b>' + esc(nameOf(s)) + ' <button class="tpf-pen" data-tpf="nameedit" aria-label="Change the name" title="Change the name">\u270e</button></b>' +
-            '<small>Profile · ' + esc(s.code) + '</small></div>') + '</div>' +
+            '<small>Profile · ' + esc(s.code) + '</small></div>') +
+      (stepList().length > 1 && !nameEdit ? '<button class="tpf-step" data-tpf="step" data-d="1" aria-label="Next student" title="Next student">›</button>' : '') + '</div>' +
     '<div class="tpf-tabs" role="tablist">' + TABS.map(([k, l]) =>
       '<button class="tpf-tab" role="tab" data-tpf="tab" data-t="' + k + '" aria-selected="' + (tab === k) + '">' + l + '</button>').join('') + '</div>' +
-    '<div class="tpf-main"><div class="tpf-inner">' + body + '</div></div></div>';
+    '<div class="tpf-main"><div class="tpf-inner' + (tab === 'progress' ? ' wide' : '') + '">' + body + '</div></div></div>';
+  // p29: the report node is moved back in (its state kept), or taken away on another tab.
+  if (window.TehfizProgress && TehfizProgress.mount) {
+    if (tab === 'progress') TehfizProgress.mount($('tpfRepHost'), sid); else TehfizProgress.unmount();
+  }
   if (focusIn) { const el = root.querySelector('[data-tpfin="' + focusIn + '"]'); if (el && el.type !== 'checkbox') el.focus({ preventScroll: true }); }
   if (nameEdit && focusIn !== 'name') { const n = root.querySelector('[data-tpfin="name"]'); if (n) { n.focus({ preventScroll: true }); n.select(); } }
   const newMain = root.querySelector('.tpf-main'); if (newMain && keepTop) newMain.scrollTop = keepTop;
@@ -867,13 +914,17 @@ async function onClick(e) {
   const a = t.dataset.tpf;
   if (a === 'close') return close();
   if (a === 'tab') { setTab(t.dataset.t); return; }
+  if (a === 'step') { stepStudent(+t.dataset.d); return; }
+  if (a === 'prdec') { decideSpot(t.dataset.ref, t.dataset.d, t); return; }
+  if (a === 'prgo') { const [ss, aa] = t.dataset.ref.split(':').map(Number); close(); if (window.TehfizHeader && TehfizHeader.goVerse) TehfizHeader.goVerse(ss, aa); return; }
+  if (a === 'prload') { loadPractice(true); return; }
   if (a === 'copy') {
     const s = stu(); if (!s) return;
     try { await navigator.clipboard.writeText(s.code); toast('Code copied'); } catch { toast(s.code); }
     return;
   }
   if (a === 'viewer') { sync().openViewer(sid); return; }
-  if (a === 'progress') { openProgress(sid); return; }
+  if (a === 'progress') { setTab('progress'); return; }
   if (a === 'reload') { loadPlan(sid); return; }
   if (a === 'ask-pin') { ask = 'pin'; return render(); }
   if (a === 'ask-code') { ask = 'code'; return render(); }
@@ -982,6 +1033,10 @@ document.addEventListener('keydown', (e) => {
   // p9: the lesson editor sits on top and has its own keys.
   if (window.TehfizLesson && window.TehfizLesson.isOpen()) return;
   if (!isOpen) return;
+  // p29: a lesson report or help opened from the Progress tab has its own keys, Esc included.
+  if (document.querySelector('.modal-bg.open, #rpHelpPop')) return;
+  // p29: keys typed in the report (its range and search boxes) reach it.
+  if (e.key !== 'Escape' && e.target && e.target.closest && e.target.closest('#tprg')) return;
   // The page's own fields get Enter here: this listener stops it reaching them.
   if (e.key === 'Enter' && nameEdit && e.target.dataset && e.target.dataset.tpfin === 'name') { e.preventDefault(); e.stopPropagation(); saveName(); return; }
   if (e.key === 'Escape') {
@@ -994,10 +1049,122 @@ document.addEventListener('keydown', (e) => {
   e.stopPropagation();   // the app's single-key shortcuts stay quiet behind this page
 }, true);
 
+/* ── p28: Practice ──────────────────────────────────────────────────────── */
+let pr, prErr = '', prAt = 0, prBusy = false;   // pr: undefined loading, null failed, else {runs, spots, now}
+const PR_DAY = 864e5;
+function prDay(t) { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+async function loadPractice(force) {
+  if (!signedIn()) { pr = null; prErr = 'Sign in to see this student\u2019s practice.'; render(); return; }
+  if (prBusy || (!force && pr && Date.now() - prAt < 60000)) return;
+  const id = sid; prBusy = true;
+  try {
+    const r = await sync().api('/api/students/' + encodeURIComponent(id) + '/practice');
+    if (id !== sid) return;
+    pr = r; prErr = ''; prAt = Date.now();
+  } catch (e) {
+    if (id !== sid) return;
+    pr = null; prErr = e && e.status === 404 ? 'Practice is not on the server yet.' : 'Could not load practice. Check the connection.';
+  } finally { prBusy = false; }
+  if (isOpen && tab === 'practice') render();
+  // p30: the report's practice line
+  if (isOpen && tab === 'progress' && typeof _msRerender === 'function' && window.TehfizProgress && TehfizProgress.isMounted && TehfizProgress.isMounted()) { try { _msRerender(); } catch (_) {} }
+}
+/* p30: "Practised 9 days in the last 30 · 4 spots ready to check", or '' */
+function practiceLine(id) {
+  if (id !== sid || !pr || !pr.runs) return '';
+  const from = prDay(Date.now() - 29 * PR_DAY), per = new Map();
+  pr.runs.forEach((r) => { if (r.at >= from) { const d = prDay(r.at); per.set(d, (per.get(d) || 0) + (r.secs || 0)); } });
+  const ready = (pr.spots || []).filter((x) => x.state === 'ready').length;
+  if (window.TehfizPractice && TehfizPractice.reportLine)
+    return TehfizPractice.reportLine({ days: [...per.values()].filter((v) => v >= 300).length, any: per.size > 0, ready }, false);
+  return '';
+}
+async function decideSpot(ref, d, btn) {
+  if (!pr || !ref) return;
+  if (btn) btn.disabled = true;
+  try {
+    const r = await sync().api('/api/students/' + encodeURIComponent(sid) + '/practice', { method: 'POST', body: { ref, decision: d } });
+    const x = pr.spots.find((q) => q.ref === ref);
+    if (x) Object.assign(x, { step: r.step, due: r.due, state: r.state, state_at: r.state_at, cleared_by: r.cleared_by, decision: d, decided_at: r.decided_at });
+    toast(d === 'clear' ? 'Cleared. It leaves the fix list.' : 'Kept. It goes back to practice from tomorrow.');
+  } catch (e) { toast('Could not save that. Check the connection.'); }
+  render();
+}
+function spotLabel(ref) {
+  const [ss, aa, w] = String(ref).split(':').map(Number);
+  const nm = (typeof SURAH_NAMES !== 'undefined' && SURAH_NAMES[ss - 1]) || ('Surah ' + ss);
+  return '<b>' + esc(nm) + '</b> ' + ss + ':' + aa + (w > 1 ? ' <span class="tpf-mut">word ' + w + '</span>' : '');
+}
+function prDate(t) { return new Date(t).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }); }
+function prDur(secs) { const m = Math.round((secs || 0) / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
+function practiceHtml(s) {
+  if (pr === undefined) return '<div class="tpf-card"><span class="tpf-mut">Loading ' + esc(nameOf(s)) + '\u2019s practice\u2026</span></div>';
+  if (!pr) return '<div class="tpf-card"><span class="tpf-mut">' + esc(prErr) + '</span><div><button class="tpf-btn" data-tpf="prload">Try again</button></div></div>';
+  const now = Date.now(), today = prDay(now), from = prDay(now - 29 * PR_DAY);
+  const runs = pr.runs || [], spots = pr.spots || [];
+  const r30 = runs.filter((r) => r.at >= from);
+  const perDay = new Map();
+  r30.forEach((r) => { const k = prDay(r.at); perDay.set(k, (perDay.get(k) || 0) + (r.secs || 0)); });
+  const days = [...perDay.values()].filter((x) => x >= 300).length;
+  const secs = r30.reduce((t, r) => t + (r.secs || 0), 0);
+  const pages = new Set(); r30.forEach((r) => (r.pages || []).forEach((p) => pages.add(p)));
+  const sp = r30.filter((r) => r.kind === 'spot'), asked = sp.reduce((t, r) => t + (r.spots || 0), 0), knew = sp.reduce((t, r) => t + (r.knew || 0), 0);
+  const tile = (n, l, sub) => '<div class="tpf-prt"><b>' + n + '</b><span>' + l + '</span>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>';
+  const tiles = '<div class="tpf-prtiles">' + tile(days, 'days practised', 'of the last 30 (5+ min)') + tile(prDur(secs), 'practising', 'last 30 days') +
+    tile(pages.size, 'pages gone over', 'last 30 days') + tile(asked ? Math.round(knew / asked * 100) + '%' : '\u2013', 'knew it', asked ? 'of ' + asked + ' drill spots' : 'no spot drills') + '</div>';
+  // 5 weeks of days, Monday first
+  const wk0 = (() => { const d = new Date(today); const dow = (d.getDay() + 6) % 7; return prDay(today - (dow + 28) * PR_DAY); })();
+  let cal = '';
+  for (let i = 0; i < 35; i++) {
+    const t = prDay(wk0 + i * PR_DAY + 3600e3), v = perDay.get(t) || 0;
+    const lv = t > today ? 'fut' : v >= 1800 ? 'l3' : v >= 900 ? 'l2' : v >= 300 ? 'l1' : v > 0 ? 'l0' : '';
+    cal += '<i class="' + lv + (t === today ? ' today' : '') + '" title="' + esc(prDate(t) + (v ? ': ' + prDur(v) : '')) + '"></i>';
+  }
+  const calCard = '<div class="tpf-card"><span class="tpf-h">PRACTICE, LAST 5 WEEKS</span><div class="tpf-prcal" aria-label="Days practised">' + cal + '</div>' +
+    '<span class="tpf-mut">A filled day is 5 minutes or more. Darker is longer.</span></div>';
+  const ready = spots.filter((x) => x.state === 'ready').sort((x, y) => (y.state_at || 0) - (x.state_at || 0));
+  const readyCard = '<div class="tpf-card lead"><span class="tpf-h">READY TO CHECK</span>' +
+    (ready.length ? '<span class="tpf-mut">' + esc(nameOf(s)) + ' knew these after 1, 3 and 7 days. Hear them and clear them, or keep them in practice. A lesson that covers one with no mistake there clears it too.</span>' +
+      ready.map((x) => '<div class="tpf-prrow">' + '<span>' + spotLabel(x.ref) + '<small class="tpf-mut"> \u00b7 knew ' + (x.knew || 0) + ', needed ' + (x.needed || 0) + '</small></span><span class="tpf-sp"></span>' +
+        '<button class="tpf-btn sm" data-tpf="prgo" data-ref="' + esc(x.ref) + '">Open</button>' +
+        '<button class="tpf-btn sm" data-tpf="prdec" data-d="keep" data-ref="' + esc(x.ref) + '">Keep</button>' +
+        '<button class="tpf-btn sm pri" data-tpf="prdec" data-d="clear" data-ref="' + esc(x.ref) + '">Clear</button></div>').join('')
+      : '<span class="tpf-mut">Nothing to check. Spots arrive here once ' + esc(nameOf(s)) + ' knows them after 1, 3 and 7 days.</span>') + '</div>';
+  const act = spots.filter((x) => !x.state).sort((x, y) => (x.due || 0) - (y.due || 0));
+  const dueTxt = (d) => (!d || prDay(d) <= today ? 'due now' : 'due ' + prDate(d));
+  const actCard = '<div class="tpf-card"><span class="tpf-h">IN PRACTICE (' + act.length + ')</span>' +
+    (act.length ? act.slice(0, 30).map((x) => '<div class="tpf-prrow"><span>' + spotLabel(x.ref) + '</span><span class="tpf-sp"></span><span class="tpf-mut">step ' + (x.step || 1) + ' of 3 \u00b7 ' + esc(dueTxt(x.due)) + '</span></div>').join('') +
+      (act.length > 30 ? '<span class="tpf-mut">and ' + (act.length - 30) + ' more</span>' : '')
+      : '<span class="tpf-mut">No weak spots in practice.</span>') + '</div>';
+  const cleared = spots.filter((x) => x.state === 'cleared').sort((x, y) => (y.state_at || 0) - (x.state_at || 0));
+  const byTxt = { teacher: 'by a teacher', lesson: 'in a lesson', self: 'on their own' };
+  const clrCard = cleared.length ? '<div class="tpf-card"><span class="tpf-h">CLEARED, LAST 60 DAYS (' + cleared.length + ')</span>' +
+    cleared.slice(0, 12).map((x) => '<div class="tpf-prrow"><span>' + spotLabel(x.ref) + '</span><span class="tpf-sp"></span><span class="tpf-mut">' + esc(prDate(x.state_at) + ' \u00b7 ' + (byTxt[x.cleared_by] || '')) + '</span></div>').join('') + '</div>' : '';
+  const kindTxt = (r) => (r.kind === 'spot' ? 'Spot drill' : 'Recall');
+  const res = (r) => (r.kind === 'spot' ? (r.spots ? (r.knew || 0) + ' of ' + r.spots + ' knew' : '') : ((r.peeks || r.hints) ? [r.hints ? r.hints + ' hint' + (r.hints === 1 ? '' : 's') : '', r.peeks ? r.peeks + ' peek' + (r.peeks === 1 ? '' : 's') : ''].filter(Boolean).join(', ') : 'clean'));
+  const runCard = '<div class="tpf-card"><span class="tpf-h">LATEST RUNS</span>' +
+    (runs.length ? '<div class="tpf-prtblw"><table class="tpf-prtbl">' + runs.slice(0, 15).map((r) => '<tr><td>' + esc(prDate(r.at)) + '</td><td>' + kindTxt(r) + '</td><td>' + esc(r.label || '') + '</td><td class="n">' + esc(prDur(r.secs)) + '</td><td class="n">' + esc(res(r)) + '</td></tr>').join('') + '</table></div>'
+      : '<span class="tpf-mut">' + esc(nameOf(s)) + ' hasn\u2019t practised in the viewer yet, or the viewer isn\u2019t paired on their device.</span>') + '</div>';
+  return readyCard + tiles + calCard + actCard + clrCard + runCard +
+    '<div class="tpf-row"><span class="tpf-mut">From ' + esc(nameOf(s)) + '\u2019s own practice in the viewer. Minutes, pages and spots only.</span><span class="tpf-sp"></span><button class="tpf-btn" data-tpf="prload">Refresh</button></div>';
+}
+
+/* p29: ‹ › — the Students list's order (A–Z), archived left out unless on screen. */
+function stepList() {
+  const S = sync(), all = S && S.roster ? S.roster() : [];
+  return all.filter((x) => !x.archived || x.id === sid).sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+}
+function stepStudent(d) {
+  const list = stepList(); if (list.length < 2) return;
+  const i = list.findIndex((x) => x.id === sid);
+  open(list[(i + d + list.length) % list.length].id, tab);
+}
+
 /* ── open / close ───────────────────────────────────────────────────────── */
 function setTab(t) {
   tab = TABS.some(([k]) => k === t) ? t : 'overview';
   ask = null;
+  if (tab === 'practice' || tab === 'progress') loadPractice();
   if (tab === 'billing') {
     if (!bp) bp = inv() ? inv().monthPeriod(inv().today().slice(0, 7)) : null;
     if (bp) { loadBilling(); loadMonths(); }
@@ -1007,7 +1174,7 @@ function setTab(t) {
 function open(id, t) {
   if (!sync() || !sync().student || !sync().student(id)) { toast('That student is not on this device'); return; }
   injectCss();
-  if (sid !== id) { bp = null; bLine = undefined; bMonths = null; plan = null; mapView = null; saveNote = ''; tzOpen = false; tzEdit = false; }
+  if (sid !== id) { pr = undefined; prErr = ''; bp = null; bLine = undefined; bMonths = null; plan = null; mapView = null; saveNote = ''; tzOpen = false; tzEdit = false; }
   nameEdit = false;
   sid = id; isOpen = true; busy = false;
   /* p18: the tab is set before anything draws. loadPlan draws at once, and it
@@ -1021,7 +1188,9 @@ function open(id, t) {
   loadPlan(id);
 }
 function close() {
-  isOpen = false; ask = null; render();
+  isOpen = false; ask = null;
+  if (window.TehfizProgress && TehfizProgress.unmount) TehfizProgress.unmount();
+  render();
   if (inv()) inv().onChange(null);
 }
 
@@ -1113,6 +1282,7 @@ function oldRotation(id, pages) {
    Later this moves into a shared file both apps load. */
 let progEl = null;
 function openProgress(sid) {
+  if (window.TehfizProgress && TehfizProgress.mount) { open(sid, 'progress'); return; }   // p29: a tab now
   /* p22: the report runs in this app now (TehfizProgress, stage 7b), with a
      student switcher and this device's unsynced lessons. The frame below is
      kept only for a page where progress.js did not load. */
@@ -1248,5 +1418,5 @@ function saveNextLesson(id, nx) {
 
 window.TehfizProfile = { open, close, isOpen: () => isOpen, nextLesson, nextOf, timetable, theirLine, ttOf, ttMerge, editLesson, setLessons, suggestPlan, startFromPlan,
   isEditing: () => !!(window.TehfizLesson && window.TehfizLesson.isOpen()),
-  planFor, previewLesson, applyLesson, restoreMap, suggestNext, saveNextLesson, oldRotation, warmLessons, lessonsOf, planOld, showMap, version: TEHFIZ_PROFILE_VERSION };
+  planFor, practiceLine, previewLesson, applyLesson, restoreMap, suggestNext, saveNextLesson, oldRotation, warmLessons, lessonsOf, planOld, showMap, version: TEHFIZ_PROFILE_VERSION };
 })();

@@ -1,7 +1,20 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-header.js — TehfizHeader — h9
-   Loaded by both apps from /app/shared/tehfiz-header.js?v=h9, after
+   tehfiz-header.js — TehfizHeader — h13
+   Loaded by both apps from /app/shared/tehfiz-header.js?v=h13, after
    tehfiz-shared.js. Styles live in tehfiz-shared.css under .tzh-.
+
+   h13 (15 Dec): a Puzzles icon for the menu (Practice and Puzzles are two entries).
+   h12 (15 Dec): the phone menu's View has Spread (One / Two pages,
+   TehfizSpread in tehfiz-shared.js s33).
+   h11 (14 Dec): the wide bar fits itself. Between the phone layout and a
+   full-width screen the bar could hold more than the room it had, and the
+   position group's text ran out of its boxes. fitBar() now steps down until
+   it fits (classes tzh-fit1..4 on the bar, css s26): 1 drops the brand and "p.", and narrows
+   the juz list; 2 narrows the juz list and surah further and keeps only the
+   icons of Sync / Log in; 3 moves the roomy buttons (My journey, Students,
+   Sessions, Hide sessions, Log in) to the Menu only, where they already are;
+   4 drops the surah label and the speed beside the auto-scroll icon.
+   h10 (8 Dec): two menu icons, practice and joins.
 
    The one-row header. The bar's own markup is in each app (it has to paint
    before any script runs); this module owns the three things that open from
@@ -26,7 +39,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_HEADER_VERSION = 'h9';
+const TEHFIZ_HEADER_VERSION = 'h13';
 /* h9: a 'rotation' icon, for Menu → Revision rotation in the teacher app. */
 /* h8: flash(text, {tour}) — a small note under the Menu button that goes by
    itself. It replaces the sign-in panels both apps used to open on their
@@ -61,6 +74,9 @@ const ICONS = {
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   help:     '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
   tour:     '<path d="M3 11l18-8-8 18-2-8z"/>',
+  practice: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><path d="M4 4l16 16"/>',
+  puzzles:  '<path d="M12 3l2.1 6.9L21 12l-6.9 2.1L12 21l-2.1-6.9L3 12l6.9-2.1z"/>',   // h13
+  joins:    '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
   hide:     '<path d="M18 15l-6-6-6 6"/>',
   install:  '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/>',
   account:  '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v1"/>',
@@ -150,6 +166,12 @@ function menuHtml() {
           return '<div class="tzh-mrow"><span>Pages</span>' +
             '<button class="tzh-step tzh-step-w tzh-seg" type="button" data-tzpv="framed" data-tzh="pages" aria-pressed="' + !cont + '">Framed</button>' +
             '<button class="tzh-step tzh-step-w tzh-seg" type="button" data-tzpv="continuous" data-tzh="pages" aria-pressed="' + cont + '">Continuous</button></div>'; })()
+      : '') +
+    (window.TehfizSpread && $('viewPagesChoice')
+      ? (() => { const two = TehfizSpread.get() === 'two';
+          return '<div class="tzh-mrow"><span>Spread</span>' +
+            '<button class="tzh-step tzh-step-w tzh-seg" type="button" data-tzsp="one" data-tzh="pages" aria-pressed="' + !two + '">One</button>' +
+            '<button class="tzh-step tzh-step-w tzh-seg" type="button" data-tzsp="two" data-tzh="pages" aria-pressed="' + two + '">Two</button></div>'; })()
       : '')
     : '';
 
@@ -569,16 +591,39 @@ function flash(text, opts) {
   return true;
 }
 
+/* h11: step the wide bar down until it fits (see the note at the top). */
+const FIT_N = 4;
+let fitQ = 0;
+function fitBar() {
+  fitQ = 0;
+  const bar = $('topbar'); if (!bar) return;
+  for (let i = 1; i <= FIT_N; i++) bar.classList.remove('tzh-fit' + i);
+  if (compact()) return;
+  for (let i = 1; i <= FIT_N && bar.scrollWidth > bar.clientWidth + 1; i++) bar.classList.add('tzh-fit' + i);
+}
+function fitSoon() { if (!fitQ) fitQ = requestAnimationFrame(fitBar); }
+window.addEventListener('resize', fitSoon);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitSoon);
+
 function init(c) {
   cfg = { ...cfg, ...(c || {}) };
   _wasCompact = compact();
   syncPosition();
+  fitSoon();
+  const nav = $('topbarNav'), bar = $('topbar');
+  if (bar && window.MutationObserver) {
+    // the surah label, the sign-in button and the timer change their text
+    new MutationObserver(fitSoon).observe(bar, { childList: true, subtree: true, characterData: true });
+    new MutationObserver(fitSoon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+  setTimeout(fitSoon, 600);
 }
 
 window.TehfizHeader = {
   init, toggleMenu, openMenu, closeMenu, refreshMenu, toggleView, closeView,
   openGoto, closeGoto, stepPage, goVerse, syncPosition, icon, flash, unflash,
   isOpen: () => menuOpen || viewOpen || gotoOpen,
+  fit: fitBar,
   version: TEHFIZ_HEADER_VERSION,
 };
 })();
