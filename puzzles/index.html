@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz Puzzles — z6 (16 Dec 2026)
+     Tehfiz Puzzles — z7 (16 Dec 2026)
+     z7: one Puzzles bar (pz19 draws it everywhere: account button and ⚙ come from cfg.account /
+         onAccount / onSettings here). Picks up sign-ins this browser already has
+         (TehfizAccount a3): a teacher signed in to the teacher app gets the same email's
+         account (pickUp); a child on a code + PIN gets no account, but their record's map
+         (codeMap) drives "All memorised" and replaces "My memorised". The map's ayahs go to
+         the module (cfg.mapAyahs) so "All memorised" is exact to the ayah. og image.
      z6: optional sign-in and the app switcher. Tehfiz account (TehfizAccount a1,
          Google, 18+, role 'puzzles' only: no hifz record) under Settings → Account;
          the round initial (or "Sign in") in the top bar opens that tab, ⚙ opens
@@ -32,13 +38,20 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="z6">
+<meta name="tehfiz-version" content="z7">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Tehfiz Puzzles: Quran memorisation games</title>
 <meta name="description" content="Free Quran puzzles for people memorising the Quran: find where a passage is, pick the next ayah, tell look-alike ayahs apart, and finish the ayah. No sign-up needed.">
 <meta property="og:title" content="Tehfiz Puzzles">
 <meta property="og:description" content="Free Quran memorisation puzzles. Play over the whole Quran or just the juz you know.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://tehfiz.com/puzzles/">
+<meta property="og:image" content="https://tehfiz.com/og-puzzles.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Tehfiz Puzzles: Spot the Spot, Catch the Flow, Twin Twisters and Seal the Deal.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://tehfiz.com/puzzles/">
 <meta name="theme-color" content="#17191c">
 <link rel="icon" href="/app/shared/icons/puzzles-32.png" type="image/png">
 <link rel="apple-touch-icon" href="/app/shared/icons/puzzles-180.png">
@@ -89,7 +102,7 @@ body{font-family:var(--ui-font,'IBM Plex Sans',system-ui,sans-serif);}
 .zp-top-apps .tzh-apps-l{color:#e8e9ea;}
 .zp-top-apps .tzh-app{color:#e8e9ea;border-color:rgba(255,255,255,.3);padding:6px 12px;opacity:1;}
 @media(max-width:700px){.zp-top-apps{display:none;}}
-@media(max-width:520px){.zp-gear{display:none;}}  /* the account button opens the same Settings (Account / Look) */
+@media(max-width:520px){.tzq-hgear{display:none;}}  /* the account button opens the same Settings (Account / Look) */
 .zp-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border,#d9d6cc);}
 .zp-tab{border:0;background:transparent;color:var(--ink3,#626973);font:600 14px var(--ui-font,system-ui);padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;}
 .zp-tab[aria-selected="true"]{color:var(--ink,#17191c);border-bottom-color:var(--gold,#17191c);}
@@ -145,9 +158,9 @@ async function fetchPageCached(p) {
 }
 </script>
 <script src="/app/shared/tehfiz-map.js?v=mp10"></script>
-<script src="/app/shared/tehfiz-puzzles.js?v=pz18"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz19"></script>
 <script src="/app/shared/tehfiz-header.js?v=h16"></script>
-<script src="/app/shared/tehfiz-account.js?v=a1"></script>
+<script src="/app/shared/tehfiz-account.js?v=a3"></script>
 <script>
 (function () {
 'use strict';
@@ -168,7 +181,9 @@ function readMap() {
 }
 const hasMem = (pages) => !!pages && /o/.test(pages);
 /* The picker's map: memorised halves as 'o'. */
-function mapPages() { const m = readMap(); return m && hasMem(m.pages) ? m.pages : null; }
+let codeM = null;   // z7: {code, pages, ayahs} when a child's code + PIN is signed in on this browser
+function mapPages() { if (codeM) return codeM.pages; const m = readMap(); return m && hasMem(m.pages) ? m.pages : null; }
+function mapAyahs() { if (codeM) return codeM.ayahs || ''; const m = readMap(); return m ? m.ayahs || '' : ''; }
 /* Whole juz memorised, and how many other juz in part. */
 function memText(pages) {
   const full = [], part = [];
@@ -192,7 +207,9 @@ function juzText(js) {
 /* ── cards under the games ── */
 function homeExtra() {
   const m = readMap(), on = m && hasMem(m.pages);
-  const mine = `<div class="zp-card"><h3>What I have memorised</h3>
+  const mine = codeM ? `<div class="zp-card"><h3>What I have memorised</h3>
+    <p>From your hifz record (code ${E(codeM.code)}): ${E(memText(codeM.pages.replace(/[rn]/g, 'o')) || 'nothing marked yet')}. Your teacher keeps it up to date. “All memorised” in the range picker plays just these ayahs.</p></div>`
+    : `<div class="zp-card"><h3>What I have memorised</h3>
     ${on ? `<p>${E(memText(m.pages))}. “All memorised” in the range picker plays just these.</p>` : '<p>Mark what you know on the memorisation map, by juz, page or surah, and the range picker can play just that. Saved on this device only.</p>'}
     <div class="zp-row"><button class="zp-b" data-a="zpjuz">${on ? 'Change' : 'Mark what I know'}</button></div></div>`;
   const learn = `<div class="zp-card"><h3>Memorising the Quran?</h3>
@@ -200,6 +217,7 @@ function homeExtra() {
     <div class="zp-row"><a class="zp-a" href="/">About Tehfiz ›</a></div></div>`;
   const note = '<p class="tzq-note" style="margin:14px 2px 0;">' + (me()
     ? 'Signed in as ' + E(me().name || me().email || 'you') + '. Your rounds, streak and milestones are still kept in this browser only for now.'
+    : codeM ? 'Signed in with your code on this browser. Your rounds, streak and milestones are kept in this browser only.'
     : 'You are playing as a guest: your rounds, streak and milestones are kept in this browser only.') +
     ' Quran text: api.quran.com. Look-alike ayahs: Quranic Universal Library.</p>';
   return `<div class="zp-cards">${mine}${learn}</div>${note}`;
@@ -207,11 +225,14 @@ function homeExtra() {
 function topHtml() {
   const inst = window.TehfizPWA && TehfizPWA.canOffer && TehfizPWA.canOffer() && !(TehfizPWA.isStandalone && TehfizPWA.isStandalone());
   return (inst ? '<button class="zp-topb" data-a="zpinstall">Install</button>' : '') +
-    '<button class="zp-topb zp-mem" data-a="zpjuz">My memorised</button>' +
-    (me() ? '<span class="zp-top-apps">' + apps() + '</span>' : '') +
-    (me() ? '<button class="zp-topb zp-av" data-a="zpacct" aria-label="Account: ' + E(me().name || me().email || '') + '" title="Account">' + E(initial()) + '</button>'
-          : '<button class="zp-topb" data-a="zpacct">Sign in</button>') +
-    '<button class="zp-topb zp-gear" data-a="zpset" aria-label="Settings" title="Settings">⚙</button>';
+    (codeM ? '' : '<button class="zp-topb zp-mem" data-a="zpjuz">My memorised</button>') +
+    (me() ? '<span class="zp-top-apps">' + apps() + '</span>' : '');
+}
+/* z7: the account button and ⚙ are pz19's one bar; these say what they show and do here */
+function barAccount() {
+  if (me()) return { label: initial(), round: true, title: 'Account: ' + (me().name || me().email || '') };
+  if (codeM) return { label: 'Code ' + codeM.code, round: false, title: 'Signed in with your code ' + codeM.code + ' on this browser' };
+  return { label: 'Sign in', round: false, title: 'Sign in (optional)' };
 }
 /* ── z6: the Tehfiz account (optional) ── */
 const A = () => window.TehfizAccount || null;
@@ -238,7 +259,7 @@ function drawSet() {
   s.innerHTML = `<div class="zp-sh zp-set"><h2>Settings</h2>
     <div class="zp-tabs" role="tablist">${tab('account', 'Account')}${tab('look', 'Look')}</div>
     ${setTab === 'account' ? acctHtml() : look}
-    <div class="zp-row"><button class="zp-b zp-mem2" data-z="mem">My memorised</button><span class="zp-sp"></span><button class="zp-b pri" data-z="cancel">Done</button></div></div>`;
+    <div class="zp-row">${codeM ? '' : '<button class="zp-b zp-mem2" data-z="mem">My memorised</button>'}<span class="zp-sp"></span><button class="zp-b pri" data-z="cancel">Done</button></div></div>`;
   if (setTab === 'look') { if (window.TehfizMode) TehfizMode.render(); if (window.TehfizTheme) TehfizTheme.render(); }
   else if (!me() && !acctStep) mountGoogle();
 }
@@ -250,6 +271,9 @@ function acctHtml() {
     <div class="zp-row"><button class="zp-b pri" data-z="adult">I’m 18 or over</button><button class="zp-b" data-z="aback">Back</button></div>
     <p>Nothing is saved until you confirm. <a class="zp-a" href="/privacy/#accounts" target="_blank" rel="noopener">What we keep</a></p>${err}`;
   const m = me();
+  if (!m && codeM) return `<p><strong>Signed in with your code ${E(codeM.code)}</strong> on this browser, from the student app.</p>
+    <p>Your memorisation map comes from your hifz record, so “All memorised” plays what you know. Your rounds, streak and milestones stay in this browser.</p>
+    <div class="zp-row"><a class="zp-b" href="/app/student/" style="display:inline-flex;align-items:center;text-decoration:none;">Open the student app</a></div>`;
   if (!m) return `<p><strong>Signing in is optional.</strong> You can play every puzzle without it.</p>
     <p>Sign in with Google to keep a Tehfiz account for your puzzles. If you already use Tehfiz to learn, use the same Google account and you can move between the apps. Signing in here doesn’t start a hifz record.</p>
     <div class="zp-gbtn" id="zpGoogle"></div>${err}
@@ -344,15 +368,31 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document
 function onHomeAction(a) {
   if (a === 'zpjuz') openJuz();
   else if (a === 'zpset') openSet('look');
-  else if (a === 'zpacct') openSet('account');
   else if (a === 'zpinstall' && window.TehfizPWA) TehfizPWA.install();
 }
 
 /* ── start ── */
-TehfizPuzzles.init({ app: 'puzzles', standalone: true, who: null, goVerse: null, pickRange: null, mapPages, memLabel: 'Memorised', topHtml, homeExtra, onHomeAction });
+TehfizPuzzles.init({ app: 'puzzles', standalone: true, who: null, goVerse: null, pickRange: null, mapPages, mapAyahs, memLabel: 'Memorised', topHtml, homeExtra, onHomeAction,
+  account: barAccount, onAccount: () => openSet('account'), onSettings: () => openSet('look') });
 document.getElementById('zpLoad').remove();
 TehfizPuzzles.home();
 if (me() && A().refresh) A().refresh();   // roles may have changed in another app (e.g. became a learner)
+/* z7: sign-ins this browser already has. A teacher: the same email's account (no Google step).
+   A child's code + PIN: no account, but their record's map. */
+(async () => {
+  if (!A()) return;
+  if (!me() && A().pickUp) { try { await A().pickUp({ role: 'puzzles' }); } catch (e) { /* */ } }
+  if (me() || !A().codeSignIn) return;
+  const cs = A().codeSignIn(); if (!cs) return;
+  let m = null; try { m = await A().codeMap(); } catch (e) { m = null; }
+  if (!m || !TehfizMap.valid(m.pages)) return;
+  const auto = m.recent_auto !== false && m.recent_auto !== 0;
+  codeM = { code: cs.code, pages: auto && TehfizMap.derive ? TehfizMap.derive(m.pages) : m.pages, ayahs: m.ayahs || '' };
+  if (!hasMem(codeM.pages.replace(/[rn]/g, 'o'))) { codeM = null; return; }
+  const cur = (JSON.parse(localStorage.getItem('tehfiz_puzzle_prefs') || '{}').portion || {});
+  if (!cur.label || cur.label === 'All memorised') TehfizPuzzles.setRange(TehfizPuzzles.defaultPortion());
+  else TehfizPuzzles.redrawHome();
+})();
 if (window.TehfizPWA) TehfizPWA.register('/puzzles/sw.js', '/puzzles/');
 window.addEventListener('beforeinstallprompt', () => setTimeout(() => TehfizPuzzles.redrawHome && TehfizPuzzles.redrawHome(), 50));
 })();

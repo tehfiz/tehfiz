@@ -67,10 +67,20 @@
    shared pictures follow, each milestone coloured by what it is for.
    pz18 (Emad): Recent rounds is as tall as Milestones and scrolls inside; See all opens a rounds
    page: every round, grouped by day with the day's count and best, a puzzle filter, earlier days
-   on request. */
+   on request.
+   pz19 (Emad, 16 Dec): one Puzzles bar everywhere: logo, Tehfiz Puzzles, streak, the account
+   button and ⚙ (and ✕ inside the apps). In the apps the account button mirrors the app's own
+   (teacher initials [data-tsy="acct"], viewer #tclNavBtn) and ⚙ opens the app's Settings; the
+   standalone page passes cfg.account() → {label, round} | null, cfg.onAccount, cfg.onSettings.
+   Spot the Spot reveals with more life: a verdict word, points counting up, the meter filling,
+   markers dropping onto the strip, the right page pulsing; "Spot on!" gets a stamp and a burst.
+   Achievements apart from milestones: a milestone is reached once; a perfect round is an
+   achievement that can be scored again and again, counted per puzzle (prefs.ach), with its own
+   pop-up, share picture and caption ("I scored another 10 out of 10 in …"). The three
+   perfect-round milestones are gone from the milestones list. */
 (function () {
 'use strict';
-const VERSION = 'pz18';
+const VERSION = 'pz19';
 const K_LOG = 'tehfiz_puzzle_log';     // [{at, app, who, kind, mode, label, n, score, max, items:[{ref, guess, pts, hint}]}]
 const K_PREF = 'tehfiz_puzzle_prefs';  // {mode, portion:{a, b, only:[...]|null, label}}
 const LOG_MAX = 1000, ITEMS_KEEP = 200;   // pz3: a longer history; answers kept for the latest 200 rounds
@@ -148,10 +158,33 @@ function labelOf(sel, extra, m) {
   extra.forEach(([a, b]) => parts.push(refAbs(a) + (b !== a ? '–' + refAbs(b) : '')));
   return parts.join(' + ') || 'Nothing chosen';
 }
+/* pz19 (Emad): "All memorised" (and New / Recent / Old) is exactly the memorised ayahs, not the whole of
+   a half page or surah that is only partly memorised. The map keeps which ayahs (TehfizMap mp5:
+   "1-7,20"); cfg.mapAyahs() gives them, else the viewer's TehfizJourney map. A memorised half with no
+   ayahs listed counts whole, as the map itself does. */
+const QNAME = { mem: 'All memorised', n: 'New lesson', r: 'Recent', o: 'Old' };
+const QOF = { 'All memorised': 'mem', 'New lesson': 'n', Recent: 'r', Old: 'o', Memorised: 'mem' };
+function mapAyahBits() {
+  let t = null;
+  try {
+    if (cfg.mapAyahs) t = cfg.mapAyahs();
+    else { const j = window.TehfizJourney && TehfizJourney.map && TehfizJourney.map(); t = j && j.ayahs; }
+  } catch (e) { t = null; }
+  if (typeof t !== 'string' || !t || !/^\d{1,4}(-\d{1,4})?(,\d{1,4}(-\d{1,4})?)*$/.test(t)) return null;
+  const b = new Uint8Array(6237);
+  t.split(',').forEach((part) => { const [x, y] = part.split('-').map(Number); const z = y == null ? x : y; if (x >= 1 && z <= 6236 && x <= z) b.fill(1, x, z + 1); });
+  return b;
+}
 function toRange(sel, extra, label) {
   if (sel.size === HALVES) return { a: 1, b: 6236, only: null, label: 'Whole Quran' };
   const only = new Set();
-  [...sel].sort((x, y) => x - y).forEach((h) => { const [a, b] = halfVerses(h); for (let v = a; v <= b; v++) only.add(v); });
+  const m = QOF[label] ? mapStr() : null, bits = m ? mapAyahBits() : null;
+  [...sel].sort((x, y) => x - y).forEach((h) => {
+    const [a, b] = halfVerses(h);
+    let any = false;
+    if (bits && /[orn]/.test(m[h])) for (let v = a; v <= b; v++) if (bits[v]) { any = true; break; }
+    for (let v = a; v <= b; v++) if (!any || bits[v]) only.add(v);
+  });
   extra.forEach(([a, b]) => { for (let v = Math.min(a, b); v <= Math.max(a, b); v++) only.add(v); });
   if (!only.size) return null;
   let a = 6237, b = 0; only.forEach((v) => { if (v < a) a = v; if (v > b) b = v; });
@@ -463,6 +496,34 @@ async function checkWhere() {
   G.items.push({ ref: ans.s + ':' + ans.a, page: ans.page, guess: guessRef, pts, hint: c.hint });
   if (G.mode === 'page' && juzOfPage(c.gp) !== juzOfPage(ans.page)) c.gj = juzOfPage(ans.page);
   draw();
+  animWhere(c);   // pz19
+}
+// pz19: the verdict over the points
+function verdict(pts, hint) {
+  const f = pts / (hint ? MAXP / 2 : MAXP);
+  return pts === MAXP ? 'Spot on!' : f >= 0.95 ? 'So close!' : f >= 0.8 ? 'Close!' : f >= 0.5 ? 'Not far' : f >= 0.25 ? 'Warm' : 'Far off';
+}
+const lessMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+// pz19: points count up once, the first time the result shows
+function animWhere(c) {
+  if (!c || !c.res || c.res.seen) return;
+  c.res.seen = true;
+  if (lessMotion()) return;
+  const el = document.querySelector('#tzqGame .tzq-big[data-count]'); if (!el) return;
+  const to = +el.dataset.count, t0 = performance.now(), dur = 300 + 600 * (to / MAXP);
+  const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); if (!el.isConnected) return; el.textContent = '+' + fmt(Math.round(to * e)); if (k < 1) requestAnimationFrame(step); };
+  setTimeout(() => requestAnimationFrame(step), 250);
+  if (to === MAXP) setTimeout(() => burst(70), 350); else if (to >= 4500) setTimeout(() => burst(24), 450);
+}
+// pz19: a small burst from the result, for a close guess (confetti is for the round's end)
+function burst(n) {
+  const host = document.querySelector('#tzqGame .tzq-res'); if (!host) return;
+  const box = document.createElement('div'); box.className = 'tzq-burst'; box.setAttribute('aria-hidden', 'true');
+  const C = ['#2f6fb0', '#e0a526', '#187a62', '#ff8a3d', '#8a3d74'];
+  let h = '';
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, d = 60 + Math.random() * (n > 40 ? 160 : 90);
+    h += `<i style="--x:${(Math.cos(a) * d).toFixed(0)}px;--y:${(Math.sin(a) * d - 30).toFixed(0)}px;background:${C[i % C.length]};animation-delay:${(Math.random() * 0.12).toFixed(2)}s;${i % 2 ? 'border-radius:50%;' : ''}"></i>`; }
+  box.innerHTML = h; host.appendChild(box); setTimeout(() => box.remove(), 1400);
 }
 function stripHtml(gPos, aPos) {
   const mn = Math.min(gPos, aPos), mx = Math.max(gPos, aPos), pad = Math.max(3, (mx - mn) * 0.25);
@@ -482,18 +543,20 @@ function whereHtml() {
   let box = '';
   if (c.gj && G.mode === 'page') {
     let pgs = '';
-    for (let p = juzStart(c.gj); p <= juzEnd(c.gj); p++) pgs += `<button class="tzq-pg${c.gp === p ? ' sel' : ''}${c.done && p === ans.page ? ' ans' : ''}" data-gp="${p}">${p}</button>`;
+    for (let p = juzStart(c.gj); p <= juzEnd(c.gj); p++) pgs += `<button class="tzq-pg${c.gp === p ? ' sel' : ''}${c.done && p === ans.page ? ' ans' + (c.res && !c.res.seen ? ' pulse' : '') : ''}${c.done && p === c.gp && p !== ans.page && c.res && !c.res.seen ? ' miss' : ''}" data-gp="${p}">${p}</button>`;
     box = `<div class="tzq-more"><div class="tzq-pghead">Pages of juz ${c.gj}</div><div class="tzq-pgs">${pgs}</div></div>`;
   } else if (c.gj) {
     const ss = surahsInJuz(c.gj);
     box = `<div class="tzq-more"><div class="tzq-pghead">Surahs in juz ${c.gj}</div>
-      <div class="tzq-row">${ss.map((s) => `<button class="tzq-part${c.gs === s ? ' sel' : ''}${c.done && s === ans.s ? ' ans' : ''}" data-gs="${s}">${s} ${E(sname(s))}</button>`).join('')}</div>
+      <div class="tzq-row">${ss.map((s) => `<button class="tzq-part${c.gs === s ? ' sel' : ''}${c.done && s === ans.s ? ' ans' + (c.res && !c.res.seen ? ' pulse' : '') : ''}" data-gs="${s}">${s} ${E(sname(s))}</button>`).join('')}</div>
       ${c.gs ? `<label class="tzq-ayah">Ayah <input id="tzqAyah" type="number" inputmode="numeric" min="1" max="${AYAH_COUNTS[c.gs - 1]}" value="${c.ga || ''}" placeholder="?" ${c.done ? 'disabled' : ''}> <span class="tzq-note">of ${AYAH_COUNTS[c.gs - 1]}</span></label>` : ''}
     </div>`;
   }
   const step = c.done ? '' : !c.gj ? 'Which juz?' : G.mode === 'page' ? (!c.gp ? `Which page of juz ${c.gj}?` : 'Check your guess') : (!c.gs ? 'Which surah?' : !c.ga ? `Which ayah of ${sname(c.gs)}?` : 'Check your guess');
-  const res = c.res ? `<div class="tzq-res ${c.res.pts >= 4000 ? 'ok' : c.res.pts >= 1500 ? 'mid' : 'no'}">
-      <b class="tzq-big ${c.res.pts >= 4000 ? 'good' : c.res.pts >= 1500 ? 'mid' : 'far'}">+${fmt(c.res.pts)}</b>
+  const anim = c.res && !c.res.seen && !lessMotion();
+  const res = c.res ? `<div class="tzq-res ${c.res.pts >= 4000 ? 'ok' : c.res.pts >= 1500 ? 'mid' : 'no'}${anim ? ' tzq-wanim' : ''}${c.res.pts === MAXP ? ' exact' : ''}">
+      <div class="tzq-vrow"><span class="tzq-verdict ${c.res.pts >= 4000 ? 'good' : c.res.pts >= 1500 ? 'mid' : 'far'}">${verdict(c.res.pts, c.hint)}</span></div>
+      <b class="tzq-big ${c.res.pts >= 4000 ? 'good' : c.res.pts >= 1500 ? 'mid' : 'far'}" data-count="${c.res.pts}">+${anim ? '0' : fmt(c.res.pts)}</b>
       <div class="tzq-meter"><i style="width:${(c.res.pts / MAXP * 100).toFixed(1)}%"></i></div>
       ${stripHtml(c.res.gPos, c.res.aPos)}
       <div>It is <b>${E(sname(ans.s))} ${ans.s}:${ans.a}</b>, page ${ans.page}, juz ${juzOfPage(ans.page)}. ${c.res.msg}${c.hint ? ' The hint halved the points.' : ''}</div>
@@ -827,12 +890,17 @@ function summary() {
   G.whole = isWholeR(G.range);
   const prev = bestOf(G.kind, G.mode, G.whole);
   const before = new Set(earned().map((m) => m[1]));
+  achAll();   // pz19: seed the counts before this round is in the log
   save();
   const now = earned();
   G.newMs = now.filter((m) => !before.has(m[1]));
   prefs.ms = prefs.ms || {}; now.forEach((m) => { if (!prefs.ms[m[1]]) prefs.ms[m[1]] = new Date().toISOString().slice(0, 10); }); savePrefs();
   G.done = true; G.prevBest = prev; G.cur = null;
   G.perfect = G.items.length >= KINDS[G.kind].n && G.score >= ROUND_MAX;
+  if (G.perfect) {   // pz19: an achievement, counted every time
+    const a = achAll(), o = a[G.kind] || (a[G.kind] = { n: 0, last: null });
+    o.n++; o.last = dayKey(Date.now()); G.achN = o.n; savePrefs();
+  }
   draw();
   if (G.newMs.length || G.perfect || (prev != null && G.score > prev)) confetti(G.newMs.length || G.perfect ? 90 : 40);
   const f = document.querySelector('#tzqGame ' + (popOn() ? '[data-a="pshare"],#tzqGame [data-a="mshare"]' : '[data-a="again"]')); if (f) f.focus({ preventScroll: true });
@@ -860,12 +928,12 @@ function summaryHtml() {
     : `<tr><td>${i + 1}</td><td>${G.kind !== 'flow' ? E(sname(+x.ref.split(':')[0])) + ' ' : 'after '}${x.ref}</td><td>${x.pts ? 'Right' : G.kind === 'ends' ? 'You picked the ending of ' + E(x.guess) : 'You picked ' + E(x.guess)}</td><td>${x.pts ? '✓' : '·'}</td></tr>`).join('');
   // pz12 (Emad): new milestones and perfect rounds (every time) pop up over the round's end, each with Share
   const ms = G.newMs || [];
-  const cele = popOn() ? `<div class="tzq-mpop" role="dialog" aria-modal="true" aria-label="${G.perfect ? 'Perfect round' : 'Milestone reached'}"><div class="tzq-cele">
-      ${G.perfect ? `<div class="tzq-celeh">Perfect round!</div><div class="tzq-perf">${fmt(G.score)} <small>/ ${fmt(ROUND_MAX)}</small></div><div><button class="tzq-btn tzq-pri" data-a="pshare">Share</button></div>` : ''}
+  const cele = popOn() ? `<div class="tzq-mpop" role="dialog" aria-modal="true" aria-label="${G.perfect ? 'Achievement: perfect round' : 'Milestone reached'}"><div class="tzq-cele">
+      ${G.perfect ? `<div class="tzq-celek">Achievement${(G.achN || 1) > 1 ? ' · ' + ordinal(G.achN) + ' time' : ''}</div><div class="tzq-celeh">${(G.achN || 1) > 1 ? 'Another perfect round!' : 'Perfect round!'}</div><div class="tzq-perf">${fmt(G.score)} <small>/ ${fmt(ROUND_MAX)}</small></div><div class="tzq-note">${(G.achN || 1) > 1 ? 'Perfect ' + E(KINDS[G.kind].name) + ' number ' + G.achN + '.' : 'Your first perfect ' + E(KINDS[G.kind].name) + '. You can score it again.'}</div><div><button class="tzq-btn tzq-pri" data-a="pshare">Share</button></div>` : ''}
       ${ms.length ? `<div class="tzq-celeh${G.perfect ? ' tzq-celeh2' : ''}">${ms.length === 1 ? 'Milestone reached!' : ms.length + ' milestones reached!'}</div>
       <div class="tzq-celeb">${ms.map(([i, n, , d]) => `<span class="tzq-bigbadge tzq-mk-${msKind(n)}"><i>${i}</i><b>${E(n)}</b><small>${E(d || '')}</small><button class="tzq-btn tzq-pri tzq-sm" data-a="mshare" data-ms="${E(n)}">Share</button></span>`).join('')}</div>` : ''}
       <div class="tzq-acts tzq-cacts"><button class="tzq-btn" data-a="mclose">Continue <kbd>↵</kbd></button></div></div></div>`
-    : G.perfect ? `<div class="tzq-acts tzq-cacts2"><b>Perfect round!</b><button class="tzq-btn tzq-pri tzq-sm" data-a="pshare">Share</button></div>` : '';
+    : G.perfect ? `<div class="tzq-acts tzq-cacts2"><b>Achievement: ${(G.achN || 1) > 1 ? 'another perfect round' : 'perfect round'}!</b><button class="tzq-btn tzq-pri tzq-sm" data-a="pshare">Share</button></div>` : '';
   // pz17: the score in a ring that fills as it appears, and chips for what made it
   const R = 62, CIRC = 2 * Math.PI * R, frac = Math.max(0, Math.min(1, G.score / max));
   const chips = (CHOICE.has(G.kind) ? `<span class="tzq-schip">${G.right || 0} of ${K.n} right · +${fmt((G.right || 0) * PER_RIGHT)}</span><span class="tzq-schip tzq-schip2">Run of ${G.best} · +${fmt(G.best * PER_RUN)}</span>` : `<span class="tzq-schip">${G.items.filter((x) => x.pts >= 4000).length} of ${K.n} close</span>`) +
@@ -934,16 +1002,12 @@ function milestones(L, st) {
   const exact = L.some((x) => x.kind === 'where' && (x.items || []).some((i) => i.pts === MAXP && !i.hint));
   const twins = L.filter((x) => x.kind === 'twins').reduce((t, x) => t + (+x.right || 0), 0);
   const got = prefs.ms || {};   // pz8: once earned, kept (older rounds lose their answers after 200)
-  const perfect = (k) => full.some((x) => x.kind === k && x.score >= x.max);
   return [
     ['✓', 'First round', full.length > 0, 'Finish any puzzle round.'],
     ['3', '3-day streak', st.best >= 3, 'Play a full round on 3 days in a row.'],
     ['★', 'Spot on: exact place', exact, 'In Spot the Spot, find a passage exactly, with no hint.'],
     ['7', '7-day streak', st.best >= 7, 'Keep your streak going for a week.'],
     ['⇄', '10 twins told apart', twins >= 10, 'Pick the right wording 10 times in Twin Twisters.'],
-    ['10', 'Catch the Flow: 10 of 10', perfect('flow'), 'Get every ayah right in a round of Catch the Flow.'],
-    ['۝', 'Seal the Deal: 10 of 10', perfect('ends'), 'Get every ending right in a round of Seal the Deal.'],
-    ['25k', 'Perfect Spot the Spot', perfect('where'), 'Score the full 25,000 in a round of Spot the Spot.'],
     ['30', '30-day streak', st.best >= 30, 'Keep your streak going for 30 days.'],
     ['50', '50 rounds', full.length >= 50, 'Finish 50 rounds.'],
     ['100', '100 rounds', full.length >= 100, 'Finish 100 rounds.'],
@@ -1063,22 +1127,65 @@ function shareMs(name, btn) {
 }
 function sharePerfect(btn) {
   if (!G) return;
+  if (achAll()[G.kind]) { shareAch(G.kind, btn, true); return; }   // pz19
   const K = KINDS[G.kind], w = isWholeR(G.range);
   shareCard({ kick: 'PERFECT ROUND', icon: '★', title: K.name, kind: G.kind, line: `${fmt(G.score)} / ${fmt(ROUND_MAX)}${G.kind === 'where' ? (G.mode === 'ayah' ? '  ·  surah & ayah' : '  ·  by page') : ''}`,
     foot: `${longDate(Date.now())}  ·  ${w ? 'Whole Quran' : (G.range.label || '')}` },
   'tehfiz-perfect-' + G.kind, `A perfect round of ${K.name} in Tehfiz Puzzles.`, btn);
 }
+/* pz19 (Emad): achievements, apart from milestones. A perfect round can be scored again and again;
+   prefs.ach = {kind: {n, last: 'YYYY-MM-DD'}}, counted when a round ends perfect, so the count
+   outlives the log. Seeded once from the log and from the old perfect-round milestones. */
+const OLD_PERFECT = { flow: 'Catch the Flow: 10 of 10', ends: 'Seal the Deal: 10 of 10', where: 'Perfect Spot the Spot' };
+function achAll() {
+  if (!prefs.ach) {
+    const a = {};
+    logAll().filter((x) => x.full && x.score >= (x.max || ROUND_MAX)).forEach((x) => {
+      const o = a[x.kind] || (a[x.kind] = { n: 0, last: null }); o.n++; const d = dayKey(tOf(x)); if (!o.last || d > o.last) o.last = d;
+    });
+    Object.keys(OLD_PERFECT).forEach((k) => { const d = (prefs.ms || {})[OLD_PERFECT[k]]; if (d && !(a[k] && a[k].n)) a[k] = { n: 1, last: d }; });
+    prefs.ach = a; savePrefs();
+  }
+  return prefs.ach;
+}
+const ordinal = (n) => n + ([, 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th');
+const perfectWords = (k) => (k === 'where' ? 'the full ' + fmt(ROUND_MAX) : KINDS[k].n + ' out of ' + KINDS[k].n);
+function achText(k, n) {   // the share caption (Emad: "I scored another 10 out of 10!")
+  const K = KINDS[k];
+  return n > 1 ? `I scored another ${k === 'where' ? 'perfect ' + fmt(ROUND_MAX) : perfectWords(k)} in ${K.name}! That's ${n} perfect rounds on Tehfiz Puzzles.`
+    : `I scored a perfect ${k === 'where' ? fmt(ROUND_MAX) : perfectWords(k)} in ${K.name} on Tehfiz Puzzles!`;
+}
+function achHtml(page) {   // the four puzzles' perfect rounds
+  const a = achAll();
+  return Object.keys(KINDS).map((k) => {
+    const o = a[k] || { n: 0, last: null }, K = KINDS[k];
+    if (!page) return `<span class="tzq-ach tzq-c-${k}${o.n ? '' : ' none'}" title="${E(K.name)}: ${o.n} perfect round${o.n === 1 ? '' : 's'}"><i>★</i><b>${o.n ? '×' + o.n : '–'}</b><small>${E(K.name)}</small></span>`;
+    return `<div class="tzq-mscard tzq-mk-${k}${o.n ? '' : ' locked'}"><div class="tzq-mstop"><i class="tzq-msi">★</i><div><b>Perfect ${E(K.name)}</b><small>${E(k === 'where' ? 'Score the full ' + fmt(ROUND_MAX) + ' in a round.' : 'Get all ' + K.n + ' right in a round.')} Can be scored again and again.</small></div><span class="tzq-achn">${o.n ? '×' + o.n : ''}</span></div>
+      <div class="tzq-msfoot">${o.n ? `<span class="tzq-note">${o.n} perfect round${o.n === 1 ? '' : 's'} · last ${longDate(o.last + 'T12:00')}</span><span class="tzq-sp"></span><button class="tzq-btn tzq-sm tzq-msshare" data-a="ashare" data-k="${k}">Share</button>` : '<span class="tzq-note">Not yet</span>'}</div></div>`;
+  }).join('');
+}
+function shareAch(k, btn, fromRound) {
+  const K = KINDS[k], o = achAll()[k] || { n: 0 }; if (!o.n) return;
+  const w = fromRound && G ? isWholeR(G.range) : null;
+  shareCard({ kick: o.n > 1 ? 'ACHIEVEMENT  ·  ' + ordinal(o.n).toUpperCase() + ' TIME' : 'ACHIEVEMENT', icon: '★', title: 'Perfect ' + K.name, kind: k,
+    line: (k === 'where' ? fmt(ROUND_MAX) + ' / ' + fmt(ROUND_MAX) : K.n + ' out of ' + K.n) + (fromRound && k === 'where' ? (G.mode === 'ayah' ? '  ·  surah & ayah' : '  ·  by page') : ''),
+    foot: `${longDate(fromRound ? Date.now() : o.last + 'T12:00')}  ·  ${o.n} perfect round${o.n === 1 ? '' : 's'}${w == null ? '' : '  ·  ' + (w ? 'Whole Quran' : (G.range.label || ''))}` },
+  'tehfiz-perfect-' + k + '-' + o.n, achText(k, o.n), btn);
+}
 function earned() { const L = logAll(); return milestones(L, streaks(L)).filter((m) => m[2]); }
 let homeOn = false, homeR = null;
 function savedPortion() {
   const p = prefs.portion;
+  // pz19 (Emad): a quick choice follows the memorisation map as it changes
+  const q = p && (p.q || QOF[p.label]);
+  if (q) { const m = mapStr(), s = m ? quickSet(q, m) : null; if (s && s.size) return toRange(s, [], QNAME[q] || p.label); if (q === 'mem' || !m) return { a: 1, b: 6236, only: null, label: 'Whole Quran' }; }
   if (p && p.a && p.b) return { a: p.a, b: p.b, only: p.only ? new Set(p.only) : null, label: p.label || '' };
   const m = mapStr();
   return m ? toRange(quickSet('mem', m), [], 'All memorised') : { a: 1, b: 6236, only: null, label: 'Whole Quran' };
 }
 function setPortion(r) {
   homeR = r;
-  prefs.portion = r ? { a: r.a, b: r.b, only: r.only ? [...r.only] : null, label: r.label || '' } : null;
+  prefs.portion = r ? { a: r.a, b: r.b, only: r.only ? [...r.only] : null, label: r.label || '', q: QOF[r.label] || undefined } : null;
   savePrefs();
 }
 const LOGO = '<svg class="tzq-logo" width="22" height="22" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="11" height="11" rx="3" fill="var(--chrome-accent,#e0a526)"/><rect x="14" y="1" width="11" height="11" rx="3" fill="#e8e9ea"/><rect x="1" y="14" width="11" height="11" rx="3" fill="#e8e9ea"/><rect x="14" y="14" width="11" height="11" rx="3" fill="var(--chrome-accent,#e0a526)"/></svg>';
@@ -1089,6 +1196,32 @@ const PICS = {
   twins: '<svg width="100" height="64" viewBox="0 0 100 64"><rect x="14" y="14" width="64" height="14" rx="7" fill="#fff"/><rect x="24" y="36" width="64" height="14" rx="7" fill="#fff" opacity=".6"/><circle cx="62" cy="21" r="5" fill="#e0a526"/><circle cx="54" cy="43" r="5" fill="#e0a526"/></svg>',
   ends: '<svg width="100" height="64" viewBox="0 0 100 64"><rect x="14" y="14" width="44" height="14" rx="7" fill="#17191c"/><rect x="14" y="36" width="32" height="14" rx="7" fill="#17191c"/><circle cx="72" cy="38" r="14" fill="#fff" stroke="#17191c" stroke-width="4"/><path d="M65 38l5 5 9-10" stroke="#17191c" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
+/* pz19 (Emad): the same bar in the apps and on /puzzles/. Right side: the account button, ⚙, and ✕
+   inside the apps. In the apps both go to the app's own: its account button and its Settings. */
+function hostAcct() { return document.querySelector('.tzh-bar [data-tsy="acct"], #tclNavBtn'); }
+function acctInfo() {
+  if (cfg.account) { try { return cfg.account(); } catch (e) { return null; } }
+  const el = hostAcct(); if (!el || el.offsetParent === null && !el.closest('.tzh-bar')) return null;
+  const c = el.cloneNode(true); c.querySelectorAll('.tzh-dot').forEach((x) => x.remove());
+  const t = (c.textContent || '').replace(/[\u{1F464}]/gu, '').replace(/\s+/g, ' ').trim();
+  if (!t) return null;
+  return { label: t, round: el.classList.contains('tzh-av') || t.length <= 2, title: el.getAttribute('title') || el.getAttribute('aria-label') || t };
+}
+function barRight() {
+  const a = acctInfo();
+  const acct = a ? `<button class="tzq-tb${a.round ? ' tzq-tbav' : ''}" data-a="hacct" title="${E(a.title || a.label)}" aria-label="${E(a.title || a.label)}">${E(a.label)}</button>` : '';
+  const gear = (cfg.onSettings || !cfg.standalone) ? '<button class="tzq-tb tzq-hgear" data-a="hset" aria-label="Settings" title="Settings">⚙</button>' : '';
+  return acct + gear + (cfg.standalone ? '' : '<button class="tzq-tb tzq-tbx" data-a="hclose" aria-label="Close">✕</button>');
+}
+function barAccount() {
+  if (cfg.onAccount) { cfg.onAccount(); return; }
+  const el = hostAcct(); closeHome(); if (el) el.click();
+}
+function barSettings() {
+  if (cfg.onSettings) { cfg.onSettings(); return; }
+  closeHome();
+  if (typeof window.openSettings === 'function') { window.openSettings(); if (typeof window.switchSetTab === 'function') { try { window.switchSetTab('display'); } catch (e) { /* */ } } }
+}
 // pz16: the next milestone not yet reached, with a bar where it can be counted
 function nextMsHtml(L, st) {
   const COUNT = /streak|rounds?$/;   // prefer one whose progress can be shown
@@ -1140,14 +1273,16 @@ function homeHtml() {
   const nGot = ms.filter((m) => m[2]).length;
   const badges = `<div class="tzq-hcard tzq-msbox" tabindex="0" aria-label="Milestones: open the page"><div class="tzq-grow"><h3>Milestones</h3><span class="tzq-note">${nGot} of ${ms.length}</span><span class="tzq-sp"></span><button class="tzq-btn tzq-sm" data-a="hms">See all ›</button></div>
     <div class="tzq-mbar"><i style="width:${(nGot / ms.length * 100).toFixed(0)}%"></i></div>
-    <div class="tzq-badges">${ms.map(([i, n, ok]) => `<span class="tzq-badge tzq-mk-${msKind(n)}${ok ? '' : ' locked'}"><i>${i}</i><span>${E(n)}</span></span>`).join('')}</div></div>`;
+    <div class="tzq-badges">${ms.map(([i, n, ok]) => `<span class="tzq-badge tzq-mk-${msKind(n)}${ok ? '' : ' locked'}"><i>${i}</i><span>${E(n)}</span></span>`).join('')}</div>
+    <div class="tzq-grow tzq-achh"><h3>Achievements</h3><span class="tzq-note">perfect rounds, again and again</span></div>
+    <div class="tzq-achs">${achHtml(false)}</div></div>`;
   const recent = L.slice().reverse().slice(0, 40);
   const recentH = `<div class="tzq-hcard tzq-rcard"><div class="tzq-grow"><h3>Recent rounds</h3><span class="tzq-note">${L.filter((x) => x.full).length} full</span><span class="tzq-sp"></span>${L.length ? '<button class="tzq-btn tzq-sm" data-a="hrounds">See all ›</button>' : ''}</div>
     ${recent.length ? `<div class="tzq-rlist tzq-rscroll" tabindex="0" aria-label="Recent rounds">${recent.map((x) => roundRow(x, fmtWhen(tOf(x)))).join('')}</div>`
       : '<p class="tzq-note">No rounds yet. Pick a puzzle above.</p>'}</div>`;
   let extra = ''; try { extra = cfg.homeExtra ? cfg.homeExtra() || '' : ''; } catch (e) { extra = ''; }
-  const pill = `<span class="tzq-pill" title="Day streak"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3-1-5 1-8z" fill="#ff8a3d"/></svg>${st.cur} day streak</span>`;
-  return `<div class="tzq-top tzq-htop"><div class="tzq-topin">${LOGO}<b>${cfg.standalone ? 'Tehfiz Puzzles' : 'Puzzles'}</b><span class="tzq-sp"></span>${pill}${cfg.standalone ? (cfg.topHtml ? cfg.topHtml() : '') : '<button class="tzq-x" data-a="hclose" aria-label="Close">✕</button>'}</div></div>
+  const pill = `<span class="tzq-pill" title="${st.cur} day streak"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3-1-5 1-8z" fill="#ff8a3d"/></svg>${st.cur}<span class="tzq-pilt"> day streak</span></span>`;
+  return `<div class="tzq-top tzq-htop"><div class="tzq-topin">${LOGO}<b>Tehfiz Puzzles</b><span class="tzq-sp"></span>${pill}${cfg.topHtml ? cfg.topHtml() : ''}${barRight()}</div></div>
     <div class="tzq-frame tzq-hframe">${rangeBar()}${streak}<div class="tzq-games">${games}</div><div class="tzq-hcols">${badges}${recentH}</div>${extra}</div>`;
 }
 // pz10 (Emad): the range is the first thing on the page, labelled, with what it means for scores
@@ -1161,8 +1296,9 @@ function msPageHtml(ms) {
       : pr ? `<div class="tzq-msfoot"><span class="tzq-mbar"><i style="width:${Math.min(100, pr[0] / pr[1] * 100).toFixed(0)}%"></i></span><span class="tzq-note tzq-mono">${Math.min(pr[0], pr[1])} / ${pr[1]}</span></div>` : '<div class="tzq-msfoot"><span class="tzq-note">Not yet</span></div>';
     return `<div class="tzq-mscard tzq-mk-${msKind(n)}${ok ? '' : ' locked'}"><div class="tzq-mstop"><i class="tzq-msi">${i}</i><div><b>${E(n)}</b><small>${E(d || '')}</small></div></div>${foot}</div>`;
   }).join('');
-  return `<div class="tzq-top tzq-htop"><div class="tzq-topin"><button class="tzq-btn tzq-sm tzq-dark" data-a="msback">‹ Puzzles</button><b>Milestones</b><span class="tzq-note tzq-dk">${ms.filter((m) => m[2]).length} of ${ms.length}</span><span class="tzq-sp"></span>${cfg.standalone ? '' : '<button class="tzq-x" data-a="hclose" aria-label="Close">✕</button>'}</div></div>
-    <div class="tzq-frame tzq-hframe"><div class="tzq-mslist">${cards}</div></div>`;
+  return `<div class="tzq-top tzq-htop"><div class="tzq-topin"><button class="tzq-btn tzq-sm tzq-dark" data-a="msback">‹ Puzzles</button><b>Milestones &amp; achievements</b><span class="tzq-sp"></span>${cfg.standalone ? '' : '<button class="tzq-x" data-a="hclose" aria-label="Close">✕</button>'}</div></div>
+    <div class="tzq-frame tzq-hframe"><h3 class="tzq-msh">Milestones <span class="tzq-note">${ms.filter((m) => m[2]).length} of ${ms.length} · each reached once</span></h3><div class="tzq-mslist">${cards}</div>
+      <h3 class="tzq-msh">Achievements <span class="tzq-note">perfect rounds · score them again and again</span></h3><div class="tzq-mslist">${achHtml(true)}</div></div>`;
 }
 function openMs(on) { msPage = on; redrawHome(); const h = $('tzqHome'); if (h) { h.scrollTop = 0; const f = h.querySelector(on ? '[data-a="msback"]' : '.tzq-msbox'); if (f) f.focus({ preventScroll: true }); } }
 function rangeBar() {
@@ -1186,7 +1322,7 @@ function home() {
   injectCss();
   if (window.TehfizPractice && TehfizPractice.closeHome) TehfizPractice.closeHome();
   if (window.TehfizPractice && TehfizPractice.isOpen && TehfizPractice.isOpen()) TehfizPractice.close();
-  if (!homeR) homeR = savedPortion();
+  if (!homeR || (prefs.portion && QOF[prefs.portion.label])) homeR = savedPortion();   // pz19: in step with the map
   homeOn = true;
   const h = homeEl();
   h.innerHTML = homeHtml();
@@ -1207,12 +1343,16 @@ function changePortion(then) {
 function play(k) {
   if (!KINDS[k]) return;
   if (!homeR) { changePortion((r) => start(k, r)); return; }
+  if (prefs.portion && QOF[prefs.portion.label]) homeR = savedPortion();   // pz19: the map may have changed
   start(k, homeR);
 }
 function onHomeClick(e) {
   const b = e.target.closest('button');
   if (b && b.dataset.hmode) { prefs.mode = b.dataset.hmode; savePrefs(); redrawHome(); return; }   // pz6: the mode is set here, before the round, and stays for the whole round
   if (b && b.dataset.a === 'mshare') { shareMs(b.dataset.ms, b); return; }
+  if (b && b.dataset.a === 'ashare') { shareAch(b.dataset.k, b); return; }   // pz19
+  if (b && b.dataset.a === 'hacct') { barAccount(); return; }                  // pz19: the one bar
+  if (b && b.dataset.a === 'hset') { barSettings(); return; }
   if (b && b.dataset.a === 'msback') { openMs(false); return; }
   if (b && b.dataset.a === 'hrounds') { openRounds(true); return; }
   if (b && b.dataset.a === 'rdback') { openRounds(false); return; }
@@ -1637,6 +1777,51 @@ body.tzq-homeon{overflow:hidden;}
 .tzq-rday .tzq-rrow{grid-template-columns:48px minmax(0,1fr) 120px;}
 @media(max-width:520px){.tzq-rday .tzq-rrow{grid-template-columns:minmax(0,1fr) 96px;}}
 @media(prefers-reduced-motion:reduce){.tzq-pips i.ok,.tzq-game .tzq-opt.right,.tzq-game .tzq-opt.wrong,.tzq-game .tzq-res,.tzq-ptchip,.tzq-ring .fg{animation:none;}}
+
+/* pz19: one bar everywhere */
+.tzq-tb{height:34px;padding:0 12px;border-radius:7px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#e8e9ea;font:500 13px var(--ui-font,system-ui,sans-serif);cursor:pointer;margin-left:6px;white-space:nowrap;}
+.tzq-tb:hover{background:rgba(255,255,255,.1);}
+.tzq-tbav{width:34px;min-width:34px;padding:0;border-radius:50%;font-weight:700;}
+.tzq-hgear,.tzq-tbx{width:36px;padding:0;font-size:16px;line-height:1;}
+@media(max-width:430px){.tzq-pilt{display:none;}.tzq-htop .tzq-topin>b{font-size:0;}.tzq-htop .tzq-topin>b::after{content:'Puzzles';font-size:15px;}}
+/* pz19: achievements */
+.tzq-achh{margin-top:16px;}
+.tzq-achs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.tzq-rscroll{align-content:start;}
+.tzq-ach{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-items:center;border:1px solid var(--border,rgba(0,0,0,.12));border-left:5px solid var(--pzb);border-radius:10px;padding:6px 9px;min-width:0;}
+.tzq-ach i{grid-row:1/3;font-style:normal;color:var(--pzb);font-size:20px;line-height:1;}
+.tzq-ach b{font:700 15px ui-monospace,'IBM Plex Mono',monospace;color:var(--ink,#17191c);}
+.tzq-ach small{font-size:11px;color:var(--ink3,#626973);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tzq-ach.none{border-left-color:var(--parchment3,#dcdcd7);}.tzq-ach.none i,.tzq-ach.none b{color:var(--ink3,#626973);}
+.tzq-achn{margin-left:auto;font:700 20px ui-monospace,'IBM Plex Mono',monospace;color:var(--ink,#17191c);}
+.tzq-msh{font-size:17px;margin:8px 0 0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;color:var(--ink,#17191c);}
+.tzq-msh .tzq-note{font-weight:400;font-size:13px;}
+.tzq-celek{font:600 12px ui-monospace,'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3,#626973);}
+/* pz19: Spot the Spot, the reveal */
+.tzq-game .tzq-res{position:relative;}
+.tzq-vrow{display:flex;}
+.tzq-verdict{font:800 14px var(--ui-font,system-ui,sans-serif);letter-spacing:.1em;text-transform:uppercase;}
+.tzq-verdict.good{color:var(--tzq-okc,#3f7d4e);}.tzq-verdict.mid{color:var(--tzq-midc,#a8861b);}.tzq-verdict.far{color:var(--tzq-noc,#b8560c);}
+.tzq-res.exact .tzq-verdict{font-size:20px;border:3px solid currentColor;border-radius:8px;padding:1px 10px;transform:rotate(-3deg);}
+.tzq-wanim .tzq-verdict{display:inline-block;animation:tzqVerdict .5s cubic-bezier(.2,1.6,.4,1) both;}
+.tzq-wanim.exact .tzq-verdict{animation:tzqStamp .6s cubic-bezier(.2,1.4,.4,1) both;}
+.tzq-wanim .tzq-meter i{animation:tzqMeter .9s cubic-bezier(.2,.8,.2,1) .25s both;}
+.tzq-wanim .tzq-strip .mk.you{animation:tzqDrop .4s cubic-bezier(.2,1.5,.4,1) .3s both;}
+.tzq-wanim .tzq-strip .mk.ans{animation:tzqDropD .45s cubic-bezier(.2,1.5,.4,1) .7s both;}
+.tzq-wanim .tzq-strip .gap{transform-origin:left center;animation:tzqGrow .45s ease-out 1.05s both;}
+.tzq-pg.ans.pulse,.tzq-part.ans.pulse{animation:tzqPulse .9s ease-out .6s 3;}
+.tzq-pg.miss{animation:tzqShake .35s .1s;}
+@keyframes tzqVerdict{0%{transform:scale(.3);opacity:0;}100%{transform:none;opacity:1;}}
+@keyframes tzqStamp{0%{transform:scale(2.8) rotate(-14deg);opacity:0;}60%{transform:scale(.92) rotate(-2deg);opacity:1;}100%{transform:rotate(-3deg);}}
+@keyframes tzqMeter{from{width:0;}}
+@keyframes tzqDrop{0%{transform:translateY(-20px);opacity:0;}100%{transform:none;opacity:1;}}
+@keyframes tzqDropD{0%{transform:translateY(-20px) rotate(45deg);opacity:0;}100%{transform:rotate(45deg);opacity:1;}}
+@keyframes tzqGrow{from{transform:scaleX(0);}}
+@keyframes tzqPulse{0%{box-shadow:0 0 0 0 var(--tzq-okc,#3f7d4e);}100%{box-shadow:0 0 0 12px rgba(0,0,0,0);}}
+.tzq-burst{position:absolute;left:70px;top:22px;width:0;height:0;pointer-events:none;z-index:3;}
+.tzq-burst i{position:absolute;width:8px;height:8px;animation:tzqBurst 1s cubic-bezier(.1,.7,.3,1) both;}
+@keyframes tzqBurst{0%{transform:translate(0,0) scale(.4);opacity:1;}100%{transform:translate(var(--x),var(--y)) scale(1) rotate(220deg);opacity:0;}}
+@media(prefers-reduced-motion:reduce){.tzq-wanim .tzq-verdict,.tzq-wanim .tzq-meter i,.tzq-wanim .tzq-strip .mk,.tzq-wanim .tzq-strip .gap,.tzq-pg.ans.pulse,.tzq-part.ans.pulse,.tzq-pg.miss{animation:none;}}
 `;
   document.head.appendChild(st);
 }
@@ -1662,6 +1847,7 @@ window.TehfizPuzzles = {
   best: bestOf,
   version: VERSION,
   _twins: (m) => { TW = m; },   // for tests
+  _range: () => homeR && { a: homeR.a, b: homeR.b, n: homeR.only ? homeR.only.size : homeR.b - homeR.a + 1, label: homeR.label },   // for tests
   _card: (o) => cardBlob(o).then((b) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); })),   // for tests
   _state: () => G && { kind: G.kind, n: G.n, score: G.score, done: !!G.done, busy: G.busy, cur: G.cur && { v: G.cur.v && { s: G.cur.v.s, a: G.cur.v.a, page: G.cur.v.page, line: G.cur.v.line }, done: G.cur.done, res: G.cur.res, cue: G.cur.cue && G.cur.cue.abs, nxt: G.cur.nxt && G.cur.nxt.abs, answer: G.cur.answer && G.cur.answer.abs, none: G.cur.none, opts: G.cur.opts && G.cur.opts.map((o) => o.abs), error: G.cur.error } },   // for tests
 };

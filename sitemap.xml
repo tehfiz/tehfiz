@@ -3,6 +3,8 @@
   Only indexable document pages belong here. /app/teacher/ and /app/student/
   are applications carrying X-Robots-Tag: noindex, and listing a noindexed URL
   in a sitemap is a contradiction Search Console reports as an error.
+  /puzzles/ is a page people play on directly, with its own title,
+  description and og image, so it is listed (16 Dec 2026).
 
   Trailing slashes are required: /dhor and /privacy both 307-redirect to the
   slashed form, and a sitemap should give the final URL, not the redirect.
@@ -14,9 +16,16 @@
 
   <url>
     <loc>https://tehfiz.com/</loc>
-    <lastmod>2026-11-13</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>1.0</priority>
+  </url>
+
+  <url>
+    <loc>https://tehfiz.com/puzzles/</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
   </url>
 
   <url>
@@ -35,7 +44,7 @@
 
   <url>
     <loc>https://tehfiz.com/privacy/</loc>
-    <lastmod>2026-11-13</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz teacher app — v4_455
+     Tehfiz teacher app — v4_457
      Deployed from the `tehfiz` repo at app/teacher/index.html (the repo root
      is the web root). Locally, tehfiz-api/public/ is a clone of that repo:
      test with `npm run dev`, then commit and push from inside public/.
@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_455"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_457"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -27,7 +27,7 @@ if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
 <script src="/app/shared/tehfiz-keys.js?v=k2"></script>
 <script src="/app/shared/tehfiz-practice.js?v=pr19"></script>
-<script src="/app/shared/tehfiz-puzzles.js?v=pz18"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz19"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <!-- Installable app (v4_305): manifest, icons, and the service worker TehfizPWA registers. -->
 <link rel="manifest" href="/app/teacher/manifest.webmanifest">
@@ -2668,7 +2668,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_455';
+const APP_VERSION = 'v4_457';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -14228,8 +14228,7 @@ function render() {
          The form is for teachers who want students referred to them — it is not
          the sign-up, which is the Google button above. */
       '<p class="tsy-aside">' +
-        '<a href="https://docs.google.com/forms/d/e/1FAIpQLScftHflWSx1kK4n_juVqKwCDWtwFx_eb88XVO9tsdNsJxZ96Q/viewform" target="_blank" rel="noopener">Looking for students?</a>' +
-        ' \u00b7 ' +
+        'Looking for students? Sign in, then tick \u201cRecommend students to me\u201d in your teacher profile.<br>' +
         '<a href="https://patreon.com/tehfiz" target="_blank" rel="noopener">Support Tehf\u012bz</a>' +
       '</p>' +
       '<details class="tsy-adv"><summary>Advanced</summary>' +
@@ -14259,11 +14258,9 @@ function render() {
       '</div>' +
       '<div class="tsy-pending tsy-pending-cta">' +
         '<strong>Looking for students?</strong>' +
-        '<p>Tell us where you teach and in what languages, and we will pass suitable ' +
-        'enquiries from families your way. Nothing you send is published.</p>' +
-        '<a class="tsy-btn" target="_blank" rel="noopener" ' +
-          'href="https://docs.google.com/forms/d/e/1FAIpQLScftHflWSx1kK4n_juVqKwCDWtwFx_eb88XVO9tsdNsJxZ96Q/viewform">' +
-          'Register your details</a>' +
+        '<p>Once you are approved, fill in your teacher profile (languages, where you teach, rates) and tick ' +
+        '\u201cRecommend students to me\u201d. When families ask us for a teacher, we will pass suitable ones your way. ' +
+        'Only the Tehf\u012bz team sees your profile.</p>' +
       '</div>' +
       '<button class="tsy-btn" data-tsy="signout">Sign out</button>';
     return;
@@ -14303,7 +14300,7 @@ function render() {
        becomes unreachable once they are in. Plain text, passed rather than
        presented. */
     '<p class="tsy-aside">' +
-      '<a href="https://docs.google.com/forms/d/e/1FAIpQLScftHflWSx1kK4n_juVqKwCDWtwFx_eb88XVO9tsdNsJxZ96Q/viewform" target="_blank" rel="noopener">Looking for students?</a>' +
+      '<button type="button" class="tsy-linkish" data-tsy="profile-open">Looking for students? Tick \u201cRecommend students to me\u201d in your profile</button>' +
       ' · ' +
       '<a href="https://patreon.com/tehfiz" target="_blank" rel="noopener">Support Tehfīz</a>' +
     '</p>';
@@ -15232,6 +15229,7 @@ window.TehfizSync = {
 .tsy-menu{position:absolute;right:6px;top:calc(100% - 6px);z-index:5;min-width:210px;background:var(--surface,#fff);border:1px solid var(--border2);
   border-radius:10px;box-shadow:var(--shadow-lg);padding:4px;display:flex;flex-direction:column;cursor:default;}
 .tsy-menu.top{top:calc(100% + 6px);right:0;}
+.tsy-linkish{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer;}
 .tsy-menu.nw{top:calc(100% + 6px);right:0;min-width:250px;}
 .tsy-menu .tsy-msub{display:block;font-size:12px;font-weight:400;color:var(--ink3);margin-top:1px;}
 .tsy-menu button,.tsy-mlab{all:unset;box-sizing:border-box;padding:9px 10px;border-radius:7px;font:14px var(--ui-font);color:var(--ink);cursor:pointer;}
@@ -19852,7 +19850,7 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
 <script src="/app/teacher/profile.js?v=p32"></script>
 <script src="/app/teacher/learners.js?v=lr3"></script>
-<script src="/app/shared/tehfiz-account.js?v=a2"></script>
+<script src="/app/shared/tehfiz-account.js?v=a3"></script>
 <script src="/app/teacher/account-tab.js?v=tat3"></script>
 <script src="/app/teacher/range-picker.js?v=rg6"></script>
 <script src="/app/teacher/lesson-editor.js?v=le11"></script>

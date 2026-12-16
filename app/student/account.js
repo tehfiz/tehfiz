@@ -76,7 +76,7 @@
 'use strict';
 if (window.TehfizLearner) return;
 
-const VERSION = 'l7';
+const VERSION = 'l8';
 const KEY = 'tehfiz_learner';
 const A = () => window.TehfizAccount;
 const C = () => window.TehfizClaim;
@@ -211,6 +211,11 @@ function deviceHtml() {
 
 function html() {
   if (step === 'addparent') return addParentHtml();
+  if (step === 'parenthere') {
+    return googleStep('<p class="tcl-lead"><strong>Parent: sign in with Google</strong></p>' +
+      '<p class="tcl-lead">This record (' + esc(C().code()) + ') is added to your account, so you can follow it from your own phone. ' +
+      'Then you’re signed out of this device again. For parents and guardians, 18 or over.</p>', false);
+  }
   if (step === 'name') {
     const me = A().me() || {};
     return E() + W() + '<p class="tcl-lead"><strong>Your name</strong></p>' +
@@ -351,9 +356,9 @@ function viewHtml() {
   }
   if (step === 'parent') {
     return googleStep(
-      '<p class="tcl-lead"><strong>A teacher invited you to follow your child</strong></p>' +
+      '<p class="tcl-lead"><strong>You’re invited to follow your child’s hifz</strong></p>' +
       '<p class="tcl-lead">For parents and guardians. Sign in with Google and your child’s record appears in your account: ' +
-      'lessons, next lesson and practice. The teacher keeps the record; you can view it and practise with your child.</p>' +
+      'lessons, next lesson and practice. Their teacher keeps the record; you can view it and practise with your child.</p>' +
       '<p class="tcl-note">Your child keeps their own code and PIN.</p>', !!(A() && A().token()), 'do-parent', 'Add to ');
   }
   if (step === 'unlink') {
@@ -568,14 +573,31 @@ async function makeParentLink() {
     plink = d; busy = false; redraw();
   } catch (e) { fail(e); }
 }
+/* l8 (Emad): the parent signs in on this device instead. The record joins their
+   account, then Google signs out here again, so the child is never left inside
+   the parent's account (one sign-in at a time; the code + PIN stays). */
+async function parentHere() {
+  const tok = claimToken(), code = C().code();
+  const d = await A().api('/api/account/students/link', { method: 'POST', body: { device_token: tok } });
+  const email = (A().me() && A().me().email) || 'your account';
+  after = null; busy = false;
+  A().signOut(); forgetLocal();
+  if (C().adopt && tok) await C().adopt(tok, code || d.code, { quiet: true });   // the child's sign-in, as it was
+  if (host === 'settings') show('signin'); else C().showView('paired');
+  toast('Added to ' + email + '. Google is signed out on this device again.');
+}
 function addParentHtml() {
   return E() + W() + '<p class="tcl-lead"><strong>Add a parent</strong></p>' +
-    '<p class="tcl-lead">Your parent can see your lessons, next lesson and practice on their own phone, with their Google account. ' +
-    'Send them this link. It works once, for 14 days.</p>' +
+    '<p class="tcl-lead">Your parent can see your lessons, next lesson and practice on their own phone, with their Google account.</p>' +
+    '<button class="tcl-btn tcl-primary" data-tla="parent-here">My parent is here</button>' +
+    '<p class="tcl-note" style="font-style:normal">They sign in with Google on this device. Then Google signs out again, ' +
+      'and you keep using your code and PIN.</p>' +
+    '<p class="tcl-lbl">Or send them a link</p>' +
+    '<p class="tcl-note" style="font-style:normal">They open it on their own phone. It works once, for 14 days.</p>' +
     (plink ? '<div class="tcl-paired"><div class="tcl-when" style="word-break:break-all">' + esc(plink.link) + '</div></div>' +
         '<div class="tcl-row"><button class="tcl-btn" data-tla="copy-plink">Copy</button>' +
         (navigator.share ? '<button class="tcl-btn" data-tla="share-plink">Share…</button>' : '') + '</div>'
-      : '<button class="tcl-btn tcl-primary" data-tla="make-plink">Make a link</button>') +
+      : '<button class="tcl-btn" data-tla="make-plink">Make a link</button>') +
     '<p class="tcl-note">Or, on your parent’s phone: they sign in with Google, choose Add a child, and type your code and PIN. ' +
     'You keep using your code and PIN, and your teacher can see who follows your record.</p>' +
     '<div class="tcl-row"><button class="tcl-btn" data-tla="back">Back</button></div>';
@@ -665,7 +687,7 @@ function mounted(body) {
   if (dh && C() && C().embed) C().embed(dh); else if (C() && C().unembed) C().unembed();
   const host = body.querySelector('#tlaGoogle');
   if (host && A()) A().mountButton(host, {
-    role: after === 'move' || after === 'invite' ? 'learner' : undefined,   // l4: roles come with the first record (self or child)
+    role: after === 'move' || after === 'invite' ? 'learner' : after === 'parent-here' ? 'parent' : undefined,   // l4: roles come with the first record (self or child)
     onNeedsAdult: (confirm) => { confirmAdult = confirm; show('adult'); },
     onDone: () => afterSignIn(),
     onError: (m) => { err = m; redraw(); },
@@ -739,6 +761,7 @@ async function afterSignIn() {
   busy = true; err = ''; redraw();
   try {
     if (after === 'parent') { await linkInvite(); return; }
+    if (after === 'parent-here') { await parentHere(); return; }
     if (after) { if (!A().hasRole('learner')) await A().addRole('learner'); await adopt(); busy = false; return; }
     await loadRecords();
     busy = false;
@@ -961,6 +984,7 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (a === 'ask-name') return show('name');
+  if (a === 'parent-here') { after = 'parent-here'; return show('parenthere'); }
   if (a === 'ask-parent') { plink = null; return show('addparent'); }
   if (a === 'make-plink') return makeParentLink();
   if (a === 'copy-plink') { try { await navigator.clipboard.writeText(plink.link); toast('Link copied'); } catch { toast('Could not copy'); } return; }
