@@ -1,8 +1,21 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-header.js — TehfizHeader — h13
-   Loaded by both apps from /app/shared/tehfiz-header.js?v=h13, after
+   tehfiz-header.js — TehfizHeader — h15
+   Loaded by both apps from /app/shared/tehfiz-header.js?v=h15, after
    tehfiz-shared.js. Styles live in tehfiz-shared.css under .tzh-.
 
+   h15 (16 Dec): Learn opens /app/student/?start=learner, so the student app
+   shows the Google account's own record, not whatever code the device had.
+   h14 (16 Dec, accounts 0025): one Google account, several roles.
+     · App switcher (Learn / Puzzles / Teach) at the top of the menu, once
+       the account on this device has two or more of them. Read from the
+       cached account (localStorage tehfiz_account_me: roles, teacher), so it
+       needs no app code; cfg.app names the app it is drawn in ('learn' |
+       'teach' | 'puzzles'). appSwitcherHtml(current) gives the same row to a
+       page that doesn't use this header (the Puzzles page).
+     · Whose record: cfg.people() → {list:[{id,label,sub,current}], pick(id),
+       add?:{label,run}} draws a picker under the name in the menu, and a
+       round chip with the current person's initial beside the Menu button
+       when the list has two or more. refreshPeople() redraws the chip.
    h13 (15 Dec): a Puzzles icon for the menu (Practice and Puzzles are two entries).
    h12 (15 Dec): the phone menu's View has Spread (One / Two pages,
    TehfizSpread in tehfiz-shared.js s33).
@@ -39,7 +52,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_HEADER_VERSION = 'h13';
+const TEHFIZ_HEADER_VERSION = 'h16';
 /* h9: a 'rotation' icon, for Menu → Revision rotation in the teacher app. */
 /* h8: flash(text, {tour}) — a small note under the Menu button that goes by
    itself. It replaces the sign-in panels both apps used to open on their
@@ -50,7 +63,7 @@ const TEHFIZ_HEADER_VERSION = 'h13';
    (visualViewport), the other fields step aside while the list is open, and
    the list is only as tall as the room left. */
 
-let cfg = { items: () => [], who: () => null, shortcuts: () => [] };
+let cfg = { items: () => [], who: () => null, shortcuts: () => [], people: null, app: null };
 let menuOpen = false, viewOpen = false, gotoOpen = false;
 
 const $ = (id) => document.getElementById(id);
@@ -125,6 +138,90 @@ document.addEventListener('pointerdown', (e) => {
   if (menuOpen && !compact() && !e.target.closest('.tzh-menu, #tzhMenuBtn')) closeMenu();
 }, true);
 
+/* ── h14: apps and people ─────────────────────────────────────────────── */
+const APPS = [
+  { id: 'learn', label: 'Learn', href: '/app/student/?start=learner' },
+  { id: 'puzzles', label: 'Puzzles', href: '/puzzles/' },
+  { id: 'teach', label: 'Teach', href: '/app/teacher/' },
+];
+function cachedAccount() {
+  try {
+    if (!localStorage.getItem('tehfiz_account_token')) return null;
+    return JSON.parse(localStorage.getItem('tehfiz_account_me') || 'null');
+  } catch { return null; }
+}
+/** The apps this device's account uses, the current one always included. */
+function appsFor(current) {
+  const a = cachedAccount(), r = (a && a.roles) || [];
+  const on = {
+    learn: r.includes('learner') || r.includes('parent'),
+    puzzles: r.includes('puzzles'),
+    teach: !!(a && a.teacher),
+  };
+  if (current) on[current] = true;
+  return APPS.filter((x) => on[x.id]);
+}
+function appSwitcherHtml(current) {
+  // h16 (Emad): only the OTHER apps; you're already in this one.
+  const list = appsFor(current).filter((x) => x.id !== current);
+  if (!list.length) return '';
+  return '<nav class="tzh-apps" aria-label="Other Tehfīz apps"><span class="tzh-apps-l">Open</span>' + list.map((x) =>
+    '<a class="tzh-app" href="' + esc(x.href) + '">' + esc(x.label) + '</a>').join('') + '</nav>';
+}
+function peopleNow() {
+  try { const p = cfg.people && cfg.people(); return p && p.list && p.list.length ? p : null; } catch { return null; }
+}
+const initial = (t) => (String(t || '?').trim().charAt(0) || '?').toUpperCase();
+function peopleHtml() {
+  const p = peopleNow();
+  if (!p || (p.list.length < 2 && !p.add)) return '';
+  return '<div class="tzh-people"><div class="tzh-pl-l">Whose record</div>' +
+    p.list.map((x) => '<button class="tzh-person" type="button" data-tzh="person" data-pid="' + esc(x.id) + '" aria-pressed="' + !!x.current + '">' +
+      '<span class="tzh-av">' + esc(initial(x.label)) + '</span><span class="tzh-pn"><b>' + esc(x.label) + '</b>' +
+      (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</span></button>').join('') +
+    (p.add ? '<button class="tzh-person tzh-padd" type="button" data-tzh="person-add"><span class="tzh-av">+</span><span class="tzh-pn"><b>' +
+      esc(p.add.label) + '</b></span></button>' : '') + '</div>';
+}
+function refreshPeople() {
+  const btn = $('tzhMenuBtn');
+  if (!btn) return;
+  let chip = $('tzhPersonBtn');
+  const p = peopleNow();
+  const cur = p && p.list.length >= 2 ? p.list.find((x) => x.current) : null;
+  if (!cur) { if (chip) chip.remove(); return; }
+  if (!chip) {
+    chip = document.createElement('button');
+    chip.id = 'tzhPersonBtn'; chip.type = 'button'; chip.className = 'tzh-btn tzh-pchip';
+    chip.addEventListener('click', () => openMenu());
+    btn.insertAdjacentElement('afterend', chip);
+  }
+  chip.textContent = initial(cur.label);
+  chip.title = 'Whose record: ' + cur.label;
+  chip.setAttribute('aria-label', 'Whose record: ' + cur.label);
+}
+(function () {
+  const st = document.createElement('style');
+  st.textContent =
+    '.tzh-apps{display:flex;gap:4px;margin:8px 0 4px;align-items:center;}' +
+    '.tzh-apps-l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.7;margin-right:4px;}' +
+    '.tzh-app{flex:1;text-align:center;font-size:13px;font-weight:600;padding:6px 8px;border-radius:8px;' +
+      'border:1px solid currentColor;color:inherit;text-decoration:none;opacity:.8;}' +
+    '.tzh-app.on{background:rgba(127,127,127,.25);opacity:1;}' +
+    '.tzh-people{margin-top:10px;display:flex;flex-direction:column;gap:4px;}' +
+    '.tzh-pl-l{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.7;}' +
+    '.tzh-person{display:flex;align-items:center;gap:10px;width:100%;padding:6px 8px;border-radius:10px;' +
+      'border:1px solid transparent;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;}' +
+    '.tzh-person[aria-pressed="true"]{border-color:currentColor;background:rgba(127,127,127,.15);}' +
+    '.tzh-person:hover{background:rgba(127,127,127,.12);}' +
+    '.tzh-av{width:28px;height:28px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;' +
+      'font-size:13px;font-weight:700;border:1.5px solid currentColor;}' +
+    '.tzh-pn{display:flex;flex-direction:column;min-width:0;}.tzh-pn b{font-size:14px;font-weight:600;}' +
+    '.tzh-pn small{font-size:12px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}' +
+    '.tzh-padd .tzh-av{border-style:dashed;}' +
+    '.tzh-bar .tzh-pchip{width:34px;min-width:34px;padding:0;border-radius:50%;font-weight:700;font-size:14px;}';
+  document.head.appendChild(st);
+})();
+
 /* ── menu ───────────────────────────────────────────────────────────────── */
 function menuHtml() {
   const items = (cfg.items() || []).filter((x) => x && !x.hidden);
@@ -140,6 +237,7 @@ function menuHtml() {
   const head = '<div class="tzh-mh">' +
     '<div class="tzh-mh-top"><span class="tzh-mh-brand">Tehfīz</span>' +
       '<button class="tzh-x" type="button" data-tzh="close" aria-label="Close menu">' + icon('close', 18) + '</button></div>' +
+    (cfg.app ? appSwitcherHtml(cfg.app) : '') +
     (who
       ? '<div class="tzh-mh-name">' + esc(who.name || '') + '</div>' +
         (who.sub ? '<div class="tzh-mh-sub"><span class="tzh-dot ' + esc(who.state || 'off') + '"></span>' +
@@ -147,6 +245,7 @@ function menuHtml() {
         (who.action ? '<button class="tzh-mh-act" type="button" data-tzh="who-action">' +
           esc(who.action.label) + '</button>' : '')
       : '') +
+    peopleHtml() +
   '</div>';
 
   const view = compact() ? sep +
@@ -454,6 +553,12 @@ function onRootClick(e) {
     if (w && w.action && w.action.run) setTimeout(w.action.run, 0);
     return;
   }
+  if (act === 'person' || act === 'person-add') {
+    const p = peopleNow();
+    closeMenu();
+    if (p) setTimeout(() => { if (act === 'person') p.pick(t.dataset.pid); else if (p.add) p.add.run(); }, 0);
+    return;
+  }
   if (act === 'zoom') { changeMushafZoom(+t.dataset.d); return; }
   if (act === 'fit') { fitMushafToScreen(); return; }
   // The shared click handler (TehfizPageStyle) has already switched the style;
@@ -617,6 +722,9 @@ function init(c) {
     new MutationObserver(fitSoon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
   setTimeout(fitSoon, 600);
+  refreshPeople();
+  // h14: another tab signing in or out changes which apps show
+  window.addEventListener('storage', (e) => { if (e.key === 'tehfiz_account_me' || e.key === 'tehfiz_account_token') refreshMenu(); });
 }
 
 window.TehfizHeader = {
@@ -624,6 +732,7 @@ window.TehfizHeader = {
   openGoto, closeGoto, stepPage, goVerse, syncPosition, icon, flash, unflash,
   isOpen: () => menuOpen || viewOpen || gotoOpen,
   fit: fitBar,
+  refreshPeople, appSwitcherHtml, appsFor,      // h14
   version: TEHFIZ_HEADER_VERSION,
 };
 })();

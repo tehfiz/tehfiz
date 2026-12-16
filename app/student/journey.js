@@ -1,6 +1,12 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   journey.js — TehfizJourney — j10
-   Loaded by the student viewer only, from /app/student/journey.js?v=j10.
+   journey.js — TehfizJourney — j11
+   Loaded by the student viewer only, from /app/student/journey.js?v=j11.
+
+   j11 (accounts, 0022): on an adult learner's own record with no teacher
+   linked (TehfizLearner.canEditMap(), student/account.js) the map is
+   editable here, so they mark what they have memorised themselves. Changes
+   are saved through TehfizLearner.saveMap. Once a teacher is linked the map
+   is read-only again, as for every student.
 
    j10: times follow Settings → Clock (12-hour unless set to 24-hour), and
    redraw when it changes.
@@ -56,7 +62,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_JOURNEY_VERSION = 'j10';
+const TEHFIZ_JOURNEY_VERSION = 'j11';
 const KEY_PLAN = 'tehfiz_journey_plan';
 const REFRESH_MS = 5 * 60 * 1000;
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -102,6 +108,7 @@ async function fetchPlan() {
       ? (d.timetable ? [{ teacher: 'Set by you', ...d.timetable }] : [])
       : (d.timetables || []);
     plan = { map: d.map || null, timetables: tts, calendar_reset: !!d.calendar_reset, at: Date.now() };
+    if (pendingMap && canEdit()) plan.map = pendingMap;      // j11: an edit still on its way wins
     if (!review()) { try { localStorage.setItem(KEY_PLAN, JSON.stringify(plan)); } catch {} }
     state = 'ok';
     try { window.dispatchEvent(new CustomEvent('tehfiz-plan')); } catch {}
@@ -110,6 +117,27 @@ async function fetchPlan() {
   }
   render();
 }
+
+/* j11: the learner marks their own map (see the header note). */
+function canEdit() { return !review() && !!(window.TehfizLearner && window.TehfizLearner.canEditMap && window.TehfizLearner.canEditMap()); }
+const EMPTY_PAGES = '-'.repeat(1208);
+let saveTimer = null, saveNote = '', pendingMap = null;   // pendingMap: marked here, not yet saved
+function onMapEdit(pages, recentAuto, ayahs) {
+  const M = window.TehfizMap;
+  const ay = M && M.reconcile ? M.reconcile(pages, ayahs || '') : ayahs;
+  plan.map = pendingMap = { ...(plan.map || {}), pages, recent_auto: recentAuto, ayahs: ay || '' };
+  try { localStorage.setItem(KEY_PLAN, JSON.stringify(plan)); } catch {}
+  setSaveNote('Saving…');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    const m = pendingMap; if (!m) return;
+    const r = await window.TehfizLearner.saveMap(m.pages, m.recent_auto !== false, m.ayahs || '');
+    if (r && r.ok && pendingMap === m) pendingMap = null;
+    setSaveNote(r && r.ok ? 'Saved' : ((r && r.error) || 'Not saved. Check your connection.'));
+    try { window.dispatchEvent(new CustomEvent('tehfiz-plan')); } catch {}
+  }, 1200);
+}
+function setSaveNote(t) { saveNote = t; const el = $('tjyMapSave'); if (el) el.textContent = t; }
 
 function TT() { return window.TehfizTime || null; }
 /* Each teacher's next lesson (one under way still counts), soonest first. */
@@ -232,6 +260,12 @@ function mapHtml() {
   const pages = plan && plan.map && plan.map.pages;
   if (!M) return '';
   const s = M.summary(pages);
+  if (canEdit()) {
+    return '<div class="tjy-h">Memorisation' + (s.memorised ? ' · ' + esc(s.text) : '') + '</div>' +
+      '<div class="tjy-card tjy-pad"><span class="tjy-mut">Mark what you have memorised: tap a juz, then its pages. ' +
+        'Your teacher takes this over if you join one.</span>' +
+        '<div id="tjyMap"></div><span class="tjy-mut" id="tjyMapSave" aria-live="polite">' + esc(saveNote) + '</span></div>';
+  }
   if (!s.memorised) {
     return '<div class="tjy-h">Memorisation</div><div class="tjy-card tjy-pad"><span class="tjy-mut">' +
       (review() ? 'Nothing marked on the map yet.' : 'Your teacher hasn’t marked what you’ve memorised yet.') + '</span></div>';
@@ -257,7 +291,9 @@ function bodyHtml() {
   return '<div class="tjy-col">' +
       '<div class="tjy-h">Next lesson</div>' +
       (up.length ? up.map((l) => lessonCard(l, many)).join('')
-        : '<div class="tjy-card tjy-pad"><span class="tjy-mut">' + (review() ? 'No next lesson set yet.' : 'Your teacher hasn’t set your next lesson yet.') + '</span></div>') +
+        : '<div class="tjy-card tjy-pad"><span class="tjy-mut">' + (review() ? 'No next lesson set yet.'
+            : canEdit() ? 'You’re practising on your own. Lessons show here once you have a teacher.'
+            : 'Your teacher hasn’t set your next lesson yet.') + '</span></div>') +
       comingHtml() +
       daysHtml() +
       (!review() && window.TehfizCalLink && state !== 'signedout'
@@ -314,8 +350,9 @@ function render() {
       root.innerHTML = rootHtml();
       const m = $('tjyMap');
       if (m && window.TehfizMap) {
-        window.TehfizMap.render(m, { pages: plan.map.pages, ayahs: plan.map.ayahs || '', recentAuto: plan.map.recent_auto !== false && plan.map.recent_auto !== 0,
-          editable: false, openReadOnly: true, state: mapState || undefined });
+        const pm = plan.map || {}, ed = canEdit();
+        window.TehfizMap.render(m, { pages: pm.pages || EMPTY_PAGES, ayahs: pm.ayahs || '', recentAuto: pm.recent_auto !== false && pm.recent_auto !== 0,
+          editable: ed, openReadOnly: true, state: mapState || undefined, ...(ed ? { onChange: onMapEdit } : {}) });
       }
       const nb = $('tjyBody'); if (nb && keep) nb.scrollTop = keep;
     }
@@ -373,8 +410,8 @@ function onClick(e) {
     if (a === 'progress') { close(true); if (typeof window.openReview === 'function') window.openReview(); return; }
     return;
   }
-  // A page in the read-only map: go to it.
-  const pc = e.target.closest('#tjyMap .tzm-pc[data-pg]');
+  // A page in the read-only map: go to it. (Not while the learner marks it.)
+  const pc = !canEdit() && e.target.closest('#tjyMap .tzm-pc[data-pg]');
   if (pc && typeof window.jumpToPageFromInput === 'function') {
     window.jumpToPageFromInput(pc.dataset.pg);
     close(true);

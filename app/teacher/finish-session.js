@@ -1,6 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   finish-session.js — TehfizFinish — f23
-   Loaded by the teacher app only, from /app/teacher/finish-session.js?v=f23.
+   finish-session.js — TehfizFinish — f24
+   Loaded by the teacher app only, from /app/teacher/finish-session.js?v=f24.
+
+   f24: Finish, Save, Report and Export first check that every mistake is
+   inside a segment (index.html segSaveGuard, v4_445).
 
    f23: Send clears the lesson from the app once sending has finished, or
    once it is queued (no connection). Clearing never touches the send: the
@@ -64,7 +67,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_FINISH_VERSION = 'f23';
+const TEHFIZ_FINISH_VERSION = 'f24';
 
 let open_ = false, view = 'form', moreOpen = false;
 let st = null;   // the sheet's working state, see begin()
@@ -775,6 +778,9 @@ function renderNow() {
 
 /* ── open / close ───────────────────────────────────────────────────────── */
 function open() {
+  /* v4_445: mistakes outside every segment are settled before the lesson is
+     finished (index.html segSaveGuard); Finish opens once they are. */
+  if (typeof segSaveGuard === 'function' && !segSaveGuard(open)) return;
   closeMore();
   injectCss();
   begin();
@@ -1008,9 +1014,9 @@ function onMoreClick(e) {
   if (a === 'discard') { confirmDiscard = true; openMore(); return; }
   if (a === 'discard-no') { closeMore(); return; }
   closeMore();
-  if (a === 'save') saveSession();
-  else if (a === 'report') openShare();
-  else if (a === 'export') exportCurrentQRS();
+  /* v4_445: the same check as Finish, before saving, sharing or exporting. */
+  const act = a === 'save' ? saveSession : a === 'report' ? openShare : a === 'export' ? exportCurrentQRS : null;
+  if (act) { if (typeof segSaveGuard !== 'function' || segSaveGuard(act)) act(); }
   else if (a === 'new') clearResume();
   else if (a === 'discard-yes') discard();
 }

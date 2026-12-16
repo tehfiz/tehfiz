@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Tehfīz landing page — v0_65 (Graphite; redesigned 13 Nov 2026; hero tour video, square cut on phones; updates sign-up; preview card centred so cropped previews read; Menu button on phones). Deploys to index.html at the root of the `tehfiz` repo. -->
+<!-- Tehfīz landing page — v0_66 (three doors in the hero: teach, memorising on your own, Quran puzzles; learner and puzzles sections; safeguarding link. Before: v0_65 Graphite; redesigned 13 Nov 2026; hero tour video, square cut on phones; updates sign-up; preview card centred so cropped previews read; Menu button on phones). Deploys to index.html at the root of the `tehfiz` repo. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -8,7 +8,7 @@
 <title>Tehfīz — Hifz Feedback Tools for Quran Teachers</title>
 <link rel="icon" type="image/png" sizes="32x32" href="/app/shared/icons/teacher-32.png">
 <link rel="apple-touch-icon" href="/app/shared/icons/teacher-180.png">
-<meta name="description" content="A free web app for Quran teachers. Mark mistakes on the mushaf as your student recites, keep a map of what is memorised, plan the next lesson, and send the feedback to your student.">
+<meta name="description" content="A free web app for Quran teachers and anyone memorising the Quran. Mark mistakes on the mushaf as your student recites, keep a map of what is memorised, practise between lessons, and play Quran memorisation puzzles.">
 <meta name="keywords" content="hifz feedback, quran memorisation app, hifz tracker, quran recitation mistakes, tajweed tracker, hifz teacher tool, quran memorization, hifz review">
 <meta name="author" content="Tehfīz">
 <meta name="robots" content="index, follow">
@@ -78,20 +78,39 @@ img{max-width:100%;height:auto}
 <a class="nv" href="#between" style="color: #d6d8dc; text-decoration: none; font-size: 15px; padding: 10px 0">Features</a>
 <a class="nv" href="#privacy" style="color: #d6d8dc; text-decoration: none; font-size: 15px; padding: 10px 0">Privacy</a>
 <a class="nv" href="#organisations" style="color: #d6d8dc; text-decoration: none; font-size: 15px; padding: 10px 0">Organisations</a>
+<a class="nv" href="/puzzles/" style="color: #d6d8dc; text-decoration: none; font-size: 15px; padding: 10px 0">Puzzles</a>
 <a class="nv" href="/help/" style="color: #d6d8dc; text-decoration: none; font-size: 15px; padding: 10px 0">Help</a>
 <button id="navBtn" class="mnb" type="button" aria-expanded="false" aria-controls="navMain">Menu</button>
 <a href="/app/teacher/" style="background: #ffffff; color: #17191c; text-decoration: none; font-size: 15px; font-weight: 600; padding: 10px 18px; border-radius: 8px">Sign in</a>
 </nav>
 <div style="max-width: 1120px; margin: 0 auto; padding: clamp(40px, 7vw, 72px) 24px clamp(48px, 7vw, 80px); display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 20px">
 <div style="display: flex; flex-direction: column; gap: 20px; max-width: 760px">
-<div style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #b6bac1">For Quran teachers and their students</div>
-<h1 style="margin: 0; font-size: clamp(34px, 7vw, 56px); line-height: 1.08; font-weight: 600; letter-spacing: -0.02em; color: #ffffff; text-wrap: balance">Mark a hifz lesson on the mushaf itself</h1>
-<p style="margin: 0; font-size: clamp(17px, 2.6vw, 20px); line-height: 1.55; color: #d6d8dc">Tehfīz is a free web app for Quran teachers. Use it while you listen to a student recite, online or in person: tap the word they stumbled on, record how much help you gave, and send them the lesson when you finish.</p>
-<div style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px">
-<a href="/app/teacher/" style="background: #ffffff; color: #17191c; text-decoration: none; font-weight: 600; padding: 14px 24px; border-radius: 8px">Sign in as a teacher</a>
-<a href="/app/student/" style="border: 1px solid #626973; color: #ffffff; text-decoration: none; font-weight: 500; padding: 13px 24px; border-radius: 8px">Student? Open your viewer</a>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #b6bac1">For Quran teachers, students and anyone memorising</div>
+<h1 style="margin: 0; font-size: clamp(34px, 7vw, 56px); line-height: 1.08; font-weight: 600; letter-spacing: -0.02em; color: #ffffff; text-wrap: balance">Hifz, kept</h1>
+<p style="margin: 0; font-size: clamp(17px, 2.6vw, 20px); line-height: 1.55; color: #d6d8dc">Tehfīz helps you memorise the Quran and keep it: for teachers marking a lesson on the mushaf as they listen, and for adults memorising on their own.</p>
 </div>
-<p style="margin: 0; font-size: 15px; color: #b6bac1">Free. Nothing to install. Students never need an account, and we never learn their names.</p>
+<div id="doors" style="display: flex; flex-wrap: wrap; gap: 16px">
+<div class="door" style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; padding: 22px; border: 1px solid #3a3f46; border-radius: 12px; background: #1f2226">
+<h2 style="margin: 0; font-size: 20px; font-weight: 600; color: #ffffff">I teach</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.55; color: #d6d8dc; flex: 1">Mark a hifz lesson on the mushaf as you listen, online or in person, and send it to your student when you finish.</p>
+<a href="/app/teacher/" style="background: #ffffff; color: #17191c; text-decoration: none; font-weight: 600; padding: 12px 20px; border-radius: 8px; text-align: center">Sign in as a teacher</a>
+</div>
+<div class="door" style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; padding: 22px; border: 1px solid #3a3f46; border-radius: 12px; background: #1f2226">
+<h2 style="margin: 0; font-size: 20px; font-weight: 600; color: #ffffff">I’m memorising</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.55; color: #d6d8dc; flex: 1">Keep your own hifz record, practise between lessons, and ask for a teacher when you want one. For adults, 18 and over.</p>
+<a href="/app/student/?start=learner" style="background: #ffffff; color: #17191c; text-decoration: none; font-weight: 600; padding: 12px 20px; border-radius: 8px; text-align: center">Start with Google</a>
+</div>
+<div class="door" style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; padding: 22px; border: 1px solid #3a3f46; border-radius: 12px; background: #1f2226">
+<h2 style="margin: 0; font-size: 20px; font-weight: 600; color: #ffffff">Play Quran puzzles</h2>
+<p style="margin: 0; font-size: 16px; line-height: 1.55; color: #d6d8dc; flex: 1">Free Quran memorisation puzzles. No sign-up.</p>
+<a href="/puzzles/" style="background: #ffffff; color: #17191c; text-decoration: none; font-weight: 600; padding: 12px 20px; border-radius: 8px; text-align: center">Play a puzzle</a>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<p style="margin: 0; font-size: 16px; color: #d6d8dc">Already a student? <a href="/app/student/" style="color: #ffffff; font-weight: 600">Open your viewer</a> with your code and PIN.</p>
+<p style="margin: 0; font-size: 15px; color: #b6bac1">Free. Nothing to install. Children never need an account, and we never learn their names.</p>
+</div>
 </div>
 <div style="display: flex; flex-direction: column; gap: 12px">
 <div style="position: relative; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.12); background: #0f1113">
@@ -115,7 +134,7 @@ v.src=sq?'/img/home-tour-square.mp4':'/img/home-tour.mp4';})();
 <div style="max-width: 1120px; margin: 0 auto; padding: 40px 24px; display: flex; flex-wrap: wrap; gap: 28px 40px">
 <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px">
 <h2 style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #626973">Who it is for</h2>
-<p style="margin: 0; color: #17191c">Teachers of hifz, tajweed and revision, with one student or many. Students and parents see the feedback in their own viewer.</p>
+<p style="margin: 0; color: #17191c">Teachers of hifz, tajweed and revision, with one student or many. Students and parents see the feedback in their own viewer. Adults memorising on their own keep their own record.</p>
 </div>
 <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px">
 <h2 style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #626973">When to use it</h2>
@@ -123,7 +142,7 @@ v.src=sq?'/img/home-tour-square.mp4':'/img/home-tour.mp4';})();
 </div>
 <div style="flex: 1 1 280px; display: flex; flex-direction: column; gap: 6px">
 <h2 style="margin: 0; font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: #626973">What you need</h2>
-<p style="margin: 0; color: #17191c">A phone, tablet or computer with a browser. Teachers sign in with Google; students use a code and a PIN.</p>
+<p style="margin: 0; color: #17191c">A phone, tablet or computer with a browser. Teachers and adult learners sign in with Google; students use a code and a PIN.</p>
 </div>
 </div>
 </section>
@@ -191,6 +210,36 @@ v.src=sq?'/img/home-tour-square.mp4':'/img/home-tour.mp4';})();
 </div>
 </section>
 
+<section id="learners" style="max-width: 1120px; margin: 0 auto; padding: 96px 24px 0; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 720px">
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #626973">Memorising on your own</div>
+<h2 style="margin: 0; font-size: clamp(27px, 5.2vw, 38px); line-height: 1.15; font-weight: 600; letter-spacing: -0.01em">Memorise at your own pace, and keep what you hold</h2>
+<p style="margin: 0; color: #3f444b">Most adults do not stop hifz for lack of material. They stop when life gets busy and nobody is listening. Tehfīz keeps your place.</p>
+</div>
+<ul style="margin: 0; padding-left: 20px; color: #3f444b; display: flex; flex-direction: column; gap: 10px; max-width: 720px">
+<li><strong>Your map.</strong> Mark what you already hold, juz by juz and page by page, so you can see what is strong and what needs revision.</li>
+<li><strong>Practice on the real page.</strong> Recall hides the page and lets you reveal it word by word or line by line; spot drills test where you are weakest, on a 1, 3 and 7-day review.</li>
+<li><strong>A teacher when you want one.</strong> Ask, and we look for a teacher who fits your level, language and times. Already have a teacher? Give them a code and your record is theirs to teach from.</li>
+<li><strong>Your data stays yours.</strong> Your record has no name on it. Download it or delete it yourself, any time.</li>
+</ul>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="/app/student/?start=learner" style="background: #17191c; color: #ffffff; text-decoration: none; font-weight: 600; padding: 14px 24px; border-radius: 8px">Start with Google</a>
+<span style="align-self: center; font-size: 16px; color: #3f444b">Free to use on your own. For adults, 18 and over.</span>
+</div>
+<p style="margin: 0; font-size: 15px; color: #626973; max-width: 720px">Already learning with a Tehfīz teacher? Sign in with your code and PIN, then choose “Move to my own account”. Your lessons come with you.</p>
+</section>
+
+<section id="puzzles" style="max-width: 1120px; margin: 0 auto; padding: 96px 24px 0; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 12px; max-width: 720px">
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #626973">Quran puzzles</div>
+<h2 style="margin: 0; font-size: clamp(27px, 5.2vw, 38px); line-height: 1.15; font-weight: 600; letter-spacing: -0.01em">Test your memory in two minutes</h2>
+<p style="margin: 0; color: #3f444b">Spot the Spot, Catch the Flow, Twin Twisters and Seal the Deal: short puzzles on the mushaf page. Find where a passage is, pick the next ayah, tell look-alike ayahs apart, and finish the ayah. Free, with no sign-up.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="/puzzles/" style="background: #17191c; color: #ffffff; text-decoration: none; font-weight: 600; padding: 14px 24px; border-radius: 8px">Play a puzzle</a>
+</div>
+</section>
+
 <section id="progress" style="max-width: 1120px; margin: 0 auto; padding: 96px 24px 0; display: flex; flex-wrap: wrap; gap: 40px; align-items: center">
 <div style="flex: 1 1 400px; max-width: 760px; display: flex; flex-direction: column; gap: 16px">
 <div style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #626973">Why it is worth logging</div>
@@ -251,7 +300,7 @@ v.src=sq?'/img/home-tour-square.mp4':'/img/home-tour.mp4';})();
 <section id="privacy" style="margin-top: 96px; background: #17191c; color: #e8e9ea">
 <div style="max-width: 1120px; margin: 0 auto; padding: 80px 24px; display: flex; flex-wrap: wrap; gap: 40px">
 <div style="flex: 1 1 420px; display: flex; flex-direction: column; gap: 14px">
-<div style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #b6bac1">Your students are children</div>
+<div style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; letter-spacing: 0.16em; text-transform: uppercase; color: #b6bac1">Many of our students are children</div>
 <h2 style="margin: 0; font-size: clamp(27px, 5.2vw, 38px); line-height: 1.15; font-weight: 600; color: #ffffff">We do not know their names</h2>
 <p style="margin: 0; color: #d6d8dc">There is no name field in our database. A student is a code we generate, like <span style="font-family: 'IBM Plex Mono', monospace; color: #ffffff">HUDHUD-S6PX</span>. The name beside it stays on your device, or in your own Google Drive if you turn on name sync.</p>
 <a href="/privacy/" style="color: #ffffff; font-weight: 500; padding: 10px 0">Read the full privacy page</a>
@@ -261,6 +310,7 @@ v.src=sq?'/img/home-tour-square.mp4':'/img/home-tour.mp4';})();
 <li>Nothing sold or shared with anyone.</li>
 <li>Students sign in with a code and a PIN they choose.</li>
 <li>New teacher accounts are approved by hand.</li>
+<li>Adults sign up for themselves; children are only ever added by a teacher.</li>
 </ul>
 </div>
 </section>
@@ -300,8 +350,8 @@ v.src=sq?'/img/home-tour-square.mp4':'/img/home-tour.mp4';})();
 <div style="display: flex; flex-wrap: wrap; gap: 20px">
 <div style="flex: 1 1 360px; background: #ffffff; border: 1px solid #dcdcd7; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 10px">
 <h3 style="margin: 0; font-size: 22px; font-weight: 600">I'm looking for a teacher</h3>
-<p style="margin: 0; color: #3f444b">For a parent, an adult consolidating their own hifz, or an older student. Tell us the age group, country, language and what you want to work on.</p>
-<a href="https://docs.google.com/forms/d/e/1FAIpQLSfNCLnyFK47HuW7mGVdMQuWMt1RU0sj_Lm8Xgqvk6sg5eYl5w/viewform" target="_blank" rel="noopener" style="font-weight: 600; padding: 10px 0">Send an enquiry</a>
+<p style="margin: 0; color: #3f444b">For adults memorising or consolidating their own hifz. Sign in with Google, then choose <strong>Find me a teacher</strong> and tell us your level, the times that suit you and your languages. Parents: requests for a child come with parent accounts; until then, email <a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a>.</p>
+<a href="/app/student/?start=learner" style="font-weight: 600; padding: 10px 0">Ask for a teacher</a>
 </div>
 <div style="flex: 1 1 360px; background: #ffffff; border: 1px solid #dcdcd7; border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 10px">
 <h3 style="margin: 0; font-size: 22px; font-weight: 600">I teach, and have room for students</h3>
@@ -347,7 +397,9 @@ v.src=sq?'/img/home-tour-square.mp4':'/img/home-tour.mp4';})();
 <a href="/help/" style="color: #e8e9ea; padding: 10px 0">Help and FAQ</a>
 <a target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=3KipPz4yiUc" style="color: #e8e9ea; padding: 10px 0">Walkthrough video</a>
 <a href="/dhor/" style="color: #e8e9ea; padding: 10px 0">Dhor with me</a>
+<a href="/puzzles/" style="color: #e8e9ea; padding: 10px 0">Quran puzzles</a>
 <a href="/privacy/" style="color: #e8e9ea; padding: 10px 0">Privacy</a>
+<a href="/privacy/#safeguarding" style="color: #e8e9ea; padding: 10px 0">Keeping children safe</a>
 <a target="_blank" rel="noopener" href="https://www.instagram.com/tehfiz.hifz/" style="color: #e8e9ea; padding: 10px 0">Instagram</a>
 <a href="mailto:contact@tehfiz.com" style="color: #e8e9ea; padding: 10px 0">contact@tehfiz.com</a>
 </div>

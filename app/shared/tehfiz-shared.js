@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-shared.js — s33
+   tehfiz-shared.js — s34
    Loaded by BOTH apps (teacher /app/teacher/, viewer /app/student/) before
    their own scripts, from /app/shared/tehfiz-shared.js?v=<version>.
 
@@ -18,7 +18,13 @@
    · Nothing here may run against the page at load time: this file runs in the
      <head>, before <body> exists. Declarations and pure tables only.
    ═══════════════════════════════════════════════════════════════════════ */
-const TEHFIZ_SHARED_VERSION = 's33';
+const TEHFIZ_SHARED_VERSION = 's34';
+
+/* s34: a mistake belongs to the segment it was logged in (m.segId), when that
+   segment still contains its verse. Overlapping ranges (a new lesson heard on
+   its own, then again inside the day's Sabqi) used to give every mistake in
+   the overlap to whichever segment was created first. Older mistakes have no
+   segId and still go by verse, first segment wins. See segForMistake. */
 
 /* s33: TehfizSpread, one page or two side by side (see its block). */
 /* s32: the clock. Times show 12-hour (5:30 PM) unless Settings → Clock says
@@ -389,6 +395,24 @@ function segForVerse(segs, surah, ayah){
     if(v >= keyAbs(sg.startKey) && v <= keyAbs(sg.endKey)) return raw;
   }
   return null;
+}
+
+// s34: the segment a mistake counts in. Its own segment (m.segId, the one
+// active when it was logged, or chosen in Edit) while that segment still
+// contains the verse; otherwise by verse as segForVerse does.
+function segForMistake(segs, m){
+  if(!m) return null;
+  if(m.segId != null){
+    const own = (segs||[]).find(s=>s.id===m.segId);
+    if(own){
+      const sg = segOrdered(own);
+      if(keyValid(sg.startKey) && keyValid(sg.endKey)){
+        const v = absVerse(m.surah, m.ayah);
+        if(v >= keyAbs(sg.startKey) && v <= keyAbs(sg.endKey)) return own;
+      }
+    }
+  }
+  return segForVerse(segs, m.surah, m.ayah);
 }
 
 // ── RANGE INPUT: units in, verse keys out ─────────────────────────
@@ -905,7 +929,7 @@ function strengthBand(v, model){
 
 // Mistakes falling inside a segment's own range (first-match-wins containment).
 function mistakesInSegment(segs, seg, mistakes){
-  return (mistakes||[]).filter(m=>segForVerse(segs, m.surah, m.ayah)?.id === seg.id);
+  return (mistakes||[]).filter(m=>segForMistake(segs, m)?.id === seg.id);
 }
 
 // A segment only earns a strength score if it was actually recited in full and

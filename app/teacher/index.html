@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz teacher app — v4_443
+     Tehfiz teacher app — v4_455
      Deployed from the `tehfiz` repo at app/teacher/index.html (the repo root
      is the web root). Locally, tehfiz-api/public/ is a clone of that repo:
      test with `npm run dev`, then commit and push from inside public/.
@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_443"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_455"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -17,17 +17,17 @@
 if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
 if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
 <link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s27">
-<script src="/app/shared/tehfiz-shared.js?v=s33"></script>
+<script src="/app/shared/tehfiz-shared.js?v=s34"></script>
 <!-- v4_374: the progress report, shared with the viewer, runs here too (TehfizProgress, progress.js). -->
 <script src="/app/shared/tehfiz-report.js?v=rp10"></script>
 <script src="/app/teacher/lesson-store.js?v=ls1"></script>
 <script src="/app/shared/tehfiz-ornament.js?v=o2"></script>
-<script src="/app/shared/tehfiz-header.js?v=h13"></script>
+<script src="/app/shared/tehfiz-header.js?v=h16"></script>
 <script src="/app/shared/tehfiz-callink.js?v=cl2"></script>
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
 <script src="/app/shared/tehfiz-keys.js?v=k2"></script>
 <script src="/app/shared/tehfiz-practice.js?v=pr19"></script>
-<script src="/app/shared/tehfiz-puzzles.js?v=pz13"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz18"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <!-- Installable app (v4_305): manifest, icons, and the service worker TehfizPWA registers. -->
 <link rel="manifest" href="/app/teacher/manifest.webmanifest">
@@ -858,6 +858,8 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
   border-top:.5px solid var(--border);}
 .quick-form.hidden{display:none;}
 .qf-title{font-size:11px;font-weight:600;color:var(--gold-ink);letter-spacing:.06em;text-transform:uppercase;margin-bottom:7px;display:flex;justify-content:space-between;align-items:center;}
+.qf-seg{margin-left:8px;font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink2);background:var(--parchment3);border-radius:10px;padding:1px 8px;white-space:nowrap;}
+.qf-seg.sw{color:var(--amber);}
 .qf-ref{font-family:'IBM Plex Mono',monospace;color:var(--ink);font-weight:400;font-size:13px;text-transform:none;letter-spacing:0;}
 .word-display{font-family:'UthmanicHafs','Scheherazade New','Amiri',serif;font-size:19px;direction:rtl;text-align:center;padding:5px;background:var(--surface,#fff);border-radius:5px;margin-bottom:7px;border:.5px solid var(--border);color:var(--ink);}
 /* FIX: context RTL — reading order: words-after TARGET words-before */
@@ -1149,6 +1151,14 @@ input.corr-btn.sel-c4{background:var(--parchment3);color:var(--ink2);border-colo
 .seg-warn strong{color:var(--ink);}
 .seg-warn-loss{display:block;color:var(--red);margin-top:2px;}
 .seg-warn-btns{display:flex;gap:5px;margin-top:6px;}
+.seg-warn-btns.wrap{flex-wrap:wrap;}
+.seg-warn-btns.wrap .seg-warn-yes{background:var(--gold);color:var(--on-gold);}
+.seg-warn-btns.wrap .seg-warn-del{font-family:var(--ui-font);font-size:12px;padding:4px 10px;border-radius:4px;border:.5px solid var(--red);background:var(--parchment);color:var(--red);cursor:pointer;}
+.om-btns{display:flex;flex-direction:column;gap:6px;margin-top:12px;}
+.om-b{font-family:var(--ui-font);font-size:13px;padding:9px 10px;border-radius:6px;border:.5px solid var(--border2);background:var(--parchment);color:var(--ink);cursor:pointer;text-align:left;}
+.om-b.om-main{background:var(--gold);color:var(--on-gold);border:none;font-weight:600;}
+.om-b.om-del{color:var(--red);border-color:var(--red);}
+.om-b.om-no{text-align:center;color:var(--ink3);}
 .seg-warn-no{flex:1;font-family:var(--ui-font);font-size:12px;padding:4px;border-radius:4px;border:.5px solid var(--border2);background:var(--parchment);color:var(--ink2);cursor:pointer;}
 .seg-warn-yes{font-family:var(--ui-font);font-size:12px;font-weight:600;padding:4px 12px;border-radius:4px;border:none;background:var(--red);color:#fff;cursor:pointer;}
 
@@ -2112,7 +2122,7 @@ body.compact-ui .quick-form::before{
 
     <div class="quick-form hidden" id="quickForm">
       <div class="qf-body" id="qfBody">
-      <div class="qf-title">Mark mistake <span class="qf-ref" id="qfRef">—</span></div>
+      <div class="qf-title">Mark mistake <span class="qf-ref" id="qfRef">—</span><span class="qf-seg" id="qfSeg" hidden></span></div>
       <div class="context-display" id="qfContext" style="display:none;"></div>
       <div class="word-display" id="qfWord">—</div>
       <div style="font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--ink3);margin-bottom:4px;padding-top:1px;display:flex;align-items:center;justify-content:space-between;gap:4px;">
@@ -2226,6 +2236,10 @@ body.compact-ui .quick-form::before{
   <div class="modal">
     <div class="modal-title">Edit Mistake</div>
     <div class="modal-sub" id="editRef"></div>
+    <div class="edit-form-group" id="editSegGroup" hidden>
+      <label>Segment</label>
+      <div class="edit-btn-row" id="editSegRow"></div>
+    </div>
     <div class="edit-form-group">
       <label>Mistake type</label>
       <div class="edit-btn-row" id="editTypeRow">
@@ -2654,7 +2668,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_443';
+const APP_VERSION = 'v4_455';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -5241,8 +5255,58 @@ function checkSpotScope(surah, ayah){
   return {inSpot: spotIndexContaining(surah, ayah)};
 }
 
+/* v4_445: where a mistake is placed, and which segment it records (m.segId).
+   1. The active segment, when it contains the verse. Where two ranges overlap
+      (a new lesson heard alone, then again inside the day's Sabqi), the one
+      being heard now is the active one, so it takes the mistake.
+   2. Otherwise another segment that contains the verse, which becomes the
+      active one (Emad, 2026-12-16). Not while a spot is open in an active
+      spot test: the spot scope check below handles that.
+   3. Otherwise the guards from before: stretch, continue, or a new segment. */
+let _placedSegId = null;
+function _segReady(sg){ return sg.mode!=='spot' || !!sg.spotsData?.length; }
+function _segHolds(sg, v){
+  const o = segOrdered(sg);
+  return keyValid(o.startKey) && keyValid(o.endKey) && v>=keyAbs(o.startKey) && v<=keyAbs(o.endKey);
+}
+function _spotOpenIn(sg){
+  try{ return !!sg && sg.mode==='spot' && isSegmentSpotActive(sg.id) && spotState.currentIndex>=0; }
+  catch(e){ return false; }
+}
+function segShortName(sg){
+  const o = segOrdered(sg);
+  const st = sessionTypeLabel(o.type||'unassigned') + (o.mode==='spot' ? ' spot test' : '');
+  return keyValid(o.startKey) && keyValid(o.endKey) ? st + ' · ' + describeRange(o.startKey, o.endKey) : st;
+}
+/* Where a mistake on this verse would go now, without changing anything.
+   {sg, switches, overlap} or null when no segment contains it. */
+function segPlacementPreview(surah, ayah){
+  const v = absVerse(surah, ayah);
+  const holders = segments.filter(sg=>_segReady(sg) && _segHolds(sg, v));
+  if(!holders.length) return null;
+  const act = activeSegment();
+  if(act && holders.includes(act)) return {sg:act, switches:false, overlap:holders.length>1};
+  if(_spotOpenIn(act)) return null;
+  return {sg:holders[0], switches:true, overlap:holders.length>1};
+}
 function ensureSegmentCovers(surah, ayah){
+  _placedSegId = null;
   if(!surah || !ayah) return true;
+  const v0 = absVerse(surah, ayah);
+  const act0 = activeSegment();
+  if(act0 && _segReady(act0) && _segHolds(act0, v0)){
+    _segOrphanWarn = null; _placedSegId = act0.id;
+    return true;
+  }
+  if(!_spotOpenIn(act0)){
+    const other = segments.find(sg=>sg!==act0 && _segReady(sg) && _segHolds(sg, v0));
+    if(other){
+      activeSegmentId = other.id; _segOrphanWarn = null; _placedSegId = other.id;
+      renderSegments();
+      showToast('Switched to ' + segShortName(other));
+      return true;
+    }
+  }
   const owner = segForVerse(segments, surah, ayah);
   if(owner){
     // In range is not the same as ready. An unpopulated spot segment has no
@@ -5253,6 +5317,7 @@ function ensureSegmentCovers(surah, ayah){
       return false;
     }
     _segOrphanWarn=null;
+    _placedSegId = owner.id;
     return true;
   }
   const v = absVerse(surah, ayah);
@@ -5271,10 +5336,12 @@ function ensureSegmentCovers(surah, ayah){
 
   if(act && act.mode==='recite'){
     const o = segOrdered(act);
+    _placedSegId = act.id;
     if(!o.startKey){ act.startKey=key; act.startSrc='auto'; act.endKey=act.endKey||key; act.endSrc=act.endSrc||'auto'; renderSegments(); return true; }
     if(!o.endKey){   act.endKey=key;   act.endSrc='auto';   renderSegments(); return true; }
     if(v > keyAbs(o.endKey)   && act.endSrc!=='marked'){   act.endKey=key;   act.endSrc='auto'; renderSegments(); return true; }
     if(v < keyAbs(o.startKey) && act.startSrc!=='marked'){ act.startKey=key; act.startSrc='auto'; renderSegments(); return true; }
+    _placedSegId = null;
   }
   /* v4_350: the student carried on past a range that was set by hand (a
      planned lesson, the picker, a tapped boundary). Reciting on is the usual
@@ -5286,7 +5353,7 @@ function ensureSegmentCovers(surah, ayah){
     const o = segOrdered(near), after = v > keyAbs(o.endKey);
     _segUndo = {id:near.id, which: after?'end':'start', key: after?near.endKey:near.startKey, src: after?near.endSrc:near.startSrc, verse:key};
     if(after){ near.endKey=key; near.endSrc='auto'; } else { near.startKey=key; near.startSrc='auto'; }
-    activeSegmentId = near.id; _segOrphanWarn = null;
+    activeSegmentId = near.id; _segOrphanWarn = null; _placedSegId = near.id;
     renderSegments();
     _segUndoToast(near, after);
     return true;
@@ -5298,6 +5365,7 @@ function ensureSegmentCovers(surah, ayah){
   segments.push(sg);
   activeSegmentId = sg.id;
   _segOrphanWarn = null;
+  _placedSegId = sg.id;
   renderSegments();
   return true;
 }
@@ -5339,6 +5407,7 @@ function segUndoSeparate(){
   const n = newSegment('recite');
   n.startKey = n.endKey = u.verse; n.startSrc = n.endSrc = 'auto'; n._noMerge = true;
   segments.push(n); activeSegmentId = n.id; sessionSaved = false;
+  mistakes.forEach(m=>{ if(m.segId===sg.id && (m.surah+':'+m.ayah)===u.verse) m.segId = n.id; });
   renderSegments();
   showToast('Kept as a separate segment');
 }
@@ -5350,7 +5419,7 @@ function mergeTouchingSegments(){
   let changed = false;
   for(let again = true; again;){
     again = false;
-    const rs = segments.filter(sg=>sg.mode==='recite' && !sg._noMerge).map(sg=>({sg, o:segOrdered(sg)}))
+    const rs = segments.filter(sg=>sg.mode==='recite' && !sg._noMerge && !sg.apart).map(sg=>({sg, o:segOrdered(sg)}))
       .filter(x=>keyValid(x.o.startKey) && keyValid(x.o.endKey))
       .sort((x,y)=>keyAbs(x.o.startKey)-keyAbs(y.o.startKey));
     for(let i=1;i<rs.length;i++){
@@ -5361,6 +5430,7 @@ function mergeTouchingSegments(){
       if(keyAbs(B.o.endKey) > keyAbs(A.o.endKey)){ A.sg.endKey = B.o.endKey; A.sg.endSrc = B.sg.endSrc; }
       A.sg.startKey = A.o.startKey; A.sg.rangeLabel = null;
       if(A.sg.typeAuto && !B.sg.typeAuto){ A.sg.typeAuto = false; }
+      mistakes.forEach(m=>{ if(m.segId === B.sg.id) m.segId = A.sg.id; });
       if(activeSegmentId === B.sg.id) activeSegmentId = A.sg.id;
       if(_segOpenId === B.sg.id) _segOpenId = A.sg.id;
       segments = segments.filter(x=>x !== B.sg);
@@ -6122,9 +6192,11 @@ window.rotationToSession = function(seg){
     if(!sg){ sg = newSegment('recite'); segments.push(sg); }
   }
   sg.type = 'old'; sg.typeAuto = false;
-  sg.startKey = seg.start; sg.endKey = seg.end; sg.startSrc = 'marked'; sg.endSrc = 'marked';
-  sg.rangeLabel = seg.label || null; sg.rangeUnit = seg.unit || null; sg.rangeText = seg.utext || '';
   activeSegmentId = sg.id; sessionSaved = false;
+  const next = {startKey:seg.start, endKey:seg.end, startSrc:'marked', endSrc:'marked',
+                rangeLabel:seg.label || null, rangeUnit:seg.unit || null, rangeText:seg.utext || ''};
+  if(requestSegmentRangeChange(sg.id, next)){ renderSegments(); return; }   // v4_445
+  Object.assign(sg, next);
   renderSegments();
   goToSegmentStart(sg.id);
 };
@@ -6144,9 +6216,11 @@ document.addEventListener('click', (e)=>{
       if(!sg){ sg = newSegment('recite'); segments.push(sg); }
     }
     sg.type = 'old'; sg.typeAuto = false;
-    sg.startKey = k[0]; sg.endKey = k[1]; sg.startSrc = 'marked'; sg.endSrc = 'marked';
-    sg.rangeLabel = 'Juz '+j; sg.rangeUnit = 'juz'; sg.rangeText = String(j);
     activeSegmentId = sg.id; sessionSaved = false;
+    const next = {startKey:k[0], endKey:k[1], startSrc:'marked', endSrc:'marked',
+                  rangeLabel:'Juz '+j, rangeUnit:'juz', rangeText:String(j)};
+    if(requestSegmentRangeChange(sg.id, next)){ renderSegments(); return; }   // v4_445
+    Object.assign(sg, next);
     renderSegments();
     goToSegmentStart(sg.id);
   }
@@ -6291,7 +6365,17 @@ function renderSegments(){
           <button class="seg-warn-yes" onclick="confirmDeleteSegment(true)">Delete segment &amp; mistakes</button>
         </div>
       </div>`:''}
-      ${confirming && confirming.kind!=='delete'?`<div class="seg-warn">
+      ${confirming && confirming.kind==='outside'?`<div class="seg-warn">
+        <strong>${confirming.count} mistake${confirming.count>1?'s':''} would be outside this session's ranges</strong>
+        <span style="display:block;">${esc(_outsideList(confirming.lost))}</span>
+        <div class="seg-warn-btns wrap">
+          <button class="seg-warn-yes" onclick="event.stopPropagation();resolveOutside('stretch')">Stretch to include ${confirming.count>1?'them':'it'}</button>
+          <button class="seg-warn-no" onclick="event.stopPropagation();resolveOutside('own')">Own segment</button>
+          <button class="seg-warn-del" onclick="event.stopPropagation();resolveOutside('delete')">Delete ${confirming.count>1?'them':'it'}</button>
+          <button class="seg-warn-no" onclick="event.stopPropagation();resolveOutside('cancel')">Cancel</button>
+        </div>
+      </div>`:''}
+      ${confirming && confirming.kind!=='delete' && confirming.kind!=='outside'?`<div class="seg-warn">
         <strong>${confirming.kind==='range'?'Change the range?':'Choose new spots?'}</strong>
         ${confirming.kind==='range'
           ? `The ${raw.spotsData?.length||raw.spotIds?.length||0} spots for the old range will be discarded.`
@@ -6505,6 +6589,19 @@ function _openFormForRange(surah,ayah,posStart,posEnd,startEl){
   _openQuickForm(surah,ayah,wordText,posEnd>posStart?`${surah}:${ayah} words ${posStart}–${posEnd}`:null,ctxBefore,ctxAfter);
 }
 
+/* v4_445: "→ Sabqi" on the quick form when the verse is in more than one
+   segment, or when logging it will switch the active segment. Silent in the
+   ordinary case, so the form stays as it was. */
+function _renderQfSeg(surah, ayah){
+  const el = document.getElementById('qfSeg');
+  if(!el) return;
+  const p = segments.length > 1 ? segPlacementPreview(surah, ayah) : null;
+  if(!p || (!p.overlap && !p.switches)){ el.hidden = true; return; }
+  el.hidden = false;
+  el.classList.toggle('sw', p.switches);
+  el.textContent = '→ ' + sessionTypeLabel(p.sg.type||'unassigned') + (p.sg.mode==='spot' ? ' spot test' : '') + (p.switches ? ' (switches)' : '');
+  el.title = 'Will be logged in ' + segShortName(p.sg) + (p.overlap ? '. This verse is in more than one segment; tap a segment to make it the active one.' : '');
+}
 function _openQuickForm(surah,ayah,word,rangeLabel,ctxBefore,ctxAfter){
   if(autoScrollState.active) autoScrollState.pausedQuickForm=true;
   selectedType=null; _subruleHostType=null; selectedCorr=null;
@@ -6514,6 +6611,7 @@ function _openQuickForm(surah,ayah,word,rangeLabel,ctxBefore,ctxAfter){
     if(el){ el.value=''; el.style.display='none'; }
   });
   document.getElementById('qfRef').textContent=rangeLabel||`${surah}:${ayah}`;
+  _renderQfSeg(surah, ayah);
   document.getElementById('qfWord').textContent=word||'—';
   const ctxEl=document.getElementById('qfContext');
   const wordEl=document.getElementById('qfWord');
@@ -7707,6 +7805,8 @@ function commitMistake(){
     time:formatTime(new Date()), isoTime:new Date().toISOString(), timerStamp:timerStr(),
     spotId: _outsideSpot ? null : activeSpotId(),   // override = recorded outside any spot
     inSpotMode: spotState.enabled,
+    // v4_445: the segment it was logged in (segForMistake, shared s34).
+    ...(_placedSegId ? {segId:_placedSegId} : {}),
   };
   mistakes.push(m);
   // Update spot mistakeCount if in spot mode
@@ -7915,7 +8015,26 @@ function openEditMistake(id){
   });
   renderEditSubrule();
   document.querySelectorAll('.edit-corr-btn').forEach(b=>{b.classList.toggle('sel',b.dataset.c===m.correction);});
+  _renderEditSeg(m);
   document.getElementById('editModal').classList.add('open');
+}
+/* v4_445: where the verse is in more than one segment, Edit can move the
+   mistake between them. Hidden otherwise. */
+let editSegId = null;
+function _renderEditSeg(m){
+  const g = document.getElementById('editSegGroup'), row = document.getElementById('editSegRow');
+  if(!g || !row) return;
+  const v = absVerse(m.surah, m.ayah);
+  const holders = segments.filter(sg=>_segHolds(sg, v));
+  const cur = segForMistake(segments, m);
+  editSegId = cur ? cur.id : null;
+  if(holders.length < 2){ g.hidden = true; row.innerHTML = ''; return; }
+  g.hidden = false;
+  row.innerHTML = holders.map(sg=>`<button type="button" class="edit-type-btn${sg.id===editSegId?' sel':''}" data-seg="${esc(sg.id)}" onclick="editSelSeg(this)">${esc(segShortName(sg))}</button>`).join('');
+}
+function editSelSeg(btn){
+  editSegId = btn.dataset.seg;
+  document.querySelectorAll('#editSegRow .edit-type-btn').forEach(b=>b.classList.toggle('sel', b===btn));
 }
 // Unlike the quick-form (deliberately capped at 5+Other, one category visible
 // at a time, to keep live marking fast), this is a modal with room to just
@@ -8098,6 +8217,7 @@ function editSelCorr(el){
 function saveEdit(){
   const m=mistakes.find(x=>x.id===editingMistakeId); if(!m) return;
   if(_needsLetter(editType||m.type, editSubrule, editingMistakeId)) return;   // D5
+  if(editSegId && !document.getElementById('editSegGroup')?.hidden) m.segId = editSegId;   // v4_445
   m.type=editType||m.type; m.correction=editCorr||m.correction; m.note=document.getElementById('editNote').value.trim();
 
   // Custom labels ride alongside the ids, exactly as commitMistake stores them.
@@ -8383,7 +8503,10 @@ function buildSessionObj(){
             // them, since the model WILL be recalibrated once there's data.
             strengthInputs: segmentStrengthInputs(segments, o, mistakes),
             // The teacher's own grade, when given (Finish session / Edit grades).
-            ...(o.teacherGrade ? {teacherGrade:{...o.teacherGrade}} : {})};
+            ...(o.teacherGrade ? {teacherGrade:{...o.teacherGrade}} : {}),
+            // v4_445: made from mistakes left outside a narrowed range; never
+            // merged back into a touching segment of the same stage.
+            ...(o.apart ? {apart:true} : {})};
   });
   return{version:QRS_VERSION,student,remarks,
     sessionName,
@@ -8692,7 +8815,7 @@ function showClearWarning(){
       <p style="font-size:14px;font-weight:600;margin-bottom:8px;">Unsaved changes</p>
       <p style="font-size:13px;color:var(--ink2);margin-bottom:18px;">You have ${mistakes.length} mistake(s) that haven't been saved yet. What would you like to do?</p>
       <div style="display:flex;flex-direction:column;gap:7px;">
-        <button onclick="saveSession();resetCurrent();document.getElementById('clearWarning').remove();" style="background:var(--gold);color:var(--on-gold);border:none;border-radius:6px;padding:9px;font-family:var(--ui-font);font-size:14px;font-weight:600;cursor:pointer;">Save session, then clear</button>
+        <button onclick="saveThenClear()" style="background:var(--gold);color:var(--on-gold);border:none;border-radius:6px;padding:9px;font-family:var(--ui-font);font-size:14px;font-weight:600;cursor:pointer;">Save session, then clear</button>
         <button onclick="resetCurrent();document.getElementById('clearWarning').remove();" style="background:none;border:.5px solid var(--red);color:var(--red);border-radius:6px;padding:9px;font-family:var(--ui-font);font-size:14px;cursor:pointer;">Discard &amp; clear without saving</button>
         <button onclick="document.getElementById('clearWarning').remove();" style="background:none;border:.5px solid var(--border2);color:var(--ink3);border-radius:6px;padding:9px;font-family:var(--ui-font);font-size:13px;cursor:pointer;">Cancel</button>
       </div>
@@ -8758,6 +8881,10 @@ async function loadSessionIntoEditor(sess){
     segments = inf ? [inf] : [];
   }
   renderSegments();
+  // v4_445: an older session with mistakes outside its ranges says so on
+  // opening, with the same choices as at saving (Cancel leaves it for later).
+  // Not for legacy files, whose one inferred span is only a guess.
+  if(sess.segments?.length) setTimeout(()=>{ try{ segSaveGuard(null); }catch(e){} }, 400);
   _currentSessionId = sess.id || null;
   // Adopt the session's own date. Without this the next autosave — which fires
   // on the very first mistake — restamped it to today. Falling back to the id
@@ -10890,12 +11017,190 @@ function requestPopulateSpots(segId){
 function requestSegmentRangeChange(segId, next){
   const raw = segments.find(s=>s.id===segId);
   if(!raw) return false;
-  if(raw.mode!=='spot' || !segmentHasSpotWork(raw)) return false;
   const same = raw.startKey===next.startKey && raw.endKey===next.endKey;
   if(same) return false;
+  if(raw.mode!=='spot' || !segmentHasSpotWork(raw)) return segRangeGuard(segId, next);
   _segConfirm = {segId, kind:'range', count: segmentSpotMistakes(raw).length, pending:next};
   renderSegments();
   return true;
+}
+
+/* ── v4_445: mistakes and ranges stay together ──────────────────────
+   A range change that would leave mistakes outside every segment waits on
+   the segment card for the teacher's choice (stretch / own segment / delete /
+   cancel). A mistake that only moves to another segment that still contains
+   it is moved, with a note. Returns TRUE when the change is held (the caller
+   must not apply it), FALSE when the caller should apply it as usual. */
+function _segMistakesOutside(segs){
+  return mistakes.filter(m=>m.surah && m.ayah && !segForMistake(segs, m));
+}
+function segRangeGuard(segId, next){
+  const sim = segments.map(s=>s.id===segId ? {...s, ...next} : s);
+  const lost = _segMistakesOutside(sim).filter(m=>segForMistake(segments, m));
+  if(lost.length){
+    _segConfirm = {segId, kind:'outside', count:lost.length, pending:next, lost:lost.map(m=>m.id)};
+    _segOpenId = segId;
+    renderSegments();
+    return true;
+  }
+  _restampMoved(sim);
+  return false;
+}
+/* Mistakes whose segment changes under `sim` record the new one. */
+function _restampMoved(sim){
+  const moved = {};
+  mistakes.forEach(m=>{
+    const a = segForMistake(segments, m), b = segForMistake(sim, m);
+    if(a && b && a.id!==b.id){ m.segId = b.id; moved[b.id] = (moved[b.id]||0) + 1; }
+  });
+  const ids = Object.keys(moved);
+  if(!ids.length) return;
+  const n = ids.reduce((t,k)=>t+moved[k], 0);
+  const to = sim.find(s=>s.id===ids[0]);
+  const msg = n + ' mistake' + (n>1?'s':'') + ' now count' + (n>1?'':'s') + ' under ' +
+    (ids.length>1 ? 'other segments' : sessionTypeLabel(to.type||'unassigned') + (to.mode==='spot'?' spot test':''));
+  setTimeout(()=>showToast(msg), 1800);
+}
+function _verseKeyOf(v){ const x = verseFromAbs(v); return x.surah + ':' + x.ayah; }
+/* Groups of nearby verses, so one far-off slip doesn't become a segment that
+   claims everything in between as recited. */
+function _verseClusters(list){
+  const vs = [...new Set(list.map(m=>absVerse(m.surah, m.ayah)))].sort((a,b)=>a-b);
+  const out = [];
+  vs.forEach(v=>{
+    const c = out[out.length-1];
+    if(c && v - c.hi <= SEG_CONTINUE) c.hi = v; else out.push({lo:v, hi:v});
+  });
+  return out;
+}
+function _outsideList(ids){
+  const ms = mistakes.filter(m=>ids.includes(m.id));
+  const keys = [...new Set(ms.map(m=>m.surah + ':' + m.ayah))];
+  return keys.slice(0, 4).join(', ') + (keys.length>4 ? ' and ' + (keys.length-4) + ' more' : '');
+}
+/* Puts each mistake in `ids` in a new recite segment of `type` (one per
+   cluster of nearby verses). apart: never folded back into a touching
+   segment of the same stage, which would undo the teacher's narrowing. */
+function _ownSegmentsFor(ids, type){
+  const ms = mistakes.filter(m=>ids.includes(m.id));
+  _verseClusters(ms).forEach(c=>{
+    const n = newSegment('recite');
+    n.type = type || 'unassigned'; n.typeAuto = false; n.apart = true;
+    n.startKey = _verseKeyOf(c.lo); n.endKey = _verseKeyOf(c.hi);
+    n.startSrc = n.endSrc = 'auto';
+    segments.push(n);
+    ms.forEach(m=>{ const v = absVerse(m.surah, m.ayah); if(v>=c.lo && v<=c.hi) m.segId = n.id; });
+  });
+}
+function _deleteMistakesById(ids){
+  ids.forEach(id=>{ if(mistakes.some(m=>m.id===id)) deleteMistake(id); });
+}
+function resolveOutside(choice){
+  const c = _segConfirm;
+  if(!c || c.kind!=='outside') return;
+  _segConfirm = null;
+  const raw = segments.find(s=>s.id===c.segId);
+  if(!raw || choice==='cancel'){ renderSegments(); return; }
+  let next = {...c.pending};
+  if(choice==='stretch'){
+    const o = segOrdered({...raw, ...next});
+    let lo = keyAbs(o.startKey), hi = keyAbs(o.endKey);
+    mistakes.filter(m=>c.lost.includes(m.id)).forEach(m=>{ const v = absVerse(m.surah, m.ayah); lo = Math.min(lo, v); hi = Math.max(hi, v); });
+    next = {...next, startKey:_verseKeyOf(lo), endKey:_verseKeyOf(hi), rangeLabel:null, rangeUnit:null, rangeText:''};
+    if(keyAbs(next.startKey) !== keyAbs(o.startKey)) next.startSrc = 'marked';
+    if(keyAbs(next.endKey) !== keyAbs(o.endKey)) next.endSrc = 'marked';
+  }
+  _restampMoved(segments.map(s=>s.id===raw.id ? {...s, ...next} : s));
+  Object.assign(raw, next);
+  if(choice==='own') _ownSegmentsFor(c.lost, raw.type);
+  if(choice==='delete') _deleteMistakesById(c.lost);
+  sessionSaved = false;
+  renderSegments();
+  renderMistakesList(); updateStats();
+  showToast(choice==='stretch' ? 'Range set to ' + describeRange(raw.startKey, raw.endKey) + ', with its mistakes'
+          : choice==='own' ? 'Range set · those mistakes kept in their own segment'
+          : 'Range set · ' + c.count + ' mistake' + (c.count>1?'s':'') + ' deleted');
+}
+
+/* ── v4_445: the check before a session is saved, shared or sent ────
+   segSaveGuard(then): TRUE when every mistake is inside a segment (the caller
+   carries on now). Otherwise shows the choice and returns FALSE; then() runs
+   once the teacher has chosen (not on Cancel). A session with no segments at
+   all has nothing to be outside of. */
+let _saveGuardThen = null;
+function segSaveGuard(then){
+  if(!segments.length) return true;
+  const lost = _segMistakesOutside(segments);
+  if(!lost.length) return true;
+  _saveGuardThen = then || null;
+  _renderOutsideModal(lost.map(m=>m.id));
+  return false;
+}
+function _nearestSegment(v){
+  let best = null, gap = Infinity;
+  segments.forEach(sg=>{
+    const o = segOrdered(sg);
+    if(!keyValid(o.startKey) || !keyValid(o.endKey)) return;
+    const a = keyAbs(o.startKey), b = keyAbs(o.endKey);
+    const g = v < a ? a - v : v > b ? v - b : 0;
+    if(g < gap){ gap = g; best = sg; }
+  });
+  return best;
+}
+function _renderOutsideModal(ids){
+  let el = document.getElementById('outsideModal');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'outsideModal'; el.className = 'modal-bg';
+    document.body.appendChild(el);
+  }
+  el.dataset.ids = JSON.stringify(ids);
+  const n = ids.length;
+  el.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="omTitle" style="max-width:420px;">
+    <div class="modal-title" id="omTitle">${n} mistake${n>1?'s are':' is'} outside this session's ranges</div>
+    <div class="modal-sub">${esc(_outsideList(ids))}. Outside every segment, ${n>1?'they count':'it counts'} in the total but not in the segment breakdown or the strength score.</div>
+    <div class="om-btns">
+      <button class="om-b om-main" onclick="resolveSaveOutside('stretch')">Stretch the nearest segment to include ${n>1?'them':'it'}</button>
+      <button class="om-b" onclick="resolveSaveOutside('own')">Keep ${n>1?'them':'it'} in a segment of ${n>1?'their':'its'} own</button>
+      <button class="om-b om-del" onclick="resolveSaveOutside('delete')">Delete ${n>1?'them':'it'}</button>
+      <button class="om-b om-no" onclick="resolveSaveOutside('cancel')">Cancel</button>
+    </div></div>`;
+  el.classList.add('open');
+  el.querySelector('.om-main')?.focus();
+}
+function resolveSaveOutside(choice){
+  const el = document.getElementById('outsideModal');
+  const ids = el ? JSON.parse(el.dataset.ids || '[]') : [];
+  el?.classList.remove('open');
+  const then = _saveGuardThen; _saveGuardThen = null;
+  if(choice==='cancel' || !ids.length) return;
+  const ms = mistakes.filter(m=>ids.includes(m.id));
+  if(choice==='stretch'){
+    ms.forEach(m=>{
+      const v = absVerse(m.surah, m.ayah), sg = _nearestSegment(v);
+      if(!sg) return;
+      const o = segOrdered(sg), k = m.surah + ':' + m.ayah;
+      if(sg !== o){ sg.startKey = o.startKey; sg.endKey = o.endKey; sg.startSrc = o.startSrc; sg.endSrc = o.endSrc; }
+      if(v < keyAbs(sg.startKey)){ sg.startKey = k; sg.startSrc = 'marked'; }
+      if(v > keyAbs(sg.endKey)){ sg.endKey = k; sg.endSrc = 'marked'; }
+      sg.rangeLabel = null; sg.rangeUnit = null; sg.rangeText = '';
+      m.segId = sg.id;
+    });
+  } else if(choice==='own'){
+    const near = ms.length ? _nearestSegment(absVerse(ms[0].surah, ms[0].ayah)) : null;
+    _ownSegmentsFor(ids, near ? near.type : 'unassigned');
+  } else if(choice==='delete'){
+    _deleteMistakesById(ids);
+  }
+  sessionSaved = false;
+  renderSegments(); renderMistakesList(); updateStats();
+  // Anything still outside (no segment had a range to stretch) asks again.
+  if(segSaveGuard(then) && then) then();
+}
+/* "Save session, then clear": clearing only once the save went through. */
+function saveThenClear(){
+  const go = ()=>{ saveSession(); resetCurrent(); document.getElementById('clearWarning')?.remove(); };
+  if(segSaveGuard(go)) go();
 }
 
 function cancelPopulateSpots(){ _segConfirm=null; renderSegments(); }
@@ -10919,6 +11224,7 @@ function confirmPopulateSpots(){
   sessionSaved = false;
 
   if(c.kind==='range'){
+    if(segRangeGuard(c.segId, c.pending)) return;   // v4_445: asks about mistakes left outside
     Object.assign(raw, c.pending);
     renderSegments();
     showToast(`Range set — previous spots discarded`);
@@ -12260,7 +12566,8 @@ function openKeySettings(){
 function switchSetTab(tab){
   if(tab==='keys' && window.TehfizKeys) TehfizKeys.renderSettings(document.getElementById('tzkSettings'));
   if(window.TehfizConnect){ if(tab==='apps') TehfizConnect.open(); else TehfizConnect.forget(); }
-  ['session','display','datetime','storage','keys','apps'].forEach(t=>{
+  if(tab==='account' && window.TehfizAccountTab) TehfizAccountTab.render(document.getElementById('tatRoot'));
+  ['session','display','datetime','storage','keys','apps','account'].forEach(t=>{
     document.getElementById(`stt-${t}`)?.classList.toggle('active', t===tab);
     const p=document.getElementById(`stp-${t}`);
     if(p) p.style.display = t===tab ? '' : 'none';
@@ -12560,6 +12867,8 @@ document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>
         <button class="vtab-btn" id="stt-keys" onclick="switchSetTab('keys')"><span>⌨</span>Keyboard</button>
         <!-- v4_409: shown only when /api/me says connectedApps (connected-apps.js). -->
         <button class="vtab-btn" id="stt-apps" onclick="switchSetTab('apps')" style="display:none;"><span>⇄</span>Connected apps</button>
+        <!-- v4_452: who you are on Tehfīz — teaching, and the Google account for Learn / Puzzles (account-tab.js). -->
+        <button class="vtab-btn" id="stt-account" onclick="switchSetTab('account')"><span>◉</span>Account</button>
       </div>
       <div class="vtabs-panels">
         <div id="stp-session">
@@ -12711,6 +13020,7 @@ document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>
         <!-- v4_358: change or remove shortcut keys (TehfizKeys.renderSettings). -->
         <div id="stp-keys" style="display:none;"><div id="tzkSettings"></div></div>
         <div id="stp-apps" style="display:none;"><div id="tcaRoot"></div></div>
+        <div id="stp-account" style="display:none;"><div id="tatRoot"></div></div>
         <div id="stp-storage" style="display:none;">
 <div class="edit-form-group" style="padding-top:2px;">
       <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:4px;font-weight:600;">Import a session</label>
@@ -13077,7 +13387,8 @@ async function refreshRoster() {
   const names = {}, zones = {};
   roster.forEach((s) => { if (s.name) names[s.id] = s.name; if (s.tz) zones[s.id] = s.tz; });
   // v4_335: the student's time zone is local like the name, so it is kept too.
-  roster = incoming.map((s) => ({ ...s, name: names[s.id] || '', ...(zones[s.id] ? { tz: zones[s.id] } : {}) }));
+  // v4_453: an adult with their own account brings their Google name; the teacher's own name for them wins.
+  roster = incoming.map((s) => ({ ...s, name: names[s.id] || s.account_name || '', ...(zones[s.id] ? { tz: zones[s.id] } : {}) }));
   saveRoster();
   rebind();
   render();
@@ -13689,11 +14000,12 @@ async function primeProfile() {
      "has been saved", not "every box filled", so it cannot nag someone who
      answered and left a box empty. */
   if (profile && !profile.complete && teacher && teacher.status === 'active') {
-    open();
+    profileSolo = true; open();
     openProfilePanel();
   }
 }
 function close() { $('tsyOverlay').classList.remove('tsy-on');
+                   if (profileSolo) { profileSolo = false; profileOpen = false; }   // v4_455
                    pendingSendSession = null; errorMsg = ''; }
 
 /* Who is signed in, in the header.
@@ -13726,7 +14038,7 @@ function renderWho() {
   const initials = String(label).replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean)
     .slice(0, 2).map((w) => w[0].toUpperCase()).join('') || '?';
   el.innerHTML =
-    '<button class="tzh-av" data-tsy="open" aria-label="' + esc(label) +
+    '<button class="tzh-av" data-tsy="acct" aria-label="' + esc(label) +
       (pending ? ', waiting for approval' : ', signed in') + '" title="' + esc(label) + ' \u00b7 ' +
       esc(teacher.email || '') + (pending ? ' — waiting for approval' : '') + '">' +
       esc(initials) + '<span class="tzh-dot ' + (pending ? 'warn' : 'ok') + '"></span>' +
@@ -13853,7 +14165,14 @@ function stuHeadActs() {
   if (!signedIn() || !isActive() || profileOpen) { el.innerHTML = ''; return; }
   el.innerHTML =
     '<button type="button" class="tsy-hb" data-tsy="stumenu" data-id="__top" aria-label="More" aria-expanded="' + (stuMenu === '__top') + '">⋯</button>' +
-    '<button type="button" class="tsy-hb pri" data-tsy="newstudent">＋ Add</button>' +
+    (window.TehfizLearners
+      ? '<button type="button" class="tsy-hb pri" data-tsy="stumenu" data-id="__new" aria-haspopup="menu" aria-expanded="' + (stuMenu === '__new') + '">＋ New student ▾</button>'
+      : '<button type="button" class="tsy-hb pri" data-tsy="newstudent">＋ New student</button>') +
+    (stuMenu === '__new'
+      ? '<div class="tsy-menu nw" role="menu">' +
+          '<button type="button" role="menuitem" data-tsy="newstudent"><strong>Create a new student</strong><span class="tsy-msub">Makes a code; they choose a PIN</span></button>' +
+          '<button type="button" role="menuitem" data-tsy="linklearner"><strong>Add an existing student</strong><span class="tsy-msub">An adult with their own Google account gives you their code</span></button>' +
+        '</div>' : '') +
     (stuMenu === '__top'
       ? '<div class="tsy-menu top" role="menu">' +
           '<button type="button" role="menuitem" data-tsy="refresh">↻ Refresh</button>' +
@@ -13897,7 +14216,7 @@ function render() {
         'anything. Open the viewer instead and enter the code your teacher sent you.</span>' +
         '<a class="tsy-notyou-btn" href="/app/student/">Go to the student viewer \u2192</a>' +
         '<span class="tsy-notyou-sub">No teacher yet? ' +
-          '<a href="https://docs.google.com/forms/d/e/1FAIpQLSfNCLnyFK47HuW7mGVdMQuWMt1RU0sj_Lm8Xgqvk6sg5eYl5w/viewform" target="_blank" rel="noopener">Tell us what you are looking for</a>' +
+          '<a href="/app/student/?start=learner">Sign in to the student app with Google and ask for one</a> (18 or over)' +
         '.</span>' +
       '</div>' +
       '<p class="tsy-lead"><strong>Teachers:</strong> sign in with the Google account you ' +
@@ -13959,6 +14278,9 @@ function render() {
   const picking = pendingSendSession
     ? '<div class="tsy-picking"><strong>Who is this session for?</strong> Tap a student to send it to them.</div>' : '';
 
+  { const ti = document.querySelector('#tsyOverlay .tsy-title');   // v4_455
+    if (ti) ti.textContent = profileOpen && profileSolo ? 'Your teacher profile' : 'Students';
+    $('tsyOverlay').classList.toggle('tsy-solo', !!(profileOpen && profileSolo)); }
   if (profileOpen) {
     body.innerHTML = err + profilePanel();
     return;
@@ -14065,11 +14387,16 @@ async function saveProfile() {
   }
   profileSaving = false; render();
 }
+let profileSolo = false;   // v4_455: opened on its own, not from the Students list
 function openProfilePanel() {
+  profileSolo = profileSolo || !($('tsyOverlay') && $('tsyOverlay').classList.contains('tsy-on'));
   profileOpen = true; profileMsg = '';
   if (!profile) loadProfile(); else render();
 }
-function closeProfilePanel() { profileOpen = false; profileMsg = ''; render(); }
+function closeProfilePanel() {
+  if (profileSolo) { profileOpen = false; profileSolo = false; profileMsg = ''; close(); return; }
+  profileOpen = false; profileMsg = ''; render();
+}
 function dismissProfilePrompt() {
   try { localStorage.setItem(PROFILE_DISMISS, '1'); } catch {}
   render();
@@ -14112,8 +14439,8 @@ function profilePanel() {
   const seeded = !p.name && !!(teacher && teacher.name);
 
   return '<div class="tsy-manage">' +
-    '<div class="pf-head"><strong>Teacher profile</strong>' +
-      '<button class="tsy-chip-btn" data-tsy="profile-close">Back</button></div>' +
+    (profileSolo ? '' : '<div class="pf-head"><strong>Teacher profile</strong>' +
+      '<button class="tsy-chip-btn" data-tsy="profile-close">Back</button></div>') +
     '<p class="tsy-lead">Only visible to the Tehfiz team. Students never see any of it.</p>' +
     '<div class="pf-grid">' +
       f('name', 'Name' + (seeded ? ' — from your Google account, change it if you like' : ''), shownName) +
@@ -14379,6 +14706,8 @@ document.addEventListener('click', async (e) => {
   }
 
   if (act === 'open')        { open(); }
+  // v4_454: the initials button opens Settings → Account.
+  if (act === 'acct')        { if (typeof window.openSettings === 'function') { window.openSettings(); if (typeof window.switchSetTab === 'function') window.switchSetTab('account'); } else open(); return; }
   if (act === 'close')       { close(); }
   if (act === 'signout')     { signOut(); }
   if (act === 'pick')        { const s = studentById(id); if (s) pick(s); }
@@ -14391,7 +14720,9 @@ document.addEventListener('click', async (e) => {
     try { await refreshRoster(); toast('Roster refreshed'); }
     catch (err) { showError('Refresh failed: ' + err.message); }
   }
+  if (act === 'linklearner') { stuMenu = null; render(); if (window.TehfizLearners) window.TehfizLearners.openLink(); return; }
   if (act === 'newstudent')  {
+    stuMenu = null;
     try { await createStudent(''); render(); toast('Code created — add a name'); }
     catch (err) { showError('Could not create a code: ' + err.message); }
   }
@@ -14553,8 +14884,12 @@ window.TehfizSync = {
   student(id) {
     const s = studentById(id);
     return s ? { id: s.id, code: s.code, name: s.name || '', tz: s.tz || '', claimed: !!s.claimed,
+                 own_account: !!s.own_account,      // 0022: signs in with their own Google account
+                 parent_account: !!s.parent_account, // 0025: a child record kept in a parent's Google account
                  session_count: s.session_count || 0, created_at: s.created_at || null } : null;
   },
+  // 0024: after a learner is added by their code (learners.js).
+  refreshRoster() { return refreshRoster(); },
   // v4_335: for the Profile (✎ name, time zone).
   setStudentName(id, name) { setStudentName(id, name); },
   setStudentTz(id, tz) { setStudentTz(id, tz); 
@@ -14635,6 +14970,7 @@ window.TehfizSync = {
      script block and this panel lives in its own IIFE, so nothing here is
      reachable from there except through this object. */
   openProfile() {
+    profileSolo = true;   // v4_455: its own pop-up
     open();               // the overlay this panel lives in
     openProfilePanel();
   },
@@ -14692,6 +15028,7 @@ window.TehfizSync = {
     return n;
   },
   googleClientId: GOOGLE_CLIENT_ID,
+  openPanel: () => open(),                                         // v4_452: Settings → Account
 
   /* For TehfizHeader (the menu's account block) and TehfizFinish (the Finish
      session sheet). Copies out, never live objects. */
@@ -14895,6 +15232,8 @@ window.TehfizSync = {
 .tsy-menu{position:absolute;right:6px;top:calc(100% - 6px);z-index:5;min-width:210px;background:var(--surface,#fff);border:1px solid var(--border2);
   border-radius:10px;box-shadow:var(--shadow-lg);padding:4px;display:flex;flex-direction:column;cursor:default;}
 .tsy-menu.top{top:calc(100% + 6px);right:0;}
+.tsy-menu.nw{top:calc(100% + 6px);right:0;min-width:250px;}
+.tsy-menu .tsy-msub{display:block;font-size:12px;font-weight:400;color:var(--ink3);margin-top:1px;}
 .tsy-menu button,.tsy-mlab{all:unset;box-sizing:border-box;padding:9px 10px;border-radius:7px;font:14px var(--ui-font);color:var(--ink);cursor:pointer;}
 .tsy-menu button small{display:block;margin-top:1px;font-size:12px;color:var(--ink3);}
 .tsy-menu button:hover,.tsy-mlab:hover,.tsy-menu button:focus-visible{background:var(--parchment2);}
@@ -15292,6 +15631,7 @@ function when(ms) {
 function renderShell() {
   renderShellChrome();
   if (tab === 'calib')     return renderCalib();
+  if (tab === 'requests')  return window.TehfizLearners ? window.TehfizLearners.adminRender($('tadBody')) : null;
   if (tab === 'students')  return loadView('students', '/api/admin/students', renderStudents);
   if (tab === 'sessions') {
     // Teachers populate the first picker; without them it renders empty on a
@@ -16905,6 +17245,9 @@ const TAB_META = {
   teachers: ['Teachers',
     'New teachers can sign in immediately but cannot send anything until approved. ' +
     'Suspending is reversible and keeps all their records.'],
+  requests: ['Teacher requests',
+    'Adults with their own account who asked us to find them a teacher. Matching adds them to that ' +
+    'teacher\u2019s Students list; their email goes to the teacher only because they agreed to it.'],
   students: ['Students',
     'Every student, including ones no teacher can see. A student with no active ' +
     'teacher still has a working code and can still sign in.'],
@@ -17160,7 +17503,7 @@ function mount() {
         '</div>' +
         '<div class="tad-main">' +
           '<nav class="tad-nav" aria-label="Admin sections">' +
-            [['teachers', 'Teachers'], ['students', 'Students'], ['sessions', 'Sessions'],
+            [['teachers', 'Teachers'], ['requests', 'Teacher requests'], ['students', 'Students'], ['sessions', 'Sessions'],
              ['calib', 'Grades & calibration'], ['email', 'Email'], ['overview', 'Insights'], ['integrity', 'System']]
               .map(([k, l]) => '<button class="tad-tab' + (k === 'teachers' ? ' on' : '') + '" data-tad="tab" data-t="' + k + '">' + l +
                 (k === 'teachers' ? '<span class="tad-badge" id="tadPendBadge" hidden></span>' : '') +
@@ -18767,8 +19110,9 @@ const TOPICS = [
     _b('Students live here'),
     { title: 'Adding a student',
       before: () => openRoster(),
-      find: () => pick(['#tsyHActs [data-tsy="newstudent"]', '[data-tsy="newstudent"]']),
-      body: 'Add gives a student a code, made on the server. You never enter their email or anything else about them. ' +
+      find: () => pick(['#tsyHActs [data-id="__new"]', '#tsyHActs [data-tsy="newstudent"]', '[data-tsy="newstudent"]']),
+      body: 'New student → Create a new student gives a student a code, made on the server. You never enter their email or anything else about them. ' +
+            'Add an existing student is for adults who signed up with Google. ' +
             'You can also type a name in the session panel and choose Create a code.' },
     { title: 'One card per student',
       roster: true,
@@ -19360,6 +19704,7 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
   function sync() { return window.TehfizSync || null; }
   if (window.TehfizPWA) window.TehfizPWA.register('/app/teacher/sw.js', '/app/teacher/');
   TehfizHeader.init({
+    app: 'teach',                                                     // v4_451: app switcher (h14)
     items: function () {
       const w = sync() && sync().who ? sync().who() : null;
       return [
@@ -19495,17 +19840,20 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 })();
 </script>
 <script src="/app/teacher/sessions-sent.js?v=m9"></script>
-<script src="/app/teacher/finish-session.js?v=f23"></script>
+<script src="/app/teacher/finish-session.js?v=f24"></script>
 <script src="/app/teacher/invoices.js?v=i11"></script>
 <script src="/app/teacher/connected-apps.js?v=ca1"></script>
 <script src="/app/teacher/rotation-strip.js?v=rs2"></script>
-<script src="/app/shared/tehfiz-map.js?v=mp9"></script>
+<script src="/app/shared/tehfiz-map.js?v=mp10"></script>
 <script src="/app/shared/tehfiz-time.js?v=t5"></script>
 <script src="/app/shared/tehfiz-range.js?v=r6"></script>
 <script src="/app/teacher/progress.js?v=g6"></script>
 <script src="/app/teacher/past.js?v=pm15"></script>
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
-<script src="/app/teacher/profile.js?v=p30"></script>
+<script src="/app/teacher/profile.js?v=p32"></script>
+<script src="/app/teacher/learners.js?v=lr3"></script>
+<script src="/app/shared/tehfiz-account.js?v=a2"></script>
+<script src="/app/teacher/account-tab.js?v=tat3"></script>
 <script src="/app/teacher/range-picker.js?v=rg6"></script>
 <script src="/app/teacher/lesson-editor.js?v=le11"></script>
 <script src="/app/teacher/calendar.js?v=c11"></script>

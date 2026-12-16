@@ -8,7 +8,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v1_248"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v1_260"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -16,10 +16,10 @@
 if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
 if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
 <link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s27">
-<script src="/app/shared/tehfiz-shared.js?v=s33"></script>
+<script src="/app/shared/tehfiz-shared.js?v=s34"></script>
 <script src="/app/shared/tehfiz-report.js?v=rp10"></script>
 <script src="/app/shared/tehfiz-ornament.js?v=o2"></script>
-<script src="/app/shared/tehfiz-header.js?v=h13"></script>
+<script src="/app/shared/tehfiz-header.js?v=h16"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <script src="/app/shared/tehfiz-callink.js?v=cl2"></script>
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
@@ -1326,7 +1326,7 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
   <!-- Desktop sidebar toggle — hidden on compact screens, where the panel FAB is used -->
   <button class="tzh-btn" id="panelToggleBtn" type="button" onclick="togglePanel()" title="Show or hide the sessions panel">Sessions</button>
   <button class="tzh-btn" id="tclSyncBtn" type="button" onclick="TehfizClaim.sync()" title="Check for new sessions from your teacher">&#8635;<span class="btn-t-label"> Sync</span></button>
-  <button class="tzh-btn tzh-roomy" id="tclNavBtn" type="button" onclick="TehfizClaim.open()" title="Log in with your teacher's code">&#128100;<span class="btn-t-label"> Log in</span></button>
+  <button class="tzh-btn" id="tclNavBtn" type="button" onclick="window.TehfizLearner &amp;&amp; TehfizLearner.navClick ? TehfizLearner.navClick(this) : TehfizClaim.open()" title="Log in with your teacher's code">&#128100;<span class="btn-t-label"> Log in</span></button>
 </div>
 <!-- View popover (wide screens): the existing zoom and auto-scroll controls. -->
 <div class="tzh-viewpop" id="tzhViewPop" hidden role="dialog" aria-label="View">
@@ -1813,7 +1813,7 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v1_248';
+const APP_VERSION = 'v1_260';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz student viewer ' + APP_VERSION);
 
@@ -4782,8 +4782,10 @@ let lastPull = null;
 function navState() {
   const login = $('tclNavBtn');
   if (login) {
-    login.innerHTML = (paired() ? '\u{1F464}<span class="btn-t-label"> Account</span>'
-                                : '\u{1F464}<span class="btn-t-label"> Log in</span>');
+    const who = paired() && window.TehfizLearner && TehfizLearner.navLabel ? TehfizLearner.navLabel() : '';   // v1_260
+    login.innerHTML = who ? '\u{1F464}<span class="tla-navl">' + esc(who) + '</span><span class="tla-navc">\u25BE</span>'
+      : (paired() ? '\u{1F464}<span class="btn-t-label"> Account</span>'
+                  : '\u{1F464}<span class="btn-t-label"> Log in</span>');
     login.title = paired() ? ('Signed in as ' + (code || '')) : 'Log in with your teacher\u2019s code';
   }
   const sync = $('tclSyncBtn');
@@ -4874,7 +4876,7 @@ function unpair(silent) {
    visible list on every pull, so signing back in restores all of it. Sessions
    imported by hand from a .qrs file are untouched — only ids this module put
    into `index` are eligible, which is precisely what `index` is for. */
-function signOut() {
+function signOut(quiet) {
   const syncedIds = Object.keys(index);
   index = {};
   writeJSON(K.index, index);
@@ -4885,6 +4887,7 @@ function signOut() {
   }
 
   unpair(true);          // silent: the toast below is more specific
+  if (quiet === true) return;   // v1_257: switching between an account's records
   toast(dropped
     ? 'Signed out \u00b7 ' + dropped + ' session' + (dropped === 1 ? '' : 's') + ' removed from this device'
     : 'Signed out');
@@ -5106,11 +5109,13 @@ function close() {
   }
 }
 
+let hostEl = null;   // v1_260: Settings → Account draws the panel into its own pane
 function render() {
   navState();                     // state changes all funnel through here
-  const body = $('tclBody');
+  if (hostEl && !document.body.contains(hostEl)) hostEl = null;
+  const body = hostEl || $('tclBody');
   if (!body) return;
-  if (!$('tclOverlay').classList.contains('tcl-on')) return;
+  if (!hostEl && !$('tclOverlay').classList.contains('tcl-on')) return;
 
   const err = errorMsg ? '<div class="tcl-err">' + esc(errorMsg) + '</div>' : '';
   const wait = busy ? '<div class="tcl-busy">Working…</div>' : '';
@@ -5126,6 +5131,18 @@ function render() {
      a PIN the student does not know, and only their teacher could undo it.
      This screen cannot warn them, either — the app deliberately cannot tell an
      unclaimed code from a claimed one, so the link has to carry that weight. */
+  /* Accounts (0022): adults signing in with Google. Drawn by TehfizLearner
+     (student/account.js) inside this panel, so it looks and closes the same. */
+  const ttl = document.querySelector('#tclOverlay .tcl-title');
+  // v1_259: one sign-in at a time, so no code + PIN form while Google is signed in.
+  if (view === 'code' && window.TehfizLearner && TehfizLearner.googleOn && TehfizLearner.googleOn()) view = 'learner';
+  if (ttl) ttl.textContent = view === 'learner' ? 'Your account' : 'My teacher';
+  if (view === 'learner' && window.TehfizLearner) {
+    body.innerHTML = window.TehfizLearner.html();
+    window.TehfizLearner.mounted(body);
+    return;
+  }
+
   if (view === 'code') {
     body.innerHTML = err + wait +
       '<p class="tcl-lead">Type the code your teacher gave you \u2014 it looks like ' +
@@ -5141,6 +5158,7 @@ function render() {
       '</form>' +
       '<p class="tcl-note"><button class="tcl-linkbtn" data-tcl="go-setup">' +
       'First time, or has your teacher reset your PIN?</button></p>' +
+      (window.TehfizLearner ? window.TehfizLearner.entryHtml() : '') +
       /* Last, below the first-time link, and only on the CODE screen — never on
          the PIN setup screen. A child choosing their first PIN should not meet
          a payment link in the middle of it. */
@@ -5275,17 +5293,19 @@ function render() {
       '<div class="tcl-when">' + esc(when) + '</div>' +
     '</div>' +
     '<button class="tcl-btn tcl-primary" data-tcl="pull">Check for new sessions</button>' +
-    '<div class="tcl-row">' +
+    ((window.TehfizLearner && window.TehfizLearner.pairedHtml(code)) ||
+    ('<div class="tcl-row">' +
       '<button class="tcl-btn" data-tcl="teachers">Your teachers</button>' +
       '<button class="tcl-btn" data-tcl="changepin">Change PIN</button>' +
     '</div>' +
     '<div class="tcl-row">' +
       '<button class="tcl-btn" data-tcl="unpair">Sign out</button>' +
-    '</div>' +
+    '</div>')) +
     '<p class="tcl-note">Signing out removes your teacher\u2019s sessions from ' +
     'this device \u2014 useful on a shared phone or tablet. Nothing is lost: ' +
-    'they come back when you sign in again with your code and PIN. Files you ' +
-    'opened yourself stay put.</p>';
+    'they come back when you sign in again ' +
+    (window.TehfizLearner && window.TehfizLearner.ownsCode && window.TehfizLearner.ownsCode(code) ? 'with Google' : 'with your code and PIN') +
+    '. Files you opened yourself stay put.</p>';
 }
 
 /* ── events ─────────────────────────────────────────────────────────────── */
@@ -5454,8 +5474,6 @@ function mount() {
         '</div>' +
         '<div class="tcl-body" id="tclBody"></div>' +
         '<div class="tcl-foot">' +
-          '<a href="https://docs.google.com/forms/d/e/1FAIpQLSfNCLnyFK47HuW7mGVdMQuWMt1RU0sj_Lm8Xgqvk6sg5eYl5w/viewform" target="_blank" rel="noopener">Looking for a teacher?</a>' +
-          '<span class="tcl-foot-sep">\u00b7</span>' +
           '<a href="/privacy" target="_blank" rel="noopener">Privacy</a>' +
           '<span class="tcl-foot-sep">\u00b7</span>' +
           '<a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a>' +
@@ -5559,7 +5577,29 @@ function practiceSync(body) {
   if (!paired()) return Promise.resolve(null);
   return api('/api/student/practice', { method: 'POST', body });
 }
-window.TehfizClaim = { open, sync, isSynced, isPaired: paired, code: () => code || '', practice: practiceSync };
+/* Accounts (0022): a device token the account got for its own record
+   (student/account.js). Treated like a code + PIN sign-in; another record
+   already on this device is signed out first, sessions and all. */
+async function adopt(newToken, newCode, opts) {
+  if (token && code && code !== newCode) signOut(!!(opts && opts.quiet));
+  token = newToken; code = newCode;
+  localStorage.setItem(K.token, token);
+  localStorage.setItem(K.code, code);
+  view = 'paired'; errorMsg = ''; busy = false;
+  render();
+  await pull(true);
+}
+function showView(v) {
+  if (reviewing()) return;
+  $('tclOverlay').classList.add('tcl-on');
+  view = v; errorMsg = ''; render();
+}
+
+function embed(el, v) { if (reviewing()) return; hostEl = el; view = v || (paired() ? 'paired' : 'code'); errorMsg = ''; render(); }
+function unembed() { hostEl = null; }
+window.TehfizClaim = { open, sync, isSynced, isPaired: paired, code: () => code || '', practice: practiceSync,
+                       adopt, showView, signOut, close,
+                       embed, unembed, embedded: () => !!hostEl, lastPull: () => lastPull };   // v1_260
 
 })();
 </script>
@@ -6557,14 +6597,16 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 </style>
 
 <!-- v1_174: My journey — the left panel and the next-lesson strip. -->
-<script src="/app/shared/tehfiz-map.js?v=mp9"></script>
+<script src="/app/shared/tehfiz-map.js?v=mp10"></script>
 <script src="/app/shared/tehfiz-range.js?v=r6"></script>
 <script src="/app/shared/tehfiz-time.js?v=t5"></script>
-<script src="/app/student/journey.js?v=j10"></script>
+<script src="/app/shared/tehfiz-account.js?v=a2"></script>
+<script src="/app/student/account.js?v=l7"></script>
+<script src="/app/student/journey.js?v=j11"></script>
 <!-- v1_222: Practice (hide and reveal) and the joins drill; the range picker is the teacher app's. -->
 <script src="/app/teacher/range-picker.js?v=rg6"></script>
 <script src="/app/shared/tehfiz-practice.js?v=pr19"></script>
-<script src="/app/shared/tehfiz-puzzles.js?v=pz13"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz18"></script>
 
 <script>
 /* ═══ Header configuration (TehfizHeader, /app/shared/tehfiz-header.js) ═══ */
@@ -6574,6 +6616,7 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
   function review() { return !!(window.TehfizReview && window.TehfizReview.active()); }
   if (window.TehfizPWA) window.TehfizPWA.register('/app/student/sw.js', '/app/student/');
   TehfizHeader.init({
+    app: 'learn',                                                     // v1_257: app switcher (h14)
     items: function () {
       const paired = !!(claim() && claim().isPaired());
       return [
@@ -6605,7 +6648,10 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
     who: function () {
       if (review()) return { name: 'Teacher review', sub: 'Reading a student’s sessions', state: 'ok' };
       const c = claim();
-      if (c && c.isPaired()) return { name: 'Student ' + (c.code() || ''), sub: 'Signed in', state: 'ok' };
+      if (c && c.isPaired()) {
+        const who = window.TehfizLearner && TehfizLearner.currentLabel ? TehfizLearner.currentLabel(c.code()) : '';
+        return { name: who || ('Student ' + (c.code() || '')), sub: who ? 'Signed in with Google' : 'Signed in', state: 'ok' };
+      }
       return { name: 'Not signed in', sub: 'Log in with the code from your teacher', state: 'off',
                action: { label: 'Log in', run: () => c && c.open() } };
     },

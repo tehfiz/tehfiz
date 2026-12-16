@@ -1,0 +1,18 @@
+{
+  "name": "Tehfiz Puzzles",
+  "short_name": "Puzzles",
+  "description": "Quran memorisation puzzles: find the passage, catch the flow, tell look-alike ayahs apart, seal the ayah.",
+  "id": "/puzzles/",
+  "start_url": "/puzzles/",
+  "scope": "/puzzles/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f6f1e3",
+  "theme_color": "#17191c",
+  "lang": "en",
+  "icons": [
+    { "src": "/app/shared/icons/puzzles-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/shared/icons/puzzles-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app/shared/icons/puzzles-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

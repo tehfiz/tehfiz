@@ -1,5 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-map.js — TehfizMap — mp9
+   tehfiz-map.js — TehfizMap — mp10
+
+   mp10: render(el, {plain: true}) — the map with no stages, for Tehfiz
+   Puzzles' "My memorised juz": a page is Memorised or Not yet (stored as
+   'o'), the legend and the marks say only that, and nothing is worked out
+   as recent or new.
 
    mp9: oneNew(pages, keepHalf) — a map saved before mp8 can hold several
    separate New lessons. All but one become Recent: the one holding
@@ -61,7 +66,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_MAP_VERSION = 'mp9';
+const TEHFIZ_MAP_VERSION = 'mp10';
 const PAGES = 604, LEN = PAGES * 2;
 const STATES = { '-': 'Not yet', o: 'Old', r: 'Recent', n: 'New lesson' };
 const MEMO = (c) => c === 'o' || c === 'r' || c === 'n';
@@ -392,9 +397,11 @@ function injectCss() {
 function bar(pages, a, b) {
   return '<span class="tzm-bar">' + halvesOf(a, b).map((h) => '<span class="tzm-c-' + pages[h] + '"></span>').join('') + '</span>';
 }
-function legend() {
+function legend(st) {
+  if (st && st.plain) return '<div class="tzm-lg"><span><i class="tzm-c-o"></i>Memorised</span><span><i class="tzm-c--"></i>Not yet</span></div>';   // mp10
   return '<div class="tzm-lg">' + ['o', 'r', 'n', '-'].map((k) => '<span><i class="tzm-c-' + k + '"></i>' + STATES[k] + '</span>').join('') + '</div>';
 }
+const stName = (st, c) => (st.plain ? (MEMO(c) ? 'Memorised' : 'Not yet') : STATES[c]);
 function fill(pages, hs) { const m = hs.filter((h) => pages[h] !== '-').length; return { m, of: hs.length }; }
 function juzView(st) {
   return '<div class="tzm-jgrid">' + Array.from({ length: 30 }, (_, i) => {
@@ -483,15 +490,15 @@ function juzEditor(st) {
     const h0 = (pg - 1) * 2, c0 = st.pages[h0], c1 = st.pages[h0 + 1];
     const both = MEMO(c0) && MEMO(c1) && c0 !== 'n' && c1 !== 'n';
     const rk = st.recentAuto ? '' : (c0 === 'r' || c1 === 'r') ? '<span class="tzm-rk">R</span>' : '';
-    cells.push('<div class="tzm-pc" data-pg="' + pg + '" title="p. ' + pg + ' · ' + STATES[c0] + (c0 !== c1 ? ' / ' + STATES[c1] : '') + '">' +
+    cells.push('<div class="tzm-pc" data-pg="' + pg + '" title="p. ' + pg + ' · ' + stName(st, c0) + (c0 !== c1 ? ' / ' + stName(st, c1) : '') + '">' +
       '<span class="tzm-pn">' + pg + '</span>' + rk +
       '<div class="tzm-hf s-' + c0 + '" data-h="' + h0 + '"></div><div class="tzm-hf s-' + c1 + '" data-h="' + (h0 + 1) + '"></div>' +
       (both ? '<span class="tzm-tk">✓</span>' : '') + '</div>');
   }
   const head = '<div class="tzm-head"><button type="button" class="tzm-back" data-tzm="out">‹ All juz</button><b>Juz ' + j + '</b>' +
     '<span class="tzm-note">pages ' + a + '–' + b + '</span></div>';
-  if (!st.editable) return head + '<div class="tzm-pgrid" style="touch-action:auto">' + cells.join('') + '</div>' + legend();
-  const modes = [['m', '✓ Memorised', 'g'], ['n', 'New lesson', ''], ['-', 'Not yet', '']]
+  if (!st.editable) return head + '<div class="tzm-pgrid" style="touch-action:auto">' + cells.join('') + '</div>' + legend(st);
+  const modes = st.plain ? [['m', '✓ Memorised', 'g'], ['-', 'Not yet', '']] : [['m', '✓ Memorised', 'g'], ['n', 'New lesson', ''], ['-', 'Not yet', '']]
     .concat(st.recentAuto ? [] : [['o', 'Old', ''], ['r', 'Recent', '']]);
   return head +
     '<div class="tzm-seg" role="group" aria-label="Tapping marks">' + modes.map(([k, l, c]) =>
@@ -504,7 +511,7 @@ function juzEditor(st) {
       '<button type="button" data-tzm="all" data-b="-">Clear juz</button></div>';
 }
 function autoNote(st) {
-  if (!st.editable || (st.recentAuto && !st.help)) return '';
+  if (st.plain || !st.editable || (st.recentAuto && !st.help)) return '';
   const s = summary(st.pages);
   return '<div class="tzm-auto">' + (st.recentAuto
     ? '<span><b>Old or recent?</b> Ticked pages are recent when they are in the new lesson’s juz' +
@@ -520,7 +527,7 @@ function draw(el) {
       (st.editable && st.help ? '<span class="tzm-note">' + (st.view === 'surah'
         ? 'Tick a surah to mark all of it, exactly to the ayah. Tap its name to mark a range of ayahs.'
         : 'Tap ○ to mark a whole juz memorised (tap ✓ again to clear it). Tap the juz itself to mark single pages.') + '</span>' : '') +
-      legend() + (st.view === 'surah' ? surahView(st) : juzView(st));
+      legend(st) + (st.view === 'surah' ? surahView(st) : juzView(st));
   el.innerHTML = '<div class="tzm' + (st.recentAuto ? '' : ' byhand') + '">' + body + autoNote(st) + '</div>';
   if (!st.juz && st.view === 'surah' && st.sq) orderSurahs(el, st.sq);
 }
@@ -540,7 +547,7 @@ function writeHalves(st, hs, mode) {
 }
 function commit(el) {
   const st = el._tzm;
-  if (st.recentAuto) st.pages = derive(st.pages);
+  if (st.recentAuto && !st.plain) st.pages = derive(st.pages);
   st.bits = reconcileBits(st.pages, st.bits);
   draw(el);
   if (st.onChange) st.onChange(st.pages, st.recentAuto, ayahsText(st.bits));
@@ -698,6 +705,7 @@ function render(el, opts) {
     bits: null,
     editable: !!opts.editable, openReadOnly: opts.openReadOnly !== false,
     onChange: opts.onChange || null,
+    plain: !!opts.plain,
   };
   el._tzm.bits = reconcileBits(el._tzm.pages, parseAyahs(opts.ayahs || '') || bitsEmpty());
   if (first) attach(el);

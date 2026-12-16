@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<!-- ═══════════════════════════════════════════════════════════════════
+     Tehfiz Puzzles — z6 (16 Dec 2026)
+     z6: optional sign-in and the app switcher. Tehfiz account (TehfizAccount a1,
+         Google, 18+, role 'puzzles' only: no hifz record) under Settings → Account;
+         the round initial (or "Sign in") in the top bar opens that tab, ⚙ opens
+         Look. Signed-in accounts that also use Learn or Teach get "Open: Learn"
+         (TehfizHeader.appSwitcherHtml('puzzles'), h16) in the bar on wide screens
+         and in the Account tab. A learner signed in elsewhere on this site is
+         signed in here too (same localStorage token). Rounds still stay on this
+         device; sending them to the account is the next step (migration 0023).
+     z5: only the module tag (pz18: Recent rounds scrolls; See all opens every round by day).
+     z4: only the module tag (pz17: the puzzles, milestones and shared pictures in look A).
+     z3: look A (pz16). The page follows the app theme and light/dark, and a ⚙ in the
+         top bar sets them (Theme, Light / Dark / Device). Keys tehfiz_theme and
+         tehfiz_mode are the apps' own, so a choice made in one is kept in the other.
+     z2: "My memorised juz" is the memorisation map (TehfizMap, plain: only
+     Memorised / Not yet), by juz, page, half page, surah or ayah. Kept as
+     tehfiz_puzzles_map {pages, ayahs}; z1's juz list is read once into it.
+     The four Quran puzzles (Spot the Spot, Catch the Flow, Twin Twisters,
+     Seal the Deal) as a light app of their own, for anyone: /puzzles/.
+     The games are the shared module the student app uses
+     (/app/shared/tehfiz-puzzles.js), so scores, rounds and milestones are the
+     same everywhere. This page adds only:
+       · the page source (api.quran.com, cached in the same IndexedDB the
+         apps use) and the start-up;
+       · "My memorised juz": a guest ticks the juz they know, kept on this
+         device (tehfiz_puzzles_juz), which gives the picker "All memorised";
+       · install (TehfizPWA, ./sw.js) and a card about Tehfiz itself.
+     Guests send nothing anywhere. Signing in (z6) is optional, Google, 18+.
+     ═══════════════════════════════════════════════════════════════════ -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="tehfiz-version" content="z6">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tehfiz Puzzles: Quran memorisation games</title>
+<meta name="description" content="Free Quran puzzles for people memorising the Quran: find where a passage is, pick the next ayah, tell look-alike ayahs apart, and finish the ayah. No sign-up needed.">
+<meta property="og:title" content="Tehfiz Puzzles">
+<meta property="og:description" content="Free Quran memorisation puzzles. Play over the whole Quran or just the juz you know.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#17191c">
+<link rel="icon" href="/app/shared/icons/puzzles-32.png" type="image/png">
+<link rel="apple-touch-icon" href="/app/shared/icons/puzzles-180.png">
+<link rel="manifest" href="/puzzles/manifest.webmanifest">
+<script>/* theme and light/dark before first paint, as in the apps */
+(function(){try{var d=document.documentElement,t=localStorage.getItem('tehfiz_theme'),m=localStorage.getItem('tehfiz_mode');
+if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
+if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s27">
+<style>
+html,body{margin:0;background:var(--parchment,#f5f5f3);}
+body{font-family:var(--ui-font,'IBM Plex Sans',system-ui,sans-serif);}
+.zp-load{padding:40px 20px;text-align:center;color:#555;font:15px var(--ui-font,system-ui);}
+/* the cards below the games */
+.zp-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;}
+@media(max-width:700px){.zp-cards{grid-template-columns:1fr;}}
+.zp-card{background:var(--surface,#fff);border:1px solid var(--border,#d9d6cc);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;color:var(--ink,#17191c);}
+.zp-card h3{margin:0;font-size:15px;}
+.zp-card p{margin:0;font-size:13.5px;line-height:1.45;opacity:.8;}
+.zp-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.zp-a{font:600 13.5px var(--ui-font,system-ui);color:inherit;}
+.zp-jzs{display:flex;flex-wrap:wrap;gap:4px;}
+.zp-jzs i{font-style:normal;font:500 12px 'IBM Plex Mono',monospace;padding:2px 6px;border-radius:5px;background:var(--gold-light,#e9e2cb);}
+/* the juz sheet */
+#zpSheet{position:fixed;inset:0;z-index:1500;background:rgba(10,12,14,.45);display:none;align-items:center;justify-content:center;padding:16px;}
+#zpSheet.open{display:flex;}
+.zp-sh.zp-shmap{max-width:640px;}
+.zp-sh{background:var(--surface,#fff);color:var(--ink,#17191c);border-radius:14px;max-width:460px;width:100%;padding:18px;display:flex;flex-direction:column;gap:12px;max-height:calc(100vh - 32px);overflow:auto;font-family:var(--ui-font,system-ui);}
+.zp-sh h2{margin:0;font-size:17px;}
+.zp-sh p{margin:0;font-size:13.5px;opacity:.8;line-height:1.45;}
+.zp-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;}
+.zp-grid button{height:44px;border-radius:8px;border:1px solid var(--border2,#cfc9b8);background:transparent;color:inherit;font:600 14px 'IBM Plex Mono',monospace;cursor:pointer;}
+.zp-grid button[aria-pressed="true"]{background:var(--gold,#17191c);color:var(--on-gold,#fff);border-color:var(--gold,#17191c);}
+.zp-b{height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--border2,#cfc9b8);background:transparent;color:inherit;font:500 14px var(--ui-font,system-ui);cursor:pointer;}
+.zp-b.pri{background:var(--gold,#17191c);color:var(--on-gold,#fff);border-color:var(--gold,#17191c);}
+.zp-sp{flex:1;}
+.zp-topb{height:34px;padding:0 12px;border-radius:7px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#e8e9ea;font:500 13px var(--ui-font,system-ui);cursor:pointer;margin-left:6px;}
+.zp-gear{width:36px;padding:0;font-size:17px;line-height:1;}
+.zp-set h3{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--ink3,#626973);text-transform:uppercase;letter-spacing:.06em;}
+@media(max-width:520px){.zp-mem{display:none;}}
+/* z6: account button, app switcher, settings tabs */
+.zp-av{width:34px;padding:0;border-radius:50%;font-weight:700;font-size:14px;}
+.zp-top-apps{display:inline-flex;}
+.zp-top-apps .tzh-apps{margin:0 0 0 6px;gap:6px;}
+.zp-top-apps .tzh-apps-l{color:#e8e9ea;}
+.zp-top-apps .tzh-app{color:#e8e9ea;border-color:rgba(255,255,255,.3);padding:6px 12px;opacity:1;}
+@media(max-width:700px){.zp-top-apps{display:none;}}
+@media(max-width:520px){.zp-gear{display:none;}}  /* the account button opens the same Settings (Account / Look) */
+.zp-tabs{display:flex;gap:4px;border-bottom:1px solid var(--border,#d9d6cc);}
+.zp-tab{border:0;background:transparent;color:var(--ink3,#626973);font:600 14px var(--ui-font,system-ui);padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;}
+.zp-tab[aria-selected="true"]{color:var(--ink,#17191c);border-bottom-color:var(--gold,#17191c);}
+.zp-who{display:flex;align-items:center;gap:12px;}
+.zp-who .zp-avb{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font:700 17px var(--ui-font,system-ui);background:var(--gold,#17191c);color:var(--on-gold,#fff);}
+.zp-who b{display:block;font-size:15px;}
+.zp-who small{display:block;font-size:12.5px;opacity:.75;overflow-wrap:anywhere;}
+.zp-set .tzh-apps{margin:0;}
+.zp-set .tzh-app{flex:none;padding:6px 18px;}
+.zp-err{color:var(--tzq-noc,#b3261e);font-size:13.5px;}
+.zp-gbtn{min-height:44px;}
+.zp-del input{height:36px;border-radius:8px;border:1px solid var(--border2,#cfc9b8);background:transparent;color:inherit;padding:0 10px;font:500 14px 'IBM Plex Mono',monospace;width:120px;}
+@media(max-width:520px){.zp-wide{display:none;}}
+</style>
+</head>
+<body>
+<div class="zp-load" id="zpLoad">Loading the puzzles…</div>
+<div id="zpSheet" role="dialog" aria-modal="true" aria-label="My memorised juz"></div>
+<script src="/app/shared/tehfiz-shared.js?v=s34"></script>
+<script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
+<script>
+/* ── the page source: api.quran.com, cached in the IndexedDB the apps share ── */
+let _pageIndexDirty = false;   // tehfiz-shared.js's page index writes this
+const QC_DB_NAME = 'tehfiz_quran_cache', QC_STORE = 'pages', QC_VERSION = 2, QC_DB_VERSION = 2;
+let _qcDb = null, _qcOpenFailed = false;
+function qcOpen() {
+  if (_qcDb) return Promise.resolve(_qcDb);
+  if (_qcOpenFailed) return Promise.reject(new Error('cache unavailable'));
+  return new Promise((res, rej) => {
+    let settled = false; const done = (fn, v) => { if (!settled) { settled = true; fn(v); } };
+    const timer = setTimeout(() => { _qcOpenFailed = true; done(rej, new Error('timed out')); }, QC_OPEN_TIMEOUT_MS);
+    let req; try { req = indexedDB.open(QC_DB_NAME, QC_DB_VERSION); } catch (e) { clearTimeout(timer); _qcOpenFailed = true; done(rej, e); return; }
+    req.onupgradeneeded = (e) => { const db = e.target.result;
+      if (!db.objectStoreNames.contains(QC_STORE)) db.createObjectStore(QC_STORE, { keyPath: 'page' });
+      if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' }); };
+    req.onblocked = () => { clearTimeout(timer); _qcOpenFailed = true; done(rej, new Error('blocked')); };
+    req.onsuccess = (e) => { clearTimeout(timer); _qcDb = e.target.result; _qcDb.onversionchange = () => { try { _qcDb.close(); } catch (_) {} _qcDb = null; _qcOpenFailed = true; }; done(res, _qcDb); };
+    req.onerror = () => { clearTimeout(timer); _qcOpenFailed = true; done(rej, req.error); };
+  });
+}
+async function qcGet(p) { try { const db = await qcOpen(); return new Promise((res) => { const r = db.transaction(QC_STORE, 'readonly').objectStore(QC_STORE).get(p); r.onsuccess = () => { const x = r.result; res(x && x.cacheVersion === QC_VERSION ? x : null); }; r.onerror = () => res(null); }); } catch (e) { return null; } }
+async function qcPut(p, verses, hizbByVerse) { try { const db = await qcOpen(); return new Promise((res) => { const tx = db.transaction(QC_STORE, 'readwrite'); tx.objectStore(QC_STORE).put({ page: p, cacheVersion: QC_VERSION, fetchedAt: new Date().toISOString(), verses, hizbByVerse }); tx.oncomplete = () => res(true); tx.onerror = () => res(false); }); } catch (e) { return false; } }
+const SV_PAGE_URL = (p) => `https://api.quran.com/api/v4/verses/by_page/${p}?words=true&word_fields=text_uthmani,char_type_name,code_v2,line_number,v2_page,page_number&per_page=50&fields=text_uthmani,juz_number,page_number,rub_el_hizb_number,ruku_number`;
+async function fetchPageCached(p) {
+  const cached = await qcGet(p);
+  if (cached) { notePageFirstVerse(p, cached.verses); return { page: p, verses: cached.verses, hizbByVerse: cached.hizbByVerse, fromCache: true }; }
+  const d = await fetch(SV_PAGE_URL(p)).then((r) => r.json());
+  const verses = d.verses || [], hizbByVerse = {};
+  verses.forEach((v) => { if (v.rub_el_hizb_number) hizbByVerse[v.verse_key] = v.rub_el_hizb_number; });
+  qcPut(p, verses, hizbByVerse);
+  notePageFirstVerse(p, verses);
+  return { page: p, verses, hizbByVerse, fromCache: false };
+}
+</script>
+<script src="/app/shared/tehfiz-map.js?v=mp10"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz18"></script>
+<script src="/app/shared/tehfiz-header.js?v=h16"></script>
+<script src="/app/shared/tehfiz-account.js?v=a1"></script>
+<script>
+(function () {
+'use strict';
+const K_JUZ = 'tehfiz_puzzles_juz';    // z1: [juz numbers]; read once into the map below
+const K_MAP = 'tehfiz_puzzles_map';    // z2: {pages: 1,208 characters ('o' memorised, '-' not), ayahs: "1-7,…"}, this device only
+const E = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const juzEndPage = (j) => (j === 30 ? 604 : JUZ_PAGES[j] - 1);
+function readMap() {
+  try { const m = JSON.parse(localStorage.getItem(K_MAP) || 'null'); if (m && TehfizMap.valid(m.pages)) return m; } catch (e) { /* */ }
+  // z1's juz list, once
+  let js = []; try { js = JSON.parse(localStorage.getItem(K_JUZ) || '[]'); } catch (e) { js = []; }
+  if (!Array.isArray(js) || !js.length) return null;
+  const a = new Array(1208).fill('-');
+  js.forEach((j) => { if (j >= 1 && j <= 30) for (let p = JUZ_PAGES[j - 1]; p <= juzEndPage(j); p++) { a[(p - 1) * 2] = 'o'; a[(p - 1) * 2 + 1] = 'o'; } });
+  const m = { pages: a.join(''), ayahs: '' };
+  try { localStorage.setItem(K_MAP, JSON.stringify(m)); localStorage.removeItem(K_JUZ); } catch (e) { /* */ }
+  return m;
+}
+const hasMem = (pages) => !!pages && /o/.test(pages);
+/* The picker's map: memorised halves as 'o'. */
+function mapPages() { const m = readMap(); return m && hasMem(m.pages) ? m.pages : null; }
+/* Whole juz memorised, and how many other juz in part. */
+function memText(pages) {
+  const full = [], part = [];
+  for (let j = 1; j <= 30; j++) {
+    let on = 0, all = 0;
+    for (let p = JUZ_PAGES[j - 1]; p <= juzEndPage(j); p++) for (const h of [(p - 1) * 2, (p - 1) * 2 + 1]) { all++; if (pages[h] !== '-') on++; }
+    if (on === all) full.push(j); else if (on) part.push(j);
+  }
+  const bits = [];
+  if (full.length) bits.push('Juz ' + juzText(full));
+  if (part.length) bits.push((full.length ? 'parts of ' : 'Parts of ') + part.length + ' juz' + (part.length > 1 ? '' : ''));
+  return bits.join(', and ');
+}
+function juzText(js) {
+  if (!js.length) return '';
+  const s = js.slice().sort((a, b) => a - b), out = []; let i = 0;
+  while (i < s.length) { let j = i; while (j + 1 < s.length && s[j + 1] === s[j] + 1) j++; out.push(i === j ? '' + s[i] : s[i] + '–' + s[j]); i = j + 1; }
+  return out.join(', ');
+}
+
+/* ── cards under the games ── */
+function homeExtra() {
+  const m = readMap(), on = m && hasMem(m.pages);
+  const mine = `<div class="zp-card"><h3>What I have memorised</h3>
+    ${on ? `<p>${E(memText(m.pages))}. “All memorised” in the range picker plays just these.</p>` : '<p>Mark what you know on the memorisation map, by juz, page or surah, and the range picker can play just that. Saved on this device only.</p>'}
+    <div class="zp-row"><button class="zp-b" data-a="zpjuz">${on ? 'Change' : 'Mark what I know'}</button></div></div>`;
+  const learn = `<div class="zp-card"><h3>Memorising the Quran?</h3>
+    <p>Tehfiz helps hifz teachers and students keep track of lessons, mistakes and revision. These puzzles come from it.</p>
+    <div class="zp-row"><a class="zp-a" href="/">About Tehfiz ›</a></div></div>`;
+  const note = '<p class="tzq-note" style="margin:14px 2px 0;">' + (me()
+    ? 'Signed in as ' + E(me().name || me().email || 'you') + '. Your rounds, streak and milestones are still kept in this browser only for now.'
+    : 'You are playing as a guest: your rounds, streak and milestones are kept in this browser only.') +
+    ' Quran text: api.quran.com. Look-alike ayahs: Quranic Universal Library.</p>';
+  return `<div class="zp-cards">${mine}${learn}</div>${note}`;
+}
+function topHtml() {
+  const inst = window.TehfizPWA && TehfizPWA.canOffer && TehfizPWA.canOffer() && !(TehfizPWA.isStandalone && TehfizPWA.isStandalone());
+  return (inst ? '<button class="zp-topb" data-a="zpinstall">Install</button>' : '') +
+    '<button class="zp-topb zp-mem" data-a="zpjuz">My memorised</button>' +
+    (me() ? '<span class="zp-top-apps">' + apps() + '</span>' : '') +
+    (me() ? '<button class="zp-topb zp-av" data-a="zpacct" aria-label="Account: ' + E(me().name || me().email || '') + '" title="Account">' + E(initial()) + '</button>'
+          : '<button class="zp-topb" data-a="zpacct">Sign in</button>') +
+    '<button class="zp-topb zp-gear" data-a="zpset" aria-label="Settings" title="Settings">⚙</button>';
+}
+/* ── z6: the Tehfiz account (optional) ── */
+const A = () => window.TehfizAccount || null;
+const me = () => (A() && A().token() && A().me()) || null;
+const initial = () => (String((me() && (me().name || me().email)) || '?').trim().charAt(0) || '?').toUpperCase();
+const apps = () => (window.TehfizHeader && TehfizHeader.appSwitcherHtml ? TehfizHeader.appSwitcherHtml('puzzles') : '');
+const hasRole = (r) => !!(me() && (me().roles || []).includes(r));
+let setTab = 'look', acctStep = '', acctErr = '', confirmAdult = null;
+/* ── z3: settings, just the look: theme and light/dark (TehfizTheme / TehfizMode draw and handle the buttons) ── */
+function openSet(tab) {
+  setTab = tab || 'look'; acctStep = ''; acctErr = ''; confirmAdult = null;
+  const s = document.getElementById('zpSheet');
+  s.setAttribute('aria-label', 'Settings');
+  s.classList.add('open');
+  drawSet();
+  const f = s.querySelector('.zp-tab[aria-selected="true"]'); if (f) f.focus();
+}
+function drawSet() {
+  const s = document.getElementById('zpSheet'); if (!s.classList.contains('open')) return;
+  const tab = (id, label) => `<button class="zp-tab" role="tab" data-z="tab" data-t="${id}" aria-selected="${setTab === id}">${label}</button>`;
+  const look = `<h3>Light or dark</h3><div class="tz-mode-choice" id="modeChoice"></div>
+    <h3>Theme</h3><div class="tz-theme-choice" id="themeChoice"></div>
+    <p>The puzzle colours stay the same in every theme. Your choice is kept on this device, and the Tehfiz apps here use it too.</p>`;
+  s.innerHTML = `<div class="zp-sh zp-set"><h2>Settings</h2>
+    <div class="zp-tabs" role="tablist">${tab('account', 'Account')}${tab('look', 'Look')}</div>
+    ${setTab === 'account' ? acctHtml() : look}
+    <div class="zp-row"><button class="zp-b zp-mem2" data-z="mem">My memorised</button><span class="zp-sp"></span><button class="zp-b pri" data-z="cancel">Done</button></div></div>`;
+  if (setTab === 'look') { if (window.TehfizMode) TehfizMode.render(); if (window.TehfizTheme) TehfizTheme.render(); }
+  else if (!me() && !acctStep) mountGoogle();
+}
+function acctHtml() {
+  const err = acctErr ? `<p class="zp-err" role="alert">${E(acctErr)}</p>` : '';
+  if (!A()) return '<p>Signing in is not available right now. The puzzles work without it.</p>';
+  if (acctStep === 'adult') return `<p><strong>Are you 18 or over?</strong></p>
+    <p>Tehfiz accounts are for adults. Without one, the puzzles still work: everything stays in this browser.</p>
+    <div class="zp-row"><button class="zp-b pri" data-z="adult">I’m 18 or over</button><button class="zp-b" data-z="aback">Back</button></div>
+    <p>Nothing is saved until you confirm. <a class="zp-a" href="/privacy/#accounts" target="_blank" rel="noopener">What we keep</a></p>${err}`;
+  const m = me();
+  if (!m) return `<p><strong>Signing in is optional.</strong> You can play every puzzle without it.</p>
+    <p>Sign in with Google to keep a Tehfiz account for your puzzles. If you already use Tehfiz to learn, use the same Google account and you can move between the apps. Signing in here doesn’t start a hifz record.</p>
+    <div class="zp-gbtn" id="zpGoogle"></div>${err}
+    <p>For adults 18 or over. For now your rounds, streak and milestones stay in this browser either way. <a class="zp-a" href="/privacy/#accounts" target="_blank" rel="noopener">What we keep</a></p>`;
+  const learner = hasRole('learner') || hasRole('parent');
+  const sw = apps();
+  const del = acctStep === 'delete'
+    ? `<div class="zp-del"><p><strong>Delete your Tehfiz account?</strong> This removes the account and everything kept with it on our server. The rounds in this browser stay. Type DELETE to confirm.</p>
+       <div class="zp-row"><input id="zpDel" autocomplete="off" aria-label="Type DELETE"><button class="zp-b pri" data-z="delgo">Delete account</button><button class="zp-b" data-z="aback">Cancel</button></div></div>`
+    : '';
+  return `<div class="zp-who"><span class="zp-avb" aria-hidden="true">${E(initial())}</span><span><b>${E(m.name || 'Signed in')}</b><small>${E(m.email || '')}</small></span></div>
+    ${sw ? sw : `<p>Memorising the Quran? <a class="zp-a" href="/app/student/?start=learner">Start a hifz record in Learn ›</a> It’s optional and free.</p>`}
+    <p>Your rounds, streak and milestones are kept in this browser for now. Keeping them on your account, across devices, comes in a later update.</p>
+    ${learner ? '<p>Your account’s data and deletion are under Settings → Account in Learn.</p>' : ''}
+    ${del || `<div class="zp-row"><button class="zp-b" data-z="signout">Sign out</button>${learner ? '' : '<button class="zp-b" data-z="export">Download my data</button><button class="zp-b" data-z="delete">Delete account</button>'}</div>`}${err}`;
+}
+function mountGoogle() {
+  const host = document.getElementById('zpGoogle'); if (!host || !A()) return;
+  A().mountButton(host, {
+    role: 'puzzles',   // Puzzles sign-up gives only Puzzles: no learner role, no record
+    onNeedsAdult: (confirm) => { confirmAdult = confirm; acctStep = 'adult'; acctErr = ''; drawSet(); },
+    onDone: () => { acctStep = ''; acctErr = ''; confirmAdult = null; drawSet(); },
+    onError: (msg) => { acctErr = msg || 'Sign-in failed.'; acctStep = ''; drawSet(); },
+  });
+}
+async function acctAction(z) {
+  if (z === 'adult' && confirmAdult) { const c = confirmAdult; confirmAdult = null; acctStep = ''; c(); return; }
+  if (z === 'aback') { acctStep = ''; acctErr = ''; confirmAdult = null; drawSet(); return; }
+  if (z === 'signout') { acctStep = ''; A().signOut(); return; }   // onChange redraws
+  if (z === 'delete') { acctStep = 'delete'; acctErr = ''; drawSet(); const i = document.getElementById('zpDel'); if (i) i.focus(); return; }
+  if (z === 'delgo') {
+    const v = (document.getElementById('zpDel') || {}).value || '';
+    if (v.trim() !== 'DELETE') { acctErr = 'Type DELETE in capitals to confirm.'; drawSet(); return; }
+    try { await A().deleteAccount(); acctStep = ''; acctErr = ''; } catch (e) { acctErr = e.message || 'Could not delete the account.'; }
+    drawSet(); return;
+  }
+  if (z === 'export') {
+    try {
+      const d = await A().exportData();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
+      const a = document.createElement('a'); a.href = url; a.download = 'tehfiz-account.json'; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    } catch (e) { acctErr = e.message || 'Could not download your data.'; drawSet(); }
+  }
+}
+/* sign in, out or a role change, here or in another tab: redraw the bar, the note and the sheet */
+function onAccount() { if (TehfizPuzzles.redrawHome) TehfizPuzzles.redrawHome(); drawSet(); }
+if (A()) A().onChange(onAccount);
+window.addEventListener('storage', (e) => { if (e.key === 'tehfiz_account_token' || e.key === 'tehfiz_account_me') location.reload(); });
+
+/* ── the map sheet (z2): the memorisation map, plain ── */
+let draft = null;
+function openJuz() {
+  const m = readMap() || { pages: TehfizMap.empty(), ayahs: '' };
+  draft = { pages: m.pages, ayahs: m.ayahs || '', was: hasMem(m.pages) };
+  const s = document.getElementById('zpSheet');
+  s.setAttribute('aria-label', 'What I have memorised');
+  s.innerHTML = `<div class="zp-sh zp-shmap"><h2>What have you memorised?</h2>
+    <p>Tap ○ to mark a whole juz, or tap a juz to mark single pages. By surah marks surahs or ayahs. Kept on this device only.</p>
+    <div id="zpMap"></div>
+    <div class="zp-row"><button class="zp-b" data-z="none">Clear all</button><span class="zp-sp"></span><button class="zp-b" data-z="cancel">Cancel</button><button class="zp-b pri" data-z="save">Save</button></div></div>`;
+  s.classList.add('open');
+  drawMap();
+}
+function drawMap() {
+  TehfizMap.render(document.getElementById('zpMap'), { pages: draft.pages, ayahs: draft.ayahs, editable: true, plain: true, recentAuto: true,
+    onChange: (pages, _auto, ayahs) => { draft.pages = pages; draft.ayahs = ayahs || ''; } });
+}
+function closeJuz() { const s = document.getElementById('zpSheet'); s.classList.remove('open'); s.innerHTML = ''; draft = null; }
+function saveJuz() {
+  const was = draft.was, on = hasMem(draft.pages);
+  try { localStorage.setItem(K_MAP, JSON.stringify({ pages: draft.pages, ayahs: draft.ayahs })); } catch (er) { /* private mode */ }
+  closeJuz();
+  // the first time, or when the range was "All memorised": play what they know
+  const cur = (JSON.parse(localStorage.getItem('tehfiz_puzzle_prefs') || '{}').portion || {}).label;
+  if (on && (!was || cur === 'All memorised') && TehfizPuzzles.defaultPortion) TehfizPuzzles.setRange(TehfizPuzzles.defaultPortion());
+  else if (!on && cur === 'All memorised') TehfizPuzzles.setRange({ a: 1, b: 6236, only: null, label: 'Whole Quran' });
+  TehfizPuzzles.closeHome(); TehfizPuzzles.home();
+}
+document.getElementById('zpSheet').addEventListener('click', (e) => {
+  if (e.target.id === 'zpSheet') { closeJuz(); return; }
+  const b = e.target.closest('button[data-z]'); if (!b) return;
+  if (b.dataset.z === 'none') { draft.pages = TehfizMap.empty(); draft.ayahs = ''; const el = document.getElementById('zpMap'); if (el) el._tzm = null; drawMap(); return; }
+  if (b.dataset.z === 'cancel') { closeJuz(); return; }
+  if (b.dataset.z === 'mem') { closeJuz(); openJuz(); return; }
+  if (b.dataset.z === 'tab') { setTab = b.dataset.t; acctStep = ''; acctErr = ''; drawSet(); const f = document.querySelector('#zpSheet .zp-tab[aria-selected="true"]'); if (f) f.focus(); return; }
+  if (['adult', 'aback', 'signout', 'delete', 'delgo', 'export'].includes(b.dataset.z)) { acctAction(b.dataset.z); return; }
+  if (b.dataset.z === 'save') saveJuz();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('zpSheet').classList.contains('open')) { e.preventDefault(); e.stopImmediatePropagation(); closeJuz(); } }, true);
+
+function onHomeAction(a) {
+  if (a === 'zpjuz') openJuz();
+  else if (a === 'zpset') openSet('look');
+  else if (a === 'zpacct') openSet('account');
+  else if (a === 'zpinstall' && window.TehfizPWA) TehfizPWA.install();
+}
+
+/* ── start ── */
+TehfizPuzzles.init({ app: 'puzzles', standalone: true, who: null, goVerse: null, pickRange: null, mapPages, memLabel: 'Memorised', topHtml, homeExtra, onHomeAction });
+document.getElementById('zpLoad').remove();
+TehfizPuzzles.home();
+if (me() && A().refresh) A().refresh();   // roles may have changed in another app (e.g. became a learner)
+if (window.TehfizPWA) TehfizPWA.register('/puzzles/sw.js', '/puzzles/');
+window.addEventListener('beforeinstallprompt', () => setTimeout(() => TehfizPuzzles.redrawHome && TehfizPuzzles.redrawHome(), 50));
+})();
+</script>
+</body>
+</html>

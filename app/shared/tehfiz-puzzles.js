@@ -1,5 +1,14 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   tehfiz-puzzles.js — TehfizPuzzles — pz1 (15 Dec 2026)
+   tehfiz-puzzles.js — TehfizPuzzles — pz1 (15 Dec 2026), now pz15
+
+   pz15: the Play buttons' labels are centred (Emad).
+
+   pz14: also runs as the standalone Tehfiz Puzzles app (/puzzles/). With
+   cfg.standalone the home IS the page: no ✕, Esc and Q leave it open, and the
+   app adds its own top-bar buttons (cfg.topHtml) and cards below the games
+   (cfg.homeExtra), whose data-a clicks go to cfg.onHomeAction. The picker's
+   quick buttons show only the kinds the map has (a guest's map is all 'o',
+   labelled cfg.memLabel). "Competing with other students" now says others.
 
    The Puzzles half of Practice & Puzzles, and the portion picker both halves
    use. Loaded by the viewer and the teacher app, after tehfiz-practice.js.
@@ -47,9 +56,21 @@
    PAGE_FIRST_VERSE_ABS, absVerse, verseFromAbs, keyAbs, juzForVerse from
    tehfiz-shared.js and TehfizMap (halfKeys) when the map module is loaded.
    ═══════════════════════════════════════════════════════════════════════════ */
+/* pz16 (Emad chose look A, 16 Dec): the home is a game board. Each puzzle has its own colour
+   and picture (the same in every theme, so a puzzle is always recognisable); the page, cards,
+   top-bar rule, range outline and progress bars follow the app theme, light and dark. The
+   streak sits in the top bar and a week card; a Next milestone card shows how far to go.
+   pz17 (Emad approved the mock-ups, 16 Dec): the puzzles themselves in look A. A round wears its
+   puzzle's colour (name chip, rule under the bar, progress squares, buttons); the ayah sits in a
+   card; options are numbered tiles that turn green or red; a result bar gives the points. Round
+   end: a score ring. Milestones, recent rounds, the milestones page, the celebration and the
+   shared pictures follow, each milestone coloured by what it is for.
+   pz18 (Emad): Recent rounds is as tall as Milestones and scrolls inside; See all opens a rounds
+   page: every round, grouped by day with the day's count and best, a puzzle filter, earlier days
+   on request. */
 (function () {
 'use strict';
-const VERSION = 'pz13';
+const VERSION = 'pz18';
 const K_LOG = 'tehfiz_puzzle_log';     // [{at, app, who, kind, mode, label, n, score, max, items:[{ref, guess, pts, hint}]}]
 const K_PREF = 'tehfiz_puzzle_prefs';  // {mode, portion:{a, b, only:[...]|null, label}}
 const LOG_MAX = 1000, ITEMS_KEEP = 200;   // pz3: a longer history; answers kept for the latest 200 rounds
@@ -62,7 +83,7 @@ const ROUND_MAX = 25000, PER_RIGHT = 2000, PER_RUN = 500;
 const choiceScore = (right, run) => right * PER_RIGHT + run * PER_RUN;
 const TWINS_URL = '/app/shared/data/twins.json?v=tw1';
 
-let cfg = { app: 'viewer', mapPages: null, who: null, goVerse: null, pickRange: null, onClose: null };
+let cfg = { app: 'viewer', mapPages: null, who: null, goVerse: null, pickRange: null, onClose: null, standalone: false, topHtml: null, homeExtra: null, onHomeAction: null, memLabel: null };
 let prefs = (() => { try { return Object.assign({ mode: 'page' }, JSON.parse(localStorage.getItem(K_PREF) || '{}')); } catch (e) { return { mode: 'page' }; } })();
 const savePrefs = () => { try { localStorage.setItem(K_PREF, JSON.stringify(prefs)); } catch (e) { /* private mode */ } };
 
@@ -186,7 +207,7 @@ function bar(st) {   // the juz's memorisation, as a thin bar under the number
 function drawPick() {
   const s = $('tzqPick'); if (!s || !PK) return;
   const m = mapStr(), sel = PK.sel;
-  const q = QUICK.filter(([k]) => m || k === 'clear');
+  const q = QUICK.filter(([k]) => k === 'clear' || (m && (k === 'mem' || (quickSet(k, m).size && quickSet(k, m).size < quickSet('mem', m).size))));   // pz14: only kinds the map has, and not one that is all of it
   let cells = '';
   for (let j = 1; j <= 30; j++) {
     const st = cellStat(j, m, sel);
@@ -213,7 +234,7 @@ function drawPick() {
   s.innerHTML = `<div class="tzq-card tzq-pick">
     <div class="tzq-head"><b>${E(PK.title)}</b><span class="tzq-sp"></span><kbd class="tzq-k">Esc</kbd></div>
     <div class="tzq-quick">${q.map(([k, n]) => `<button class="tzq-btn tzq-sm" data-q="${k}">${n}</button>`).join('')}<span class="tzq-sp"></span><button class="tzq-btn tzq-sm" data-q="all">Whole Quran</button></div>
-    ${m ? `<div class="tzq-legend"><span class="tzq-lo">Old</span><span class="tzq-lr">Recent</span><span class="tzq-ln">New</span><span class="tzq-ls">Chosen</span></div>` : '<div class="tzq-note">Tap a juz to choose it, or tap Whole Quran.</div>'}
+    ${m ? `<div class="tzq-legend">${m.includes('o') ? `<span class="tzq-lo">${E(cfg.memLabel || 'Old')}</span>` : ''}${m.includes('r') ? '<span class="tzq-lr">Recent</span>' : ''}${m.includes('n') ? '<span class="tzq-ln">New</span>' : ''}<span class="tzq-ls">Chosen</span></div>` : '<div class="tzq-note">Tap a juz to choose it, or tap Whole Quran.</div>'}
     <div class="tzq-map">${cells}</div>
     <button class="tzq-link" data-a="more" aria-expanded="${PK.more}">${PK.more ? 'Less detail ▴' : 'More detail ▾'}</button>
     ${more}
@@ -471,7 +492,7 @@ function whereHtml() {
     </div>`;
   }
   const step = c.done ? '' : !c.gj ? 'Which juz?' : G.mode === 'page' ? (!c.gp ? `Which page of juz ${c.gj}?` : 'Check your guess') : (!c.gs ? 'Which surah?' : !c.ga ? `Which ayah of ${sname(c.gs)}?` : 'Check your guess');
-  const res = c.res ? `<div class="tzq-res">
+  const res = c.res ? `<div class="tzq-res ${c.res.pts >= 4000 ? 'ok' : c.res.pts >= 1500 ? 'mid' : 'no'}">
       <b class="tzq-big ${c.res.pts >= 4000 ? 'good' : c.res.pts >= 1500 ? 'mid' : 'far'}">+${fmt(c.res.pts)}</b>
       <div class="tzq-meter"><i style="width:${(c.res.pts / MAXP * 100).toFixed(1)}%"></i></div>
       ${stripHtml(c.res.gPos, c.res.aPos)}
@@ -635,9 +656,9 @@ function endsHtml() {
     <div class="tzq-passage" dir="rtl" lang="ar">${c.done ? qtext(c.v, Math.max(0, c.v.words.length - EN.e[a.fam].n - 30)) : c.cueHtml}</div>
     <div class="tzq-opts">${c.opts.map((o, i) => {
       const cls = !c.done ? '' : o === a ? ' right' : i === c.pick ? ' wrong' : ' dim';
-      return `<button class="tzq-opt${cls}" data-o="${i}" ${c.done ? 'tabindex="-1"' : ''}><kbd class="tzq-k">${i + 1}</kbd><span dir="rtl" lang="ar">${o.html}</span>${c.done ? `<small>${o === a ? 'this ayah' : 'as in ' + o.s + ':' + o.a}</small>` : ''}</button>`;
+      return `<button class="tzq-opt${cls}" data-o="${i}" ${c.done ? 'tabindex="-1"' : ''}>${optBadge(c, o, i, a)}<span dir="rtl" lang="ar">${o.html}</span>${c.done ? `<small>${o === a ? 'this ayah' : 'as in ' + o.s + ':' + o.a}</small>` : ''}</button>`;
     }).join('')}</div>
-    ${c.done ? `<div class="tzq-res"><b class="tzq-big ${ok ? 'good' : 'far'}">${ok ? 'Right' : 'Not this time'}</b>
+    ${c.done ? `<div class="tzq-res ${ok ? 'ok' : 'no'}"><b class="tzq-big ${ok ? 'good' : 'far'}">${ok ? 'Right!' : 'Not this time'}</b>${ok ? `<span class="tzq-ptchip">+${fmt(PER_RIGHT)}</span>` : ''}
       <div>${EN.e[a.fam].c === 1 ? 'Only this ayah ends this way.' : EN.e[a.fam].c + ' ayahs end this way.'}${G.streak > 1 ? ` ${G.streak} in a row.` : ''}</div>
       ${cfg.goVerse ? `<div><button class="tzq-btn tzq-sm" data-a="open">Open it in the mushaf</button></div>` : ''}</div>` : ''}
     <div class="tzq-acts"><span class="tzq-sp"></span>${c.done ? `<button class="tzq-btn tzq-pri" data-a="next">${G.n >= KINDS[G.kind].n ? 'See the round' : 'Next ayah'} <kbd>Space</kbd></button>` : `<span class="tzq-note tzq-keys">Pick with 1–${c.opts.length} or tap</span>`}</div>`;
@@ -651,9 +672,9 @@ function twinsHtml() {
     ${c.prev ? `<div class="tzq-note">It comes after:</div><div class="tzq-passage tzq-small" dir="rtl" lang="ar">${c.cueText}</div>` : `<div class="tzq-note">It opens the surah.</div>`}
     <div class="tzq-opts">${c.opts.map((o, i) => {
       const cls = !c.done ? '' : o === a ? ' right' : i === c.pick ? ' wrong' : ' dim';
-      return `<button class="tzq-opt${cls}" data-o="${i}" ${c.done ? 'tabindex="-1"' : ''}><kbd class="tzq-k">${i + 1}</kbd><span dir="rtl" lang="ar">${words(o)}</span>${c.done ? `<small>${o.s}:${o.a}</small>` : ''}</button>`;
+      return `<button class="tzq-opt${cls}" data-o="${i}" ${c.done ? 'tabindex="-1"' : ''}>${optBadge(c, o, i, a)}<span dir="rtl" lang="ar">${words(o)}</span>${c.done ? `<small>${o.s}:${o.a}</small>` : ''}</button>`;
     }).join('')}</div>
-    ${c.done ? `<div class="tzq-res"><b class="tzq-big ${right ? 'good' : 'far'}">${right ? 'Right' : 'Not this time'}</b>
+    ${c.done ? `<div class="tzq-res ${right ? 'ok' : 'no'}"><b class="tzq-big ${right ? 'good' : 'far'}">${right ? 'Right!' : 'Not this time'}</b>${right ? `<span class="tzq-ptchip">+${fmt(PER_RIGHT)}</span>` : ''}
       <div>${E(sname(a.s))} ${a.s}:${a.a} is the one marked right. The marked words are where its twin${c.opts.length > 2 ? 's differ' : ' differs'}${c.opts.filter((o) => o !== a).map((o) => ' (' + o.s + ':' + o.a + ')').join('')}.${G.streak > 1 ? ` ${G.streak} in a row.` : ''}</div>
       ${cfg.goVerse ? `<div><button class="tzq-btn tzq-sm" data-a="open">Open it in the mushaf</button></div>` : ''}</div>` : ''}
     <div class="tzq-acts"><span class="tzq-note">Look-alikes from the Quranic Universal Library</span><span class="tzq-sp"></span>${c.done ? `<button class="tzq-btn tzq-pri" data-a="next">${G.n >= KINDS[G.kind].n ? 'See the round' : 'Next ayah'} <kbd>Space</kbd></button>` : `<span class="tzq-note tzq-keys">Pick with 1–${c.opts.length} or tap</span>`}</div>`;
@@ -661,35 +682,51 @@ function twinsHtml() {
 function flowHtml() {
   const c = G.cur;
   const right = c.done && c.opts[c.pick] === c.nxt;
-  return `<div class="tzq-step">What comes after this ayah?</div>
+  return `<div class="tzq-step">What comes next?</div>
     <div class="tzq-passage" dir="rtl" lang="ar">${c.cueText}</div>
     <div class="tzq-opts">${c.opts.map((o, i) => {
       const cls = !c.done ? '' : o === c.nxt ? ' right' : i === c.pick ? ' wrong' : ' dim';
-      return `<button class="tzq-opt${cls}" data-o="${i}" ${c.done ? 'tabindex="-1"' : ''}><kbd class="tzq-k">${i + 1}</kbd><span dir="rtl" lang="ar">${c.done && o === c.nxt ? qtext(o) : qtext(o, 0, c.k) + (o.words.length > c.k ? MORE : '')}</span>${c.done ? `<small>${o.s}:${o.a}</small>` : ''}</button>`;
+      return `<button class="tzq-opt${cls}" data-o="${i}" ${c.done ? 'tabindex="-1"' : ''}>${optBadge(c, o, i, c.nxt)}<span dir="rtl" lang="ar">${c.done && o === c.nxt ? qtext(o) : qtext(o, 0, c.k) + (o.words.length > c.k ? MORE : '')}</span>${c.done ? `<small>${o.s}:${o.a}</small>` : ''}</button>`;
     }).join('')}</div>
-    ${c.done ? `<div class="tzq-res"><b class="tzq-big ${right ? 'good' : 'far'}">${right ? 'Right' : 'Not this time'}</b>
+    ${c.done ? `<div class="tzq-res ${right ? 'ok' : 'no'}"><b class="tzq-big ${right ? 'good' : 'far'}">${right ? 'Right!' : 'Not this time'}</b>${right ? `<span class="tzq-ptchip">+${fmt(PER_RIGHT)}</span>` : ''}
       <div>${E(sname(c.cue.s))} ${c.cue.s}:${c.cue.a} is followed by ${c.nxt.s}:${c.nxt.a}${G.streak > 1 ? ` · ${G.streak} in a row` : ''}.</div>
       ${cfg.goVerse ? `<div><button class="tzq-btn tzq-sm" data-a="open">Open it in the mushaf</button></div>` : ''}</div>` : ''}
     <div class="tzq-acts"><span class="tzq-sp"></span>${c.done ? `<button class="tzq-btn tzq-pri" data-a="next">${G.n >= KINDS[G.kind].n ? 'See the round' : 'Next ayah'} <kbd>Space</kbd></button>` : '<span class="tzq-note tzq-keys">Pick with 1–4 or tap</span>'}</div>`;
 }
 
 /* shared frame ──────────────────────────────────────────────────────────── */
+// pz17: one square per question: ticked, crossed, or (Spot the Spot) filled by how close it was
+function pipsHtml(num) {
+  const K = KINDS[G.kind]; let h = '';
+  for (let i = 0; i < K.n; i++) {
+    const x = G.items[i];
+    if (x) {
+      if (G.kind === 'where') { const f = x.pts / MAXP; h += `<i class="${f >= 0.5 ? 'ok' : 'no'}" title="${fmt(x.pts)}">${f >= 0.8 ? '✓' : f >= 0.5 ? '≈' : '✕'}</i>`; }
+      else h += `<i class="${x.pts ? 'ok' : 'no'}">${x.pts ? '✓' : '✕'}</i>`;
+    } else h += i === num - 1 && !(G.cur && G.cur.done) ? `<i class="cur">${i + 1}</i>` : '<i></i>';
+  }
+  return `<div class="tzq-pips" role="img" aria-label="${G.kind === 'where' ? 'Passage' : 'Ayah'} ${num} of ${K.n}"><span class="tzq-pipr">${h}</span><span class="tzq-note">${G.kind === 'where' ? 'Passage' : 'Ayah'} ${num} of ${K.n}</span></div>`;
+}
+// pz17: the number badge turns into a tick or a cross once answered
+function optBadge(c, o, i, right) { return `<kbd class="tzq-k">${!c.done ? i + 1 : o === right ? '✓' : i === c.pick ? '✕' : i + 1}</kbd>`; }
 function draw() {
   const root = $('tzqGame'); if (!root || !G) return;
   const K = KINDS[G.kind];
   const ae = document.activeElement, typing = ae && ae.id === 'tzqAyah';
   const caret = typing ? ae.selectionStart : null;
-  const scoreTxt = `${fmt(G.score)} <small>/ ${fmt(ROUND_MAX)}</small>`;
+  const scoreTxt = `${fmt(G.score)}<small> / ${fmt(ROUND_MAX)}</small>`;
   const num = Math.min(G.n + (G.cur && !G.cur.done ? 1 : 0), K.n) || 1;
   let body;
   if (G.done) body = summaryHtml();
   else if (G.busy && !G.cur) body = '<div class="tzq-wait">Finding a passage…</div>';
   else if (!G.cur || G.cur.error) body = `<div class="tzq-wait">The Quran text could not be loaded. Check the connection and try again.<div class="tzq-acts"><button class="tzq-btn tzq-pri" data-a="retry">Try again</button></div></div>`;
   else body = G.kind === 'where' ? whereHtml() : G.kind === 'flow' ? flowHtml() : G.kind === 'ends' ? endsHtml() : twinsHtml();
-  root.innerHTML = `<div class="tzq-top"><div class="tzq-topin"><b>${K.name}</b>${G.kind === 'where' ? `<span class="tzq-pill">${G.mode === 'ayah' ? 'Surah &amp; ayah' : 'By page'}</span>` : ''}<span class="tzq-pill tzq-por">${E(G.range.label || '')}</span><span class="tzq-sp"></span>
-      ${G.done ? '' : `<span class="tzq-pill"><span class="tzq-wd">${G.kind === 'where' ? 'Passage' : 'Ayah'}</span> <b>${num}</b>/${K.n}</span>`}<span class="tzq-pill"><span class="tzq-wd">Score</span> <b>${scoreTxt}</b></span>
+  root.className = 'tzq-game open tzq-c-' + G.kind;   // pz17: the round wears its puzzle's colour
+  const run = CHOICE.has(G.kind) && !G.done ? `<span class="tzq-pill tzq-run" title="Right in a row"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3-1-5 1-8z" fill="#ff8a3d"/></svg>Run ${G.streak}</span>` : '';
+  root.innerHTML = `<div class="tzq-top tzq-gtop"><div class="tzq-topin"><b class="tzq-gchip">${K.name}</b>${G.kind === 'where' ? `<span class="tzq-pill tzq-wd">${G.mode === 'ayah' ? 'Surah &amp; ayah' : 'By page'}</span>` : ''}<span class="tzq-pill tzq-por">${E(G.range.label || '')}</span><span class="tzq-sp"></span>
+      ${run}<span class="tzq-gscore" aria-label="Score">${scoreTxt}</span>
       <button class="tzq-x" data-a="close" aria-label="Close">✕</button></div></div>
-    <div class="tzq-frame"><div class="tzq-body${G.busy ? ' busy' : ''}">${body}</div></div>`;
+    <div class="tzq-frame">${G.done ? '' : pipsHtml(num)}<div class="tzq-body${G.busy ? ' busy' : ''}">${body}</div></div>`;
   if (typing) { const q = $('tzqAyah'); if (q) { q.focus(); try { q.setSelectionRange(caret, caret); } catch (e) { /* number inputs */ } } }
   else if (G.kind === 'where' && G.cur && G.cur.gs && !G.cur.ga && !G.cur.done) { const q = $('tzqAyah'); if (q) q.focus(); }
 }
@@ -806,7 +843,7 @@ function confetti(n) {
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const root = $('tzqGame'); if (!root) return;
   const box = document.createElement('div'); box.className = 'tzq-confetti'; box.setAttribute('aria-hidden', 'true');
-  const C = ['#c9a227', '#3e9b2f', '#b8560c', '#2f6db5', '#e8e9ea', '#a33b6b'];
+  const C = ['#2f6fb0', '#187a62', '#8a3d74', '#e0a526', '#ff8a3d', '#e8e9ea'];   // pz17: the puzzle colours
   let h = '';
   for (let i = 0; i < n; i++) {
     const x = Math.random() * 100, d = 1.6 + Math.random() * 1.6, dl = Math.random() * 0.5, r = Math.round(Math.random() * 720 - 360), dx = Math.round(Math.random() * 160 - 80);
@@ -826,14 +863,18 @@ function summaryHtml() {
   const cele = popOn() ? `<div class="tzq-mpop" role="dialog" aria-modal="true" aria-label="${G.perfect ? 'Perfect round' : 'Milestone reached'}"><div class="tzq-cele">
       ${G.perfect ? `<div class="tzq-celeh">Perfect round!</div><div class="tzq-perf">${fmt(G.score)} <small>/ ${fmt(ROUND_MAX)}</small></div><div><button class="tzq-btn tzq-pri" data-a="pshare">Share</button></div>` : ''}
       ${ms.length ? `<div class="tzq-celeh${G.perfect ? ' tzq-celeh2' : ''}">${ms.length === 1 ? 'Milestone reached!' : ms.length + ' milestones reached!'}</div>
-      <div class="tzq-celeb">${ms.map(([i, n, , d]) => `<span class="tzq-bigbadge"><i>${i}</i><b>${E(n)}</b><small>${E(d || '')}</small><button class="tzq-btn tzq-pri tzq-sm" data-a="mshare" data-ms="${E(n)}">Share</button></span>`).join('')}</div>` : ''}
+      <div class="tzq-celeb">${ms.map(([i, n, , d]) => `<span class="tzq-bigbadge tzq-mk-${msKind(n)}"><i>${i}</i><b>${E(n)}</b><small>${E(d || '')}</small><button class="tzq-btn tzq-pri tzq-sm" data-a="mshare" data-ms="${E(n)}">Share</button></span>`).join('')}</div>` : ''}
       <div class="tzq-acts tzq-cacts"><button class="tzq-btn" data-a="mclose">Continue <kbd>↵</kbd></button></div></div></div>`
     : G.perfect ? `<div class="tzq-acts tzq-cacts2"><b>Perfect round!</b><button class="tzq-btn tzq-pri tzq-sm" data-a="pshare">Share</button></div>` : '';
+  // pz17: the score in a ring that fills as it appears, and chips for what made it
+  const R = 62, CIRC = 2 * Math.PI * R, frac = Math.max(0, Math.min(1, G.score / max));
+  const chips = (CHOICE.has(G.kind) ? `<span class="tzq-schip">${G.right || 0} of ${K.n} right · +${fmt((G.right || 0) * PER_RIGHT)}</span><span class="tzq-schip tzq-schip2">Run of ${G.best} · +${fmt(G.best * PER_RUN)}</span>` : `<span class="tzq-schip">${G.items.filter((x) => x.pts >= 4000).length} of ${K.n} close</span>`) +
+    (best && G.prevBest != null ? '<span class="tzq-schip tzq-schip3">New best</span>' : '');
   return `${cele}<div class="tzq-sumcard">
-    <div class="tzq-step">Round over</div>
-    <b class="tzq-big">${fmt(G.score)} <small>/ ${fmt(max)}</small></b>
-    <div class="tzq-meter"><i style="width:${(G.score / max * 100).toFixed(1)}%"></i></div>
-    <div class="tzq-note">${G.whole ? '<b>Whole Quran round.</b> ' : ''}${best ? (G.prevBest == null ? (G.whole ? 'Your first full whole-Quran round here.' : 'Your first full round here.') : (G.whole ? 'A new whole-Quran best!' : 'A new best round!')) : 'Your best ' + (G.whole ? 'whole-Quran round' : 'round on a chosen range') + ' so far: ' + fmt(G.prevBest) + '.'}${CHOICE.has(G.kind) ? ` ${G.right || 0} right × 2,000 + longest run of ${G.best} in a row × 500.` : ''}</div>
+    <div class="tzq-step">${E(K.name)} · round done</div>
+    <div class="tzq-ring"><svg viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="${R}" class="bg"/><circle cx="75" cy="75" r="${R}" class="fg" style="stroke-dasharray:${CIRC.toFixed(1)};--off:${(CIRC * (1 - frac)).toFixed(1)};--full:${CIRC.toFixed(1)}"/></svg><div><b>${fmt(G.score)}</b><small>of ${fmt(max)}</small></div></div>
+    <div class="tzq-schips">${chips}</div>
+    <div class="tzq-note">${G.whole ? '<b>Whole Quran round.</b> ' : ''}${best ? (G.prevBest == null ? (G.whole ? 'Your first full whole-Quran round here.' : 'Your first full round here.') : (G.whole ? 'A new whole-Quran best!' : 'A new best round!')) : 'Your best ' + (G.whole ? 'whole-Quran round' : 'round on a chosen range') + ' so far: ' + fmt(G.prevBest) + '.'}</div>
     <table class="tzq-tbl">${rows}</table>
     <div class="tzq-acts"><button class="tzq-btn" data-a="portion">Change portion</button><button class="tzq-btn" data-a="menu">Puzzles home</button><span class="tzq-sp"></span><button class="tzq-btn" data-a="done">Done</button><button class="tzq-btn tzq-pri" data-a="again">Play again <kbd>↵</kbd></button></div>
   </div>`;
@@ -908,25 +949,75 @@ function milestones(L, st) {
     ['100', '100 rounds', full.length >= 100, 'Finish 100 rounds.'],
   ].map((m) => { m[2] = m[2] || !!got[m[1]]; return m; });
 }
+// pz18: one round as a row (home list and the rounds page)
+function roundRow(x, when) {
+  const max = x.max || ROUND_MAX;
+  return `<div class="tzq-rrow tzq-c-${E(x.kind)}${x.full ? '' : ' part'}"><span class="tzq-rwhen">${E(when)}</span>
+    <span class="tzq-rname"><i></i><b>${E((KINDS[x.kind] || {}).name || x.kind)}</b>${x.kind === 'where' ? ' <small>' + (x.mode === 'ayah' ? 'surah &amp; ayah' : 'by page') + '</small>' : ''}${x.full ? '' : ' <small class="tzq-unf">unfinished</small>'}<span class="tzq-rpor">${x.whole ? '<span class="tzq-wq">Whole Quran</span>' : E(x.label || '')}</span></span>
+    <span class="tzq-rsc"><b>${fmt(x.score)}</b><span class="tzq-rbar"><i style="width:${Math.min(100, x.score / max * 100).toFixed(1)}%"></i></span></span></div>`;
+}
+// pz18: the rounds page: every round kept on this device, by day
+let rdPage = false, rdKind = 'all', rdDays = 14;
+function rdPageHtml() {
+  const L = logAll().filter((x) => rdKind === 'all' || x.kind === rdKind).slice().reverse();
+  const days = []; let cur = null;
+  L.forEach((x) => { const k = dayKey(tOf(x)); if (!cur || cur.k !== k) { cur = { k, t: tOf(x), rs: [] }; days.push(cur); } cur.rs.push(x); });
+  const today = dayStart(Date.now());
+  const dayName = (t) => { const d = dayStart(t), n = Math.round((today - d) / 864e5); return (n === 0 ? 'Today' : n === 1 ? 'Yesterday' : new Date(t).toLocaleDateString('en-GB', { weekday: 'long' })) + ' · ' + new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: new Date(t).getFullYear() === new Date().getFullYear() ? undefined : 'numeric' }); };
+  const hm = (t) => { const d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+  const shown = days.slice(0, rdDays);
+  const body = shown.map((d) => {
+    const full = d.rs.filter((x) => x.full), best = full.length ? Math.max(...full.map((x) => x.score)) : null;
+    return `<div class="tzq-hcard tzq-rday"><div class="tzq-grow"><h3>${E(dayName(d.t))}</h3><span class="tzq-sp"></span><span class="tzq-note">${full.length} full round${full.length === 1 ? '' : 's'}${d.rs.length > full.length ? ' · ' + (d.rs.length - full.length) + ' unfinished' : ''}${best != null ? ' · best ' + fmt(best) : ''}</span></div>
+      <div class="tzq-rlist">${d.rs.map((x) => roundRow(x, hm(tOf(x)))).join('')}</div></div>`;
+  }).join('');
+  const chip = (k, n) => `<button class="tzq-rf${k === 'all' ? '' : ' tzq-c-' + k}" data-a="rdkind" data-k="${k}" aria-pressed="${rdKind === k}">${k === 'all' ? '' : '<i></i>'}${n}</button>`;
+  const total = logAll().length;
+  return `<div class="tzq-top tzq-htop"><div class="tzq-topin"><button class="tzq-btn tzq-sm tzq-dark" data-a="rdback">‹ Puzzles</button><b>All rounds</b><span class="tzq-note tzq-dk">${total} kept on this device</span><span class="tzq-sp"></span>${cfg.standalone ? '' : '<button class="tzq-x" data-a="hclose" aria-label="Close">✕</button>'}</div></div>
+    <div class="tzq-frame tzq-hframe"><div class="tzq-rfilt" role="group" aria-label="Show">${chip('all', 'All puzzles')}${Object.keys(KINDS).map((k) => chip(k, KINDS[k].name)).join('')}</div>
+      ${body ? `<div class="tzq-rdays">${body}</div>` : '<p class="tzq-note">No rounds of this puzzle yet.</p>'}
+      ${days.length > rdDays ? `<div class="tzq-acts" style="justify-content:center"><button class="tzq-btn" data-a="rdmore">Show earlier days (${days.length - rdDays} more)</button></div>` : days.length ? '<p class="tzq-note" style="text-align:center">That is every round kept on this device (the latest 1,000).</p>' : ''}</div>`;
+}
+function openRounds(on) { rdPage = on; if (on) { rdKind = 'all'; rdDays = 14; } redrawHome(); const h = $('tzqHome'); if (h) { h.scrollTop = 0; const f = h.querySelector(on ? '[data-a="rdback"]' : '[data-a="hrounds"]'); if (f) f.focus({ preventScroll: true }); } }
+// pz17: each milestone is coloured by what it is for: a puzzle's own, streaks orange, the rest the theme's
+function msKind(name) {
+  if (/streak/.test(name)) return 'streak';
+  if (/Spot/.test(name)) return 'where';
+  if (/twins/i.test(name)) return 'twins';
+  if (/Flow/.test(name)) return 'flow';
+  if (/Seal/.test(name)) return 'ends';
+  return 'acc';
+}
+const MS_PAINT = { where: ['#2f6fb0', '#fff'], flow: ['#187a62', '#fff'], twins: ['#8a3d74', '#fff'], ends: ['#e0a526', '#17191c'], streak: ['#ff8a3d', '#17191c'], acc: ['#17191c', '#fff'] };
+function msProgress(name, L, st) {   // [have, need] where it can be counted
+  const full = L.filter((x) => x.full).length;
+  return { '3-day streak': [st.cur, 3], '7-day streak': [st.cur, 7], '30-day streak': [st.cur, 30], 'First round': [full, 1], '50 rounds': [full, 50], '100 rounds': [full, 100] }[name] || null;
+}
 function popOn() { return !!(G && G.done && !G.msSeen && ((G.newMs || []).length || G.perfect)); }
 /* pz12: sharing. Not a screenshot of the page: a square card drawn for the purpose, so it looks the same
    from any screen and carries nothing private (no name). Phones get the share sheet; elsewhere the
    picture is downloaded. */
-function cardBlob(o) {   // o: {kick, icon, title, line, foot}
+function cardBlob(o) {   // o: {kick, icon, title, line, foot, kind}; pz17: look A
   const W = 1080, c = document.createElement('canvas'); c.width = W; c.height = W;
-  const x = c.getContext('2d'), F = (w, z) => `${w} ${z}px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif`;
-  const g = x.createLinearGradient(0, 0, W, W); g.addColorStop(0, '#17191c'); g.addColorStop(1, '#3a3112'); x.fillStyle = g; x.fillRect(0, 0, W, W);
-  x.strokeStyle = 'rgba(201,162,39,.35)'; x.lineWidth = 3; x.strokeRect(48, 48, W - 96, W - 96);
-  x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillStyle = '#c9a227'; x.font = F(600, 34); x.fillText(o.kick, W / 2, 190);
-  x.beginPath(); x.arc(W / 2, 420, 150, 0, Math.PI * 2); x.fillStyle = '#c9a227'; x.fill();
-  x.lineWidth = 12; x.strokeStyle = '#fdf3d4'; x.stroke();
-  x.fillStyle = '#17191c'; x.font = F(700, o.icon.length > 2 ? 96 : 130); x.fillText(o.icon, W / 2, 426);
-  x.fillStyle = '#ffffff'; let z = 72; x.font = F(700, z); while (x.measureText(o.title).width > W - 180 && z > 40) { z -= 4; x.font = F(700, z); }
-  x.fillText(o.title, W / 2, 680);
-  x.fillStyle = 'rgba(232,233,234,.85)'; x.font = F(400, 38); x.fillText(o.line || '', W / 2, 765, W - 180);
-  x.fillStyle = 'rgba(232,233,234,.65)'; x.font = F(400, 32); x.fillText(o.foot || '', W / 2, 850, W - 180);
-  x.fillStyle = '#c9a227'; x.font = F(600, 38); x.fillText('Tehfiz Puzzles', W / 2, 950);
+  const x = c.getContext('2d'), F = (w, z) => `${w} ${z}px 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',Roboto,'Amiri','Noto Naskh Arabic',sans-serif`;
+  const [col, on] = MS_PAINT[o.kind] || MS_PAINT.acc;
+  const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+  x.fillStyle = '#f5f5f3'; x.fillRect(0, 0, W, W);
+  x.fillStyle = '#17191c'; x.fillRect(0, 0, W, 150);   // the top bar, with the four puzzle colours as the logo
+  [['#e0a526', 0, 0], ['#f5f5f3', 1, 0], ['#f5f5f3', 0, 1], ['#e0a526', 1, 1]].forEach(([f, i, j]) => { x.fillStyle = f; rr(80 + i * 40, 39 + j * 40, 34, 34, 9); x.fill(); });
+  x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#f5f5f3'; x.font = F(700, 44); x.fillText('Tehfiz Puzzles', 190, 76);
+  ['#2f6fb0', '#187a62', '#8a3d74', '#e0a526'].forEach((f, i) => { x.fillStyle = f; x.fillRect(i * W / 4, 150, W / 4, 12); });
+  x.fillStyle = '#ffffff'; rr(80, 230, W - 160, W - 330, 40); x.fill(); x.strokeStyle = 'rgba(23,25,28,.12)'; x.lineWidth = 2; x.stroke();
+  x.textAlign = 'center';
+  x.fillStyle = col === '#e0a526' ? '#8a6410' : col === '#ff8a3d' ? '#b3541a' : col; x.font = F(700, 32); x.fillText(o.kick.split('').join(String.fromCharCode(8202)), W / 2, 320);
+  x.beginPath(); x.arc(W / 2, 500, 128, 0, Math.PI * 2); x.fillStyle = col; x.fill();
+  x.lineWidth = 14; x.strokeStyle = '#ffffff'; x.stroke(); x.beginPath(); x.arc(W / 2, 500, 146, 0, Math.PI * 2); x.lineWidth = 8; x.strokeStyle = col; x.stroke();
+  x.fillStyle = on; x.font = F(700, o.icon.length > 2 ? 84 : 116); x.fillText(o.icon, W / 2, 506);
+  x.fillStyle = '#17191c'; let z = 68; x.font = F(700, z); while (x.measureText(o.title).width > W - 240 && z > 40) { z -= 4; x.font = F(700, z); }
+  x.fillText(o.title, W / 2, 735);
+  x.fillStyle = '#3f444b'; x.font = F(400, 36); x.fillText(o.line || '', W / 2, 810, W - 240);
+  x.fillStyle = '#626973'; x.font = F(400, 30); x.fillText(o.foot || '', W / 2, 880, W - 240);
+  x.fillStyle = '#626973'; x.font = F(500, 30); x.fillText('tehfiz.com/puzzles', W / 2, 1020);
   return new Promise((res) => c.toBlob(res, 'image/png'));
 }
 const longDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -966,14 +1057,14 @@ function closeSheet() {
 function shareMs(name, btn) {
   const L = logAll(), st = streaks(L), m = milestones(L, st).find((x) => x[1] === name); if (!m) return;
   const d = (prefs.ms || {})[name], n = L.filter((r) => r.full).length;
-  shareCard({ kick: 'MILESTONE REACHED', icon: m[0], title: m[1], line: m[3],
+  shareCard({ kick: 'MILESTONE REACHED', icon: m[0], title: m[1], line: m[3], kind: msKind(m[1]),
     foot: `${d ? longDate(d + 'T12:00') + '  ·  ' : ''}${n} round${n === 1 ? '' : 's'}  ·  best streak ${st.best} day${st.best === 1 ? '' : 's'}` },
   'tehfiz-milestone-' + name.replace(/[^a-z0-9]+/gi, '-').toLowerCase(), `I reached "${name}" in Tehfiz Puzzles.`, btn);
 }
 function sharePerfect(btn) {
   if (!G) return;
   const K = KINDS[G.kind], w = isWholeR(G.range);
-  shareCard({ kick: 'PERFECT ROUND', icon: '★', title: K.name, line: `${fmt(G.score)} / ${fmt(ROUND_MAX)}${G.kind === 'where' ? (G.mode === 'ayah' ? '  ·  surah & ayah' : '  ·  by page') : ''}`,
+  shareCard({ kick: 'PERFECT ROUND', icon: '★', title: K.name, kind: G.kind, line: `${fmt(G.score)} / ${fmt(ROUND_MAX)}${G.kind === 'where' ? (G.mode === 'ayah' ? '  ·  surah & ayah' : '  ·  by page') : ''}`,
     foot: `${longDate(Date.now())}  ·  ${w ? 'Whole Quran' : (G.range.label || '')}` },
   'tehfiz-perfect-' + G.kind, `A perfect round of ${K.name} in Tehfiz Puzzles.`, btn);
 }
@@ -990,6 +1081,29 @@ function setPortion(r) {
   prefs.portion = r ? { a: r.a, b: r.b, only: r.only ? [...r.only] : null, label: r.label || '' } : null;
   savePrefs();
 }
+const LOGO = '<svg class="tzq-logo" width="22" height="22" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="11" height="11" rx="3" fill="var(--chrome-accent,#e0a526)"/><rect x="14" y="1" width="11" height="11" rx="3" fill="#e8e9ea"/><rect x="1" y="14" width="11" height="11" rx="3" fill="#e8e9ea"/><rect x="14" y="14" width="11" height="11" rx="3" fill="var(--chrome-accent,#e0a526)"/></svg>';
+// pz16: a picture per puzzle, drawn on its colour band
+const PICS = {
+  where: '<svg width="96" height="72" viewBox="0 0 96 80"><rect x="18" y="8" width="60" height="68" rx="6" fill="#fff" opacity=".95"/><g stroke="#9db8d8" stroke-width="3" stroke-linecap="round"><path d="M28 22h40M28 32h40M28 42h28M28 52h40M28 62h34"/></g><path d="M66 30c-6 0-10 4-10 10 0 8 10 16 10 16s10-8 10-16c0-6-4-10-10-10z" fill="#e0a526"/><circle cx="66" cy="40" r="4" fill="#2f6fb0"/></svg>',
+  flow: '<svg width="110" height="64" viewBox="0 0 110 70"><rect x="6" y="12" width="44" height="14" rx="7" fill="#fff"/><rect x="6" y="34" width="30" height="14" rx="7" fill="#fff" opacity=".55"/><path d="M58 41h28m-9-9 9 9-9 9" stroke="#e0a526" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="92" y="34" width="12" height="14" rx="6" fill="#fff"/></svg>',
+  twins: '<svg width="100" height="64" viewBox="0 0 100 64"><rect x="14" y="14" width="64" height="14" rx="7" fill="#fff"/><rect x="24" y="36" width="64" height="14" rx="7" fill="#fff" opacity=".6"/><circle cx="62" cy="21" r="5" fill="#e0a526"/><circle cx="54" cy="43" r="5" fill="#e0a526"/></svg>',
+  ends: '<svg width="100" height="64" viewBox="0 0 100 64"><rect x="14" y="14" width="44" height="14" rx="7" fill="#17191c"/><rect x="14" y="36" width="32" height="14" rx="7" fill="#17191c"/><circle cx="72" cy="38" r="14" fill="#fff" stroke="#17191c" stroke-width="4"/><path d="M65 38l5 5 9-10" stroke="#17191c" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+// pz16: the next milestone not yet reached, with a bar where it can be counted
+function nextMsHtml(L, st) {
+  const COUNT = /streak|rounds?$/;   // prefer one whose progress can be shown
+  const ms = milestones(L, st), nx = ms.find((m) => !m[2] && COUNT.test(m[1])) || ms.find((m) => !m[2]);
+  const full = L.filter((x) => x.full).length;
+  if (!nx) return '<div class="tzq-nextms"><span class="tzq-kick">Milestones</span><b>All reached</b><span class="tzq-note">Every milestone is yours. Well done.</span></div>';
+  const goal = { '3-day streak': [st.cur, 3], '7-day streak': [st.cur, 7], '30-day streak': [st.cur, 30], 'First round': [full, 1], '50 rounds': [full, 50], '100 rounds': [full, 100] }[nx[1]];
+  let barH = '', line = nx[3];
+  if (goal) {
+    const [have, need] = goal, left = Math.max(0, need - have), pct = Math.min(100, Math.round(have / need * 100));
+    barH = `<div class="tzq-mbar" role="img" aria-label="${have} of ${need}"><i style="width:${pct}%"></i></div>`;
+    line = /streak/.test(nx[1]) ? (left === 1 ? '1 more day. ' : left + ' more days. ') + 'Play a full round each day.' : left + ' more round' + (left === 1 ? '' : 's') + ' to go.';
+  }
+  return `<div class="tzq-nextms" tabindex="0" data-a="hms" aria-label="Next milestone: ${E(nx[1])}. Open the milestones page"><span class="tzq-kick">Next milestone</span><b>${E(nx[1])}</b>${barH}<span class="tzq-note">${E(line)}</span></div>`;
+}
 function homeHtml() {
   const L = logAll(), st = streaks(L), now = Date.now(), w0 = weekStart(now), today = dayStart(now);
   const played = new Set(L.filter((x) => x.full).map((x) => dayKey(tOf(x))));
@@ -1000,7 +1114,8 @@ function homeHtml() {
   }).join('');
   const sub = st.cur ? (st.todayDone ? 'Played today. ' : 'Play one round today to keep it. ') + 'Best ever: ' + st.best + ' day' + (st.best === 1 ? '' : 's') + '.'
     : (st.best ? 'Best ever: ' + st.best + ' day' + (st.best === 1 ? '' : 's') + '. Play a full round to start again.' : 'Play a full round to start a streak.');
-  const streak = `<div class="tzq-streak"><span class="tzq-flame" aria-hidden="true">✦</span><div><b>${st.cur}</b> <span class="tzq-note">day streak</span><div class="tzq-note">${E(sub)} One missed day a week is forgiven.</div></div><div class="tzq-week" aria-label="This week">${dots}</div></div>`;
+  const streak = `<div class="tzq-hero"><div class="tzq-weekc"><div class="tzq-wtop"><span class="tzq-kick">This week</span><div class="tzq-week" aria-label="This week">${dots}</div></div>
+      <b class="tzq-wbig">${st.cur} day streak</b><span class="tzq-wsub">${E(sub)} One missed day a week is forgiven.</span></div>${nextMsHtml(L, st)}</div>`;
   const DESC = { where: 'A passage with no page or ayah numbers. Find where it is.', flow: 'Pick the ayah that follows, from four.', twins: 'Ayahs that read almost the same. Pick the right wording.', ends: 'An ayah with its ending hidden. Pick how it ends, from four.' };
   const games = Object.keys(KINDS).map((k, i) => {
     const K = KINDS[k], mode = k === 'where' ? prefs.mode : null, max = ROUND_MAX;
@@ -1010,9 +1125,9 @@ function homeHtml() {
     const modeSw = k === 'where' ? `<div class="tzq-seg tzq-gmode" role="group" aria-label="Guess by (chosen before the round)"><button data-hmode="page" aria-pressed="${mode === 'page'}">By page</button><button data-hmode="ayah" aria-pressed="${mode === 'ayah'}">Surah &amp; ayah</button></div>` : '';
     // pz10: the Play button sits right under the description, at the same height on every card (the
     // cards share their rows), so it does not move as the stats below it grow
-    return `<div class="tzq-gcard" data-play="${k}"><div class="tzq-grow"><b>${K.name}</b><span class="tzq-sp"></span><kbd class="tzq-k">${i + 1}</kbd></div>
+    return `<div class="tzq-gcard tzq-c-${k}" data-play="${k}"><div class="tzq-band" aria-hidden="true">${PICS[k] || ''}</div><div class="tzq-grow"><b>${K.name}</b><span class="tzq-sp"></span><kbd class="tzq-k">${i + 1}</kbd></div>
       <small class="tzq-gdesc">${DESC[k]}</small>${modeSw || '<span class="tzq-gmode0"></span>'}
-      <button class="tzq-btn tzq-pri tzq-gplay" data-play="${k}">Play ▸</button>
+      <button class="tzq-btn tzq-gplay" data-play="${k}">Play</button>
       <div class="tzq-gbests">${bestW == null
         ? `<div class="tzq-gbest">${bestO == null ? '–' : fmt(bestO)} <small>best</small></div>`   // pz11 (Emad): one best until a whole-Quran round is played
         : `<div class="tzq-gbest">${fmt(bestW)} <small>best · whole Quran</small></div>${bestO == null ? '' : `<div class="tzq-gbest tzq-gbest2">${fmt(bestO)} <small>best · chosen range</small></div>`}`}</div>
@@ -1021,24 +1136,32 @@ function homeHtml() {
   }).join('');
   const ms = milestones(L, st);
   if (msPage) return msPageHtml(ms);
-  const badges = `<div class="tzq-hcard tzq-msbox" tabindex="0" aria-label="Milestones: open the page"><div class="tzq-grow"><h3>Milestones</h3><span class="tzq-sp"></span><span class="tzq-note">${ms.filter((m) => m[2]).length} of ${ms.length}</span><button class="tzq-btn tzq-sm" data-a="hms">See all ›</button></div><div class="tzq-badges">${ms.map(([i, n, ok]) => `<span class="tzq-badge${ok ? '' : ' locked'}"><i>${i}</i>${n}</span>`).join('')}</div></div>`;
-  const recent = L.slice().reverse().slice(0, 15);
-  const maxOf = (x) => x.max || ROUND_MAX;
-  const recentH = `<div class="tzq-hcard"><div class="tzq-grow"><h3>Recent rounds</h3><span class="tzq-sp"></span><span class="tzq-note">${L.filter((x) => x.full).length} full rounds played</span></div>
-    ${recent.length ? `<div class="tzq-tblw"><table class="tzq-tbl tzq-rtbl"><tr><th>When</th><th>Puzzle</th><th>Portion</th><th class="n">Score</th></tr>${recent.map((x) => `<tr><td>${E(fmtWhen(tOf(x)))}</td><td>${E((KINDS[x.kind] || {}).name || x.kind)}${x.kind === 'where' ? ' <small>' + (x.mode === 'ayah' ? 'surah &amp; ayah' : 'page') + '</small>' : ''}</td><td>${x.whole ? '<span class="tzq-wq">Whole Quran</span>' : E(x.label || '')}</td><td class="n">${fmt(x.score)} / ${fmt(maxOf(x))}${x.full ? '' : ' <small>· unfinished</small>'}</td></tr>`).join('')}</table></div>`
+  if (rdPage) return rdPageHtml();
+  const nGot = ms.filter((m) => m[2]).length;
+  const badges = `<div class="tzq-hcard tzq-msbox" tabindex="0" aria-label="Milestones: open the page"><div class="tzq-grow"><h3>Milestones</h3><span class="tzq-note">${nGot} of ${ms.length}</span><span class="tzq-sp"></span><button class="tzq-btn tzq-sm" data-a="hms">See all ›</button></div>
+    <div class="tzq-mbar"><i style="width:${(nGot / ms.length * 100).toFixed(0)}%"></i></div>
+    <div class="tzq-badges">${ms.map(([i, n, ok]) => `<span class="tzq-badge tzq-mk-${msKind(n)}${ok ? '' : ' locked'}"><i>${i}</i><span>${E(n)}</span></span>`).join('')}</div></div>`;
+  const recent = L.slice().reverse().slice(0, 40);
+  const recentH = `<div class="tzq-hcard tzq-rcard"><div class="tzq-grow"><h3>Recent rounds</h3><span class="tzq-note">${L.filter((x) => x.full).length} full</span><span class="tzq-sp"></span>${L.length ? '<button class="tzq-btn tzq-sm" data-a="hrounds">See all ›</button>' : ''}</div>
+    ${recent.length ? `<div class="tzq-rlist tzq-rscroll" tabindex="0" aria-label="Recent rounds">${recent.map((x) => roundRow(x, fmtWhen(tOf(x)))).join('')}</div>`
       : '<p class="tzq-note">No rounds yet. Pick a puzzle above.</p>'}</div>`;
-  return `<div class="tzq-top tzq-htop"><div class="tzq-topin"><b>Puzzles</b><span class="tzq-sp"></span><button class="tzq-x" data-a="hclose" aria-label="Close">✕</button></div></div>
-    <div class="tzq-frame tzq-hframe">${rangeBar()}${streak}<div class="tzq-games">${games}</div><div class="tzq-hcols">${badges}${recentH}</div></div>`;
+  let extra = ''; try { extra = cfg.homeExtra ? cfg.homeExtra() || '' : ''; } catch (e) { extra = ''; }
+  const pill = `<span class="tzq-pill" title="Day streak"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3-1-5 1-8z" fill="#ff8a3d"/></svg>${st.cur} day streak</span>`;
+  return `<div class="tzq-top tzq-htop"><div class="tzq-topin">${LOGO}<b>${cfg.standalone ? 'Tehfiz Puzzles' : 'Puzzles'}</b><span class="tzq-sp"></span>${pill}${cfg.standalone ? (cfg.topHtml ? cfg.topHtml() : '') : '<button class="tzq-x" data-a="hclose" aria-label="Close">✕</button>'}</div></div>
+    <div class="tzq-frame tzq-hframe">${rangeBar()}${streak}<div class="tzq-games">${games}</div><div class="tzq-hcols">${badges}${recentH}</div>${extra}</div>`;
 }
 // pz10 (Emad): the range is the first thing on the page, labelled, with what it means for scores
 // pz12 (Emad): the milestones page, opened from the Milestones box; each one reached can be shared
 let msPage = false;
 function msPageHtml(ms) {
-  const got = prefs.ms || {};
-  const cards = ms.map(([i, n, ok, d]) => `<div class="tzq-mscard${ok ? '' : ' locked'}"><i class="tzq-msi">${i}</i><div><b>${E(n)}</b><small>${E(d || '')}</small>
-      <div class="tzq-note">${ok ? 'Reached' + (got[n] ? ' ' + longDate(got[n] + 'T12:00') : '') : 'Not yet'}</div></div>
-      ${ok ? `<button class="tzq-btn tzq-sm tzq-pri" data-a="mshare" data-ms="${E(n)}">Share</button>` : ''}</div>`).join('');
-  return `<div class="tzq-top tzq-htop"><div class="tzq-topin"><button class="tzq-btn tzq-sm tzq-dark" data-a="msback">‹ Puzzles</button><b>Milestones</b><span class="tzq-note tzq-dk">${ms.filter((m) => m[2]).length} of ${ms.length}</span><span class="tzq-sp"></span><button class="tzq-x" data-a="hclose" aria-label="Close">✕</button></div></div>
+  const got = prefs.ms || {}, L = logAll(), st = streaks(L);
+  const cards = ms.map(([i, n, ok, d]) => {
+    const pr = ok ? null : msProgress(n, L, st);
+    const foot = ok ? `<div class="tzq-msfoot"><span class="tzq-note">Reached${got[n] ? ' ' + longDate(got[n] + 'T12:00') : ''}</span><span class="tzq-sp"></span><button class="tzq-btn tzq-sm tzq-msshare" data-a="mshare" data-ms="${E(n)}">Share</button></div>`
+      : pr ? `<div class="tzq-msfoot"><span class="tzq-mbar"><i style="width:${Math.min(100, pr[0] / pr[1] * 100).toFixed(0)}%"></i></span><span class="tzq-note tzq-mono">${Math.min(pr[0], pr[1])} / ${pr[1]}</span></div>` : '<div class="tzq-msfoot"><span class="tzq-note">Not yet</span></div>';
+    return `<div class="tzq-mscard tzq-mk-${msKind(n)}${ok ? '' : ' locked'}"><div class="tzq-mstop"><i class="tzq-msi">${i}</i><div><b>${E(n)}</b><small>${E(d || '')}</small></div></div>${foot}</div>`;
+  }).join('');
+  return `<div class="tzq-top tzq-htop"><div class="tzq-topin"><button class="tzq-btn tzq-sm tzq-dark" data-a="msback">‹ Puzzles</button><b>Milestones</b><span class="tzq-note tzq-dk">${ms.filter((m) => m[2]).length} of ${ms.length}</span><span class="tzq-sp"></span>${cfg.standalone ? '' : '<button class="tzq-x" data-a="hclose" aria-label="Close">✕</button>'}</div></div>
     <div class="tzq-frame tzq-hframe"><div class="tzq-mslist">${cards}</div></div>`;
 }
 function openMs(on) { msPage = on; redrawHome(); const h = $('tzqHome'); if (h) { h.scrollTop = 0; const f = h.querySelector(on ? '[data-a="msback"]' : '.tzq-msbox'); if (f) f.focus({ preventScroll: true }); } }
@@ -1047,7 +1170,7 @@ function rangeBar() {
   return `<div class="tzq-range${w ? ' whole' : ''}"><span class="tzq-rlab">Range:</span>
     <button class="tzq-rbox" data-a="hportion" aria-label="Range: ${E(homeR ? homeR.label : 'nothing chosen')}. Change">${E(homeR ? homeR.label : 'Choose a range')} <span aria-hidden="true">▾</span></button>
     ${w ? '' : '<button class="tzq-btn tzq-sm" data-a="hwhole">Whole Quran</button>'}
-    <span class="tzq-rnote">${w ? 'Whole-Quran scores are the ones that will count when competing with other students.' : 'Scores are kept for every range. Only whole-Quran rounds will count when competing with other students.'}</span></div>`;
+    <span class="tzq-rnote">${w ? 'Whole-Quran scores are the ones that will count when competing with others.' : 'Scores are kept for every range. Only whole-Quran rounds will count when competing with others.'}</span></div>`;
 }
 function homeEl() {
   let h = $('tzqHome');
@@ -1073,7 +1196,7 @@ function home() {
 }
 function redrawHome() { const h = $('tzqHome'); if (h && homeOn) { const y = h.scrollTop; h.innerHTML = homeHtml(); h.scrollTop = y; } }
 function closeHome() {
-  homeOn = false; msPage = false;
+  homeOn = false; msPage = false; rdPage = false;
   const h = $('tzqHome'); if (h) { h.classList.remove('open'); h.innerHTML = ''; }
   document.body.classList.remove('tzq-homeon');
 }
@@ -1091,12 +1214,17 @@ function onHomeClick(e) {
   if (b && b.dataset.hmode) { prefs.mode = b.dataset.hmode; savePrefs(); redrawHome(); return; }   // pz6: the mode is set here, before the round, and stays for the whole round
   if (b && b.dataset.a === 'mshare') { shareMs(b.dataset.ms, b); return; }
   if (b && b.dataset.a === 'msback') { openMs(false); return; }
-  if ((b && b.dataset.a === 'hms') || (!b && e.target.closest('.tzq-msbox'))) { openMs(true); return; }
+  if (b && b.dataset.a === 'hrounds') { openRounds(true); return; }
+  if (b && b.dataset.a === 'rdback') { openRounds(false); return; }
+  if (b && b.dataset.a === 'rdkind') { rdKind = b.dataset.k; rdDays = 14; redrawHome(); return; }
+  if (b && b.dataset.a === 'rdmore') { rdDays += 14; redrawHome(); return; }
+  if ((b && b.dataset.a === 'hms') || (!b && e.target.closest('.tzq-msbox,.tzq-nextms'))) { openMs(true); return; }
   if (!b) { const card = e.target.closest('.tzq-gcard'); if (card) play(card.dataset.play); return; }
-  if (b.dataset.a === 'hclose') { closeHome(); return; }
+  if (b.dataset.a === 'hclose') { if (!cfg.standalone) closeHome(); return; }
   if (b.dataset.a === 'hportion') { changePortion(); return; }
   if (b.dataset.a === 'hwhole') { setPortion({ a: 1, b: 6236, only: null, label: 'Whole Quran' }); redrawHome(); return; }
-  if (b.dataset.play) play(b.dataset.play);
+  if (b.dataset.play) { play(b.dataset.play); return; }
+  if (b.dataset.a && cfg.onHomeAction) cfg.onHomeAction(b.dataset.a, b, e);   // pz14: the app's own cards and buttons
 }
 function homeKey(e) {
   if (!homeOn || isOpen() || pickOpen()) return false;
@@ -1105,11 +1233,12 @@ function homeKey(e) {
   const nm = e.key && e.key.length === 1 ? (/[A-Z]/.test(e.key) ? 'Shift+' + e.key : e.key) : null;
   const keyOf = (id, d) => { try { const a = window.TehfizKeys && TehfizKeys.list().find((x) => x.id === id); return a ? a.key : d; } catch (er) { return d; } };
   if (msPage && e.key === 'Escape') { openMs(false); return true; }
-  if (!msPage && (e.key === 'Enter' || e.key === ' ') && t && t.classList && t.classList.contains('tzq-msbox')) { openMs(true); return true; }
-  if (e.key === 'Escape' || (nm && nm === keyOf('puzzles', 'q'))) { closeHome(); return true; }   // the app's key handler stands aside while a dialog is up
+  if (rdPage && e.key === 'Escape') { openRounds(false); return true; }
+  if (!msPage && (e.key === 'Enter' || e.key === ' ') && t && t.classList && (t.classList.contains('tzq-msbox') || t.classList.contains('tzq-nextms'))) { openMs(true); return true; }
+  if (e.key === 'Escape' || (nm && nm === keyOf('puzzles', 'q'))) { if (!cfg.standalone) closeHome(); return true; }   // the app's key handler stands aside while a dialog is up
   if (nm && nm === keyOf('practice', 'm') && window.TehfizPractice) { closeHome(); TehfizPractice.toggle(); return true; }
   const ks = Object.keys(KINDS);
-  if (/^[1-4]$/.test(e.key) && !msPage) { play(ks[+e.key - 1]); return true; }
+  if (/^[1-4]$/.test(e.key) && !msPage && !rdPage) { play(ks[+e.key - 1]); return true; }
   return false;
 }
 function toggle() { if (homeOn && !isOpen()) closeHome(); else { if (isOpen()) close(); home(); } }
@@ -1235,7 +1364,7 @@ function injectCss() {
 .tzq-mscard{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:var(--parchment,#fff);border:1px solid var(--border,rgba(0,0,0,.12));border-radius:12px;padding:12px 14px;}
 .tzq-mscard b{display:block;font-size:15px;}
 .tzq-mscard small{display:block;font-size:12.5px;color:var(--ink2,#3f444b);line-height:1.35;margin:2px 0;}
-.tzq-msi{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--tzq-gold);color:#17191c;font:700 15px var(--ui-font,system-ui,sans-serif);font-style:normal;}
+.tzq-msi{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#e0a526;color:#17191c;font:700 15px var(--ui-font,system-ui,sans-serif);font-style:normal;}
 .tzq-mscard.locked{opacity:.6;}
 .tzq-mscard.locked .tzq-msi{background:var(--tzq-hole);color:var(--ink3,#626973);}
 .tzq-cele{text-align:center;background:linear-gradient(135deg,#fdf3d4,#f6e7b8);color:#17191c;border-radius:14px;padding:16px 12px;display:grid;gap:10px;animation:tzqPop .5s cubic-bezier(.2,1.4,.4,1);}
@@ -1264,64 +1393,92 @@ function injectCss() {
 @media(hover:none){.tzq-keys,.tzq-btn kbd{display:none;}}
 @media print{.tzq-game,.tzq-sheet{display:none!important;}}
 /* pz3: the Puzzles home */
-.tzq-home{position:fixed;inset:0;z-index:1395;background:#f6f1e3;display:none;overflow:auto;font-family:var(--ui-font,system-ui,sans-serif);color:var(--ink,#17191c);--tzq-hole:rgba(23,25,28,.08);--tzq-goldp:#fdf3d4;--tzq-gold:#c9a227;}
-:root[data-tz-mode="dark"] .tzq-home{background:#17150f;--tzq-hole:rgba(232,233,234,.09);--tzq-goldp:#3a3112;}
+.tzq-home{position:fixed;inset:0;z-index:1395;background:var(--parchment,#f5f5f3);display:none;overflow:auto;font-family:var(--ui-font,system-ui,sans-serif);color:var(--ink,#17191c);--tzq-hole:rgba(23,25,28,.08);--tzq-goldp:var(--gold-light,#ece5d5);--tzq-gold:var(--gold,#17191c);--tzq-card:var(--surface,#fff);}
+:root[data-tz-mode="dark"] .tzq-home{--tzq-hole:rgba(232,233,234,.09);}
+/* pz17: the puzzle colours, for every Puzzles surface (home, rounds, milestones) */
+:root{--pz-where:#2f6fb0;--pz-flow:#187a62;--pz-twins:#8a3d74;--pz-ends:#e0a526;--pzb-where:#2f6fb0;--pzb-flow:#187a62;--pzb-twins:#8a3d74;--pzb-ends:#e0a526;--pzt:#fff;--pzt-ends:#17191c;
+  --pzp-where:#e6eef8;--pzp-flow:#e3f2ec;--pzp-twins:#f4e7f0;--pzp-ends:#fbf1da;--pzi-where:#2f6fb0;--pzi-flow:#187a62;--pzi-twins:#8a3d74;--pzi-ends:#8a6410;
+  --tzq-okc:#1f8a4c;--tzq-okbg:#e5f4ea;--tzq-noc:#c0453a;--tzq-nobg:#fbe9e7;--tzq-midc:#a8761b;}
+:root[data-tz-mode="dark"]{--pz-where:#244f80;--pz-flow:#14594a;--pz-twins:#62305a;--pz-ends:#9c7418;--pzb-where:#6aa0dc;--pzb-flow:#46b392;--pzb-twins:#cc7ab3;--pzb-ends:#e0a526;--pzt:#10141c;--pzt-ends:#10141c;
+  --pzp-where:#1a2a40;--pzp-flow:#123a2e;--pzp-twins:#33202e;--pzp-ends:#3a3112;--pzi-where:#8fb6e6;--pzi-flow:#5cc4a2;--pzi-twins:#d895c3;--pzi-ends:#e0a526;
+  --tzq-okc:#4cc27e;--tzq-okbg:#16301f;--tzq-noc:#e57368;--tzq-nobg:#3d1c1c;--tzq-midc:#e0a526;}
+.tzq-c-where,.tzq-c-flow,.tzq-c-twins,.tzq-c-ends{--pz:var(--pz-where);--pzb:var(--pzb-where);--pzt2:var(--pzt);--pzp:var(--pzp-where);--pzi:var(--pzi-where);}
+.tzq-c-flow{--pz:var(--pz-flow);--pzb:var(--pzb-flow);--pzp:var(--pzp-flow);--pzi:var(--pzi-flow);}
+.tzq-c-twins{--pz:var(--pz-twins);--pzb:var(--pzb-twins);--pzp:var(--pzp-twins);--pzi:var(--pzi-twins);}
+.tzq-c-ends{--pz:var(--pz-ends);--pzb:var(--pzb-ends);--pzt2:var(--pzt-ends);--pzp:var(--pzp-ends);--pzi:var(--pzi-ends);}
 .tzq-home.open{display:block;}
 body.tzq-homeon{overflow:hidden;}
-.tzq-htop{background:linear-gradient(90deg,#17191c,#2a2412);}
-.tzq-htop .tzq-topin{max-width:1000px;}
-.tzq-hframe{max-width:1000px;}
+/* pz16: look A. The bar is the app's chrome, with the theme's rule under it */
+.tzq-htop{background:var(--chrome,#17191c);border-bottom:3px solid var(--chrome-rule,#17191c);}
+.tzq-htop .tzq-topin{max-width:1080px;}
+.tzq-logo{flex:none;}
+.tzq-pill{display:inline-flex;align-items:center;gap:6px;background:var(--chrome-3,#32363c);color:#e8e9ea;border-radius:999px;padding:5px 12px 5px 8px;font-weight:600;font-size:13.5px;white-space:nowrap;}
+.tzq-hframe{max-width:1080px;gap:18px;}
 .tzq-hpor{max-width:340px;}
 .tzq-btn.tzq-dark{background:transparent;color:#e8e9ea;border-color:rgba(255,255,255,.3);}
-.tzq-streak{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--parchment,#fff);border:1px solid var(--border,rgba(0,0,0,.12));border-radius:12px;padding:12px 14px;}
-.tzq-streak>div:nth-child(2){flex:1;min-width:200px;}
-.tzq-streak b{font:600 26px ui-monospace,'IBM Plex Mono',monospace;}
-.tzq-flame{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--tzq-goldp);color:var(--tzq-gold);font-size:18px;}
+.tzq-kick{font:600 11.5px ui-monospace,'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;}
+.tzq-hero{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;}
+@media(max-width:820px){.tzq-hero{grid-template-columns:minmax(0,1fr);}}
+.tzq-weekc{background:var(--chrome,#17191c);color:#e8e9ea;border-radius:16px;padding:18px 22px;display:flex;flex-direction:column;gap:6px;}
+:root[data-tz-mode="dark"] .tzq-weekc{background:var(--surface,#232529);border:1px solid var(--border,rgba(231,229,223,.12));}
+.tzq-weekc .tzq-kick{color:var(--chrome-accent,#e8e9ea);}
+.tzq-wtop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;}
+.tzq-wbig{font-size:24px;font-weight:700;}
+.tzq-wsub{font-size:13.5px;color:#c4c1b9;}
 .tzq-week{display:flex;gap:5px;}
-.tzq-week i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:normal 11px ui-monospace,monospace;background:var(--tzq-hole);color:var(--ink3,#626973);font-style:normal;}
-.tzq-week i.on{background:var(--tzq-gold);color:#17191c;}
-.tzq-week i.rest{background:none;box-shadow:inset 0 0 0 1.5px var(--tzq-gold);color:var(--ink2,#3f444b);}
+.tzq-week i{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font:500 11px ui-monospace,monospace;background:rgba(255,255,255,.1);color:#c4c1b9;font-style:normal;}
+.tzq-week i.on{background:#ff8a3d;color:#17191c;}
+.tzq-week i.rest{background:none;box-shadow:inset 0 0 0 1.5px #ff8a3d;color:#e8e9ea;}
 .tzq-week i.fut{opacity:.45;}
-.tzq-week i.today{box-shadow:0 0 0 2px var(--ink,#17191c);}
-.tzq-games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+.tzq-week i.today{box-shadow:0 0 0 2px #e8e9ea;}
+.tzq-week i.today.rest{box-shadow:inset 0 0 0 1.5px #ff8a3d,0 0 0 2px #e8e9ea;}
+.tzq-nextms{background:var(--tzq-card);border:1px solid var(--border,rgba(0,0,0,.12));border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;cursor:pointer;}
+.tzq-nextms:hover,.tzq-nextms:focus-visible{border-color:var(--gold,#17191c);outline:none;box-shadow:0 0 0 1px var(--gold,#17191c);}
+.tzq-nextms .tzq-kick{color:var(--ink3,#626973);}
+.tzq-nextms b{font-size:17px;}
+.tzq-mbar{height:10px;border-radius:5px;background:var(--parchment3,#dcdcd7);overflow:hidden;}
+.tzq-mbar i{display:block;height:100%;background:var(--gold,#17191c);border-radius:5px;}
+.tzq-games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;}
 @media(max-width:1000px){.tzq-games{grid-template-columns:repeat(2,minmax(0,1fr));}}
-@media(max-width:820px){.tzq-games{grid-template-columns:minmax(0,1fr);}}
-.tzq-gcard{display:grid;gap:7px;align-content:start;text-align:left;background:var(--parchment,#fff);color:var(--ink,#17191c);border:1px solid var(--border,rgba(0,0,0,.12));border-radius:12px;padding:14px;font:inherit;cursor:pointer;}
-.tzq-gcard:hover,.tzq-gcard:focus-within{border-color:var(--tzq-gold);outline:none;box-shadow:0 0 0 1px var(--tzq-gold);}
+@media(max-width:520px){.tzq-games{gap:10px;}}
+.tzq-gcard{display:grid;gap:7px;align-content:start;text-align:left;background:var(--tzq-card);color:var(--ink,#17191c);border:1px solid var(--border,rgba(0,0,0,.12));border-radius:16px;padding:0 0 14px;overflow:hidden;font:inherit;cursor:pointer;}
+.tzq-gcard>*:not(.tzq-band){margin:0 14px;}
+.tzq-band{height:100px;background:var(--pz);display:flex;align-items:center;justify-content:center;margin-bottom:4px;}
+.tzq-gcard:hover,.tzq-gcard:focus-within{border-color:var(--pzb);outline:none;box-shadow:0 0 0 1px var(--pzb);}
 .tzq-grow{display:flex;align-items:center;gap:8px;}
 .tzq-grow h3{margin:0;font-size:15px;}
-.tzq-gcard b{font-size:16px;}
+.tzq-gcard b{font-size:17px;}
 .tzq-gdesc{color:var(--ink2,#3f444b);font-size:13px;line-height:1.4;}
 .tzq-gbest{font:600 22px ui-monospace,'IBM Plex Mono',monospace;}
 .tzq-gbest small{font:500 12px var(--ui-font,system-ui,sans-serif);color:var(--ink3,#626973);}
 .tzq-gmeta{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--ink3,#626973);}
-.tzq-gplay{justify-self:stretch;padding:9px 14px;font-size:14.5px;}
+.tzq-btn.tzq-gplay{justify-self:stretch;justify-content:center;padding:10px 14px;min-height:46px;border-radius:12px;border:0;background:var(--pzb);color:var(--pzt2);font-weight:700;font-size:16px;}   /* pz15: the label centred */
+.tzq-gplay:focus-visible{outline:2px solid var(--ink,#17191c);outline-offset:2px;}
 .tzq-games{grid-auto-rows:auto;}
-.tzq-gcard{grid-row:span 7;grid-template-rows:subgrid;row-gap:8px;}
+.tzq-gcard{grid-row:span 8;grid-template-rows:subgrid;row-gap:8px;}
 @supports not (grid-template-rows:subgrid){.tzq-gcard{grid-row:auto;}}
 .tzq-gbests{display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;}
 .tzq-gbest2{font-size:16px;color:var(--ink2,#3f444b);}
-.tzq-wq{display:inline-block;background:var(--tzq-goldp);color:#8a6d12;border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;}
-:root[data-tz-mode="dark"] .tzq-wq{color:var(--tzq-gold);}
-.tzq-range{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--parchment,#fff);border:2px solid var(--ink,#17191c);border-radius:12px;padding:10px 14px;}
-.tzq-range.whole{border-color:var(--tzq-gold);background:var(--tzq-goldp);}
+.tzq-wq{display:inline-block;background:var(--gold-light,#ece5d5);color:var(--gold-ink,#17191c);border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;}
+.tzq-range{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
 .tzq-rlab{font-weight:600;font-size:15px;}
-.tzq-rbox{font:600 16px var(--ui-font,system-ui,sans-serif);color:var(--ink,#17191c);background:var(--parchment,#fff);border:1.5px solid var(--ink2,#3f444b);border-radius:9px;padding:7px 12px;cursor:pointer;max-width:100%;text-align:left;}
-.tzq-rbox:hover,.tzq-rbox:focus-visible{border-color:var(--tzq-gold);box-shadow:0 0 0 2px var(--tzq-gold);outline:none;}
-.tzq-rnote{flex:1 1 260px;font-size:12.5px;color:var(--ink2,#3f444b);}
+.tzq-rbox{font:600 15px var(--ui-font,system-ui,sans-serif);color:var(--ink,#17191c);background:var(--tzq-card);border:2px solid var(--gold,#17191c);border-radius:10px;padding:8px 14px;cursor:pointer;max-width:100%;text-align:left;}
+.tzq-range.whole .tzq-rbox{background:var(--gold-light,#ece5d5);}
+.tzq-rbox:hover,.tzq-rbox:focus-visible{box-shadow:0 0 0 2px var(--gold,#17191c);outline:none;}
+.tzq-rnote{flex:1 1 260px;font-size:12.5px;color:var(--ink3,#626973);}
 .tzq-gmode{justify-self:start;}
 .tzq-gmode button{padding:6px 11px;font-size:12.5px;}
 .tzq-spark{display:flex;align-items:flex-end;gap:3px;height:46px;border-bottom:1px solid var(--border,rgba(0,0,0,.15));padding-bottom:1px;}
-.tzq-spark i{flex:1;max-width:18px;background:var(--ink2,#3f444b);border-radius:3px 3px 0 0;min-height:2px;opacity:.7;}
-.tzq-spark i.best{background:var(--tzq-gold);opacity:1;}
+.tzq-spark i{flex:1;max-width:18px;background:var(--ink3,#626973);border-radius:3px 3px 0 0;min-height:2px;opacity:.5;}
+.tzq-spark i.best{background:var(--pzb);opacity:1;}
 .tzq-spark.tzq-empty{align-items:center;justify-content:center;font-size:12.5px;color:var(--ink3,#626973);border-bottom-style:dashed;}
+@media(max-width:520px){.tzq-band{height:64px;}.tzq-band svg{transform:scale(.7);}.tzq-gdesc,.tzq-spark,.tzq-gmeta{display:none;}.tzq-gcard{grid-row:auto;grid-template-rows:none;}.tzq-gcard b{font-size:15px;}.tzq-gmode button{padding:4px 7px;font-size:11.5px;}.tzq-gbest small{display:block;}.tzq-gbest{font-size:16px;}.tzq-wbig{font-size:20px;}.tzq-pill{font-size:12.5px;}}
 .tzq-hcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:12px;align-items:start;}
 @media(max-width:820px){.tzq-hcols{grid-template-columns:minmax(0,1fr);}}
-.tzq-hcard{background:var(--parchment,#fff);border:1px solid var(--border,rgba(0,0,0,.12));border-radius:12px;padding:14px;display:grid;gap:10px;min-width:0;}
+.tzq-hcard{background:var(--tzq-card);border-radius:16px;border:1px solid var(--border,rgba(0,0,0,.12));border-radius:12px;padding:14px;display:grid;gap:10px;min-width:0;}
 .tzq-badges{display:flex;gap:8px;flex-wrap:wrap;}
-.tzq-badge{display:flex;align-items:center;gap:8px;background:var(--parchment,#fff);border:1px solid var(--border,rgba(0,0,0,.12));border-radius:22px;padding:4px 12px 4px 5px;font-size:13px;}
-.tzq-badge i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--tzq-goldp);color:#8a6d12;font-style:normal;font-size:11.5px;font-weight:600;}
-:root[data-tz-mode="dark"] .tzq-badge i{color:var(--tzq-gold);}
+.tzq-badge{display:flex;align-items:center;gap:8px;background:var(--tzq-card);border:1px solid var(--border,rgba(0,0,0,.12));border-radius:22px;padding:4px 12px 4px 5px;font-size:13px;}
+.tzq-badge i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--gold-light,#ece5d5);color:var(--gold-ink,#17191c);font-style:normal;font-size:11.5px;font-weight:600;}
 .tzq-badge.locked{opacity:.5;}
 .tzq-badge.locked i{background:var(--tzq-hole);color:var(--ink3,#626973);}
 .tzq-tblw{overflow-x:auto;}
@@ -1332,6 +1489,154 @@ body.tzq-homeon{overflow:hidden;}
 .tzq-rtbl small{color:var(--ink3,#626973);}
 @media(max-width:520px){.tzq-hpor{max-width:150px;}.tzq-rtbl th:nth-child(3),.tzq-rtbl td:nth-child(3){display:none;}.tzq-week i{width:22px;height:22px;}}
 @media print{.tzq-home{display:none!important;}}
+
+/* ═══ pz17: the puzzles in look A ═══ */
+.tzq-game{background:var(--parchment,#f5f5f3);}
+.tzq-gtop{border-bottom:4px solid var(--pzb,var(--chrome-rule,#17191c));padding:10px 16px;}
+.tzq-gtop .tzq-topin{max-width:1000px;gap:10px;}
+.tzq-gchip{background:var(--pzb);color:var(--pzt2);border-radius:9px;padding:5px 12px;font-size:15px;white-space:nowrap;}
+.tzq-gtop .tzq-pill{background:var(--chrome-3,#32363c);color:#e8e9ea;border-radius:999px;}
+.tzq-gtop .tzq-por{background:none;color:#c4c1b9;padding-left:2px;}
+.tzq-run{font-weight:600;}
+.tzq-gscore{font:600 17px ui-monospace,'IBM Plex Mono',monospace;white-space:nowrap;}
+.tzq-gscore small{font-size:12px;color:#9c9890;}
+.tzq-gtop .tzq-x{border:1px solid #55585e;border-radius:8px;min-width:36px;min-height:36px;font-size:15px;}
+.tzq-game .tzq-frame{max-width:1000px;padding:20px 20px 48px;gap:16px;}
+.tzq-pips{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.tzq-pipr{display:flex;gap:6px;flex-wrap:wrap;}
+.tzq-pips i{width:30px;height:30px;border-radius:9px;background:var(--parchment3,#dcdcd7);opacity:.6;display:grid;place-items:center;font:700 13px var(--ui-font,system-ui,sans-serif);font-style:normal;}
+.tzq-pips i.ok{background:var(--pzb);color:var(--pzt2);opacity:1;animation:tzqPip .35s cubic-bezier(.2,1.5,.4,1);}
+.tzq-pips i.no{background:var(--parchment3,#dcdcd7);color:var(--ink2,#3f444b);opacity:1;}
+.tzq-pips i.cur{background:none;opacity:1;box-shadow:inset 0 0 0 2.5px var(--pzb);color:var(--pzi);}
+@keyframes tzqPip{0%{transform:scale(.4);}100%{transform:none;}}
+.tzq-game .tzq-body{background:none;padding:0;gap:16px;border-radius:0;}
+.tzq-game .tzq-step{font:600 12px ui-monospace,'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--pzi);margin-bottom:-6px;}
+.tzq-game .tzq-passage{background:var(--surface,#fff);border:1px solid var(--border,rgba(0,0,0,.12));border-radius:18px;padding:20px 26px;font-size:clamp(24px,3.2vw,32px);text-align:center;}
+.tzq-game .tzq-passage.tzq-small{font-size:clamp(20px,2.6vw,25px);}
+.tzq-game .tzq-opts{gap:12px;}
+@media(min-width:820px){.tzq-c-flow .tzq-opts,.tzq-c-ends .tzq-opts{grid-template-columns:1fr 1fr;}}
+.tzq-game .tzq-opt{background:var(--surface,#fff);border:2px solid var(--border2,rgba(0,0,0,.18));border-radius:16px;padding:12px 16px;min-height:72px;gap:14px;transition:transform .12s,border-color .12s;}
+.tzq-game .tzq-opt:hover:not([tabindex]){border-color:var(--pzb);transform:translateY(-1px);}
+.tzq-game .tzq-opt .tzq-k{flex:none;width:34px;height:34px;border:0;border-radius:10px;padding:0;display:grid;place-items:center;background:var(--pzp);color:var(--pzi);font:700 14px var(--ui-font,system-ui,sans-serif);opacity:1;}
+.tzq-game .tzq-opt.right{border-color:var(--tzq-okc);background:var(--tzq-okbg);box-shadow:none;animation:tzqRight .4s cubic-bezier(.2,1.5,.4,1);}
+.tzq-game .tzq-opt.right .tzq-k{background:var(--tzq-okc);color:#fff;}
+.tzq-game .tzq-opt.wrong{border-color:var(--tzq-noc);background:var(--tzq-nobg);box-shadow:none;animation:tzqShake .35s;}
+.tzq-game .tzq-opt.wrong .tzq-k{background:var(--tzq-noc);color:#fff;}
+.tzq-game .tzq-opt.dim{opacity:.5;}
+.tzq-game .tzq-opt.dim .tzq-k{background:var(--parchment3,#dcdcd7);color:var(--ink3,#626973);}
+@keyframes tzqRight{0%{transform:scale(.97);}60%{transform:scale(1.02);}100%{transform:none;}}
+@keyframes tzqShake{0%,100%{transform:none;}25%{transform:translateX(-5px);}75%{transform:translateX(5px);}}
+.tzq-game .tzq-res{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:var(--surface,#fff);border:1px solid var(--border,rgba(0,0,0,.12));border-left:6px solid var(--tzq-midc);border-radius:14px;padding:12px 16px;animation:tzqUp .3s ease-out;}
+.tzq-game .tzq-res>div{flex:1 1 100%;}
+.tzq-game .tzq-res.ok{border-left-color:var(--tzq-okc);}.tzq-game .tzq-res.no{border-left-color:var(--tzq-noc);}
+.tzq-game .tzq-big{font:700 22px var(--ui-font,system-ui,sans-serif);}
+.tzq-game .tzq-big.good{color:var(--tzq-okc);}.tzq-game .tzq-big.far{color:var(--tzq-noc);}.tzq-game .tzq-big.mid{color:var(--tzq-midc);}
+.tzq-c-where .tzq-res .tzq-big{font-family:ui-monospace,'IBM Plex Mono',monospace;font-size:26px;}
+.tzq-ptchip{background:var(--tzq-okc);color:#fff;border-radius:999px;padding:3px 11px;font:700 13px var(--ui-font,system-ui,sans-serif);animation:tzqFloat .6s cubic-bezier(.2,1.5,.4,1);}
+@keyframes tzqUp{0%{transform:translateY(8px);opacity:0;}100%{transform:none;opacity:1;}}
+@keyframes tzqFloat{0%{transform:translateY(10px) scale(.6);opacity:0;}100%{transform:none;opacity:1;}}
+.tzq-game .tzq-meter i{background:var(--pzb);}
+.tzq-game .tzq-btn.tzq-pri{background:var(--pzb);color:var(--pzt2);border-color:var(--pzb);border-radius:12px;min-height:46px;padding:8px 20px;font-weight:700;font-size:15px;}
+.tzq-game .tzq-btn{border-radius:10px;}
+.tzq-game .tzq-map{background:var(--surface,#fff);border:1px solid var(--border,rgba(0,0,0,.12));border-radius:18px;padding:14px;gap:6px;}
+.tzq-game .tzq-jz{border-radius:9px;aspect-ratio:auto;height:42px;}
+.tzq-game .tzq-jz.cur{background:var(--pzb);color:var(--pzt2);border-color:var(--pzb);outline:none;}
+.tzq-game .tzq-more{background:var(--surface,#fff);border:1px solid var(--border,rgba(0,0,0,.12));border-top:4px solid var(--pzb);border-radius:18px;padding:14px;}
+.tzq-game .tzq-pghead{color:var(--pzi);font-weight:600;}
+.tzq-game .tzq-pg{border-radius:9px;}
+.tzq-game .tzq-pg.sel,.tzq-game .tzq-part.sel{background:var(--pzb);color:var(--pzt2);border-color:var(--pzb);}
+.tzq-game .tzq-pg.ans,.tzq-game .tzq-part.ans{box-shadow:inset 0 0 0 2.5px var(--tzq-okc);}
+.tzq-game .tzq-blank{color:var(--pzb);}
+.tzq-game .tzq-wait{background:var(--surface,#fff);border-radius:18px;border:1px solid var(--border,rgba(0,0,0,.12));}
+/* round end */
+.tzq-sumcard{background:var(--surface,#fff);border:1px solid var(--border,rgba(0,0,0,.12));border-radius:20px;padding:22px 24px;justify-items:center;text-align:center;gap:14px;}
+.tzq-sumcard .tzq-note{max-width:560px;}
+.tzq-sumcard .tzq-tbl{text-align:left;}
+.tzq-sumcard .tzq-acts{justify-self:stretch;}
+.tzq-ring{position:relative;width:170px;height:170px;}
+.tzq-ring svg{width:100%;height:100%;transform:rotate(-90deg);}
+.tzq-ring circle{fill:none;stroke-width:13;}
+.tzq-ring .bg{stroke:var(--parchment3,#dcdcd7);}
+.tzq-ring .fg{stroke:var(--pzb);stroke-linecap:round;stroke-dashoffset:var(--off);animation:tzqRing 1.1s cubic-bezier(.3,.7,.3,1);}
+@keyframes tzqRing{from{stroke-dashoffset:var(--full);}}
+.tzq-ring>div{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;}
+.tzq-ring b{font:700 30px ui-monospace,'IBM Plex Mono',monospace;}
+.tzq-ring small{font-size:12.5px;color:var(--ink3,#626973);}
+.tzq-schips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+.tzq-schip{background:var(--pzp);color:var(--pzi);border-radius:999px;padding:5px 12px;font-weight:600;font-size:13px;}
+.tzq-schip2{background:color-mix(in srgb,#ff8a3d 18%,transparent);color:#b3541a;}
+:root[data-tz-mode="dark"] .tzq-schip2{color:#ffad75;}
+.tzq-schip3{background:var(--ink,#17191c);color:var(--parchment,#fff);}
+/* the celebration */
+.tzq-cele{background:var(--surface,#fff);color:var(--ink,#17191c);border-radius:20px;}
+.tzq-cacts .tzq-btn{background:var(--surface,#fff);color:var(--ink,#17191c);}
+.tzq-cacts2{background:var(--pzp);}
+.tzq-perf small,.tzq-bigbadge small{color:var(--ink3,#626973);}
+.tzq-bigbadge i{background:var(--mk);color:var(--mkt);box-shadow:0 0 0 4px var(--surface,#fff),0 0 0 7px var(--mk),0 8px 20px rgba(0,0,0,.2);}
+.tzq-bigbadge .tzq-btn.tzq-pri{background:var(--mk);color:var(--mkt);border-color:var(--mk);}
+/* milestone colours */
+.tzq-mk-acc{--mk:var(--ink,#17191c);--mkt:var(--parchment,#fff);}
+.tzq-mk-streak{--mk:#ff8a3d;--mkt:#17191c;}
+.tzq-mk-where{--mk:var(--pzb-where);--mkt:var(--pzt);}.tzq-mk-flow{--mk:var(--pzb-flow);--mkt:var(--pzt);}
+.tzq-mk-twins{--mk:var(--pzb-twins);--mkt:var(--pzt);}.tzq-mk-ends{--mk:var(--pzb-ends);--mkt:var(--pzt-ends);}
+.tzq-msbox .tzq-mbar i{background:var(--gold,#17191c);}
+.tzq-badges{display:flex;flex-wrap:wrap;gap:12px 4px;}
+.tzq-badge{flex-direction:column;width:78px;background:none;border:0;padding:0;gap:6px;text-align:center;font-size:11px;line-height:1.25;color:var(--ink2,#3f444b);}
+.tzq-badge i{width:40px;height:40px;background:var(--mk);color:var(--mkt);font-size:13px;box-shadow:0 0 0 3px var(--tzq-card),0 0 0 5px var(--mk);margin-top:5px;}
+.tzq-badge.locked{opacity:1;color:var(--ink3,#626973);}
+.tzq-badge.locked i{background:none;box-shadow:none;border:2px dashed var(--ink3,#626973);color:var(--ink3,#626973);opacity:.8;}
+/* recent rounds */
+.tzq-rlist{display:grid;}
+.tzq-rrow{display:grid;grid-template-columns:112px minmax(0,1fr) 140px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--border,rgba(0,0,0,.12));}
+.tzq-rwhen{font-size:12.5px;color:var(--ink3,#626973);}
+.tzq-rname{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0;font-size:14px;}
+.tzq-rname>i{width:10px;height:10px;border-radius:3px;background:var(--pzb);flex:none;}
+.tzq-rname small{color:var(--ink3,#626973);}
+.tzq-unf{border:1px solid var(--border,rgba(0,0,0,.12));border-radius:999px;padding:0 7px;}
+.tzq-rpor{flex-basis:100%;font-size:12px;color:var(--ink3,#626973);padding-left:17px;}
+.tzq-rsc{display:grid;gap:4px;justify-items:end;}
+.tzq-rsc b{font:600 14px ui-monospace,'IBM Plex Mono',monospace;}
+.tzq-rbar{width:100%;height:5px;border-radius:3px;background:var(--parchment3,#dcdcd7);overflow:hidden;}
+.tzq-rbar i{display:block;height:100%;background:var(--pzb);}
+.tzq-rrow.part .tzq-rsc b{color:var(--ink3,#626973);}.tzq-rrow.part .tzq-rbar i{opacity:.45;}
+@media(max-width:520px){.tzq-rrow{grid-template-columns:minmax(0,1fr) 96px;}.tzq-rwhen{grid-column:1/-1;margin-bottom:-6px;}}
+/* the milestones page */
+.tzq-mslist{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+@media(max-width:900px){.tzq-mslist{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:600px){.tzq-mslist{grid-template-columns:minmax(0,1fr);}}
+.tzq-mscard{display:flex;flex-direction:column;gap:12px;align-items:stretch;background:var(--tzq-card,var(--surface,#fff));border:1px solid var(--border,rgba(0,0,0,.12));border-top:6px solid var(--mk);border-radius:16px;padding:14px 16px;min-width:0;}
+.tzq-mscard.locked{opacity:1;background:transparent;border-top-color:var(--parchment3,#dcdcd7);}
+.tzq-mstop{display:flex;gap:14px;align-items:flex-start;flex:1;}
+.tzq-mstop>div{min-width:0;}
+.tzq-mscard .tzq-msi{flex:none;width:50px;height:50px;background:var(--mk);color:var(--mkt);box-shadow:0 0 0 3px var(--tzq-card,#fff),0 0 0 5px var(--mk);margin:5px;}
+.tzq-mscard.locked .tzq-msi{background:none;box-shadow:none;border:2px dashed var(--ink3,#626973);color:var(--ink3,#626973);}
+.tzq-mscard.locked b{color:var(--ink2,#3f444b);}
+.tzq-msfoot{display:flex;align-items:center;gap:10px;}
+.tzq-msfoot .tzq-mbar{flex:1;height:7px;}
+.tzq-mscard .tzq-mbar i{background:var(--mk);}
+.tzq-mono{font-family:ui-monospace,'IBM Plex Mono',monospace;}
+.tzq-badge i,.tzq-msi,.tzq-bigbadge i{font-family:var(--ui-font,system-ui),'Amiri','Scheherazade New','Noto Naskh Arabic',serif;}
+.tzq-msshare{background:var(--mk)!important;color:var(--mkt)!important;border-color:var(--mk)!important;font-weight:700;}
+@media(max-width:520px){.tzq-gtop{padding:8px 10px;}.tzq-gchip{font-size:13.5px;padding:4px 9px;}.tzq-gscore small{display:none;}.tzq-game .tzq-frame{padding:12px 10px 36px;gap:12px;}.tzq-pips i{width:22px;height:22px;border-radius:6px;font-size:11px;}.tzq-pipr{gap:4px;}.tzq-game .tzq-passage{padding:14px 14px;}.tzq-game .tzq-opt{min-height:58px;padding:10px 12px;}.tzq-game .tzq-map{grid-template-columns:repeat(6,1fr);padding:10px;}.tzq-ring{width:140px;height:140px;}}
+
+
+/* pz18: Recent rounds as tall as Milestones, scrolling inside; the rounds page */
+.tzq-hcols{align-items:stretch;}
+.tzq-rcard{display:flex;flex-direction:column;min-height:0;}
+.tzq-rscroll{flex:1 1 0;min-height:200px;contain:size;overflow-y:auto;overscroll-behavior:contain;margin-right:-8px;padding-right:8px;scrollbar-width:thin;}
+@media(max-width:820px){.tzq-rscroll{flex:none;height:340px;}}
+.tzq-rscroll .tzq-rrow:first-child,.tzq-rday .tzq-rrow:first-child{border-top:0;}
+.tzq-rfilt{display:flex;gap:8px;flex-wrap:wrap;}
+.tzq-rf{display:inline-flex;align-items:center;gap:7px;background:var(--tzq-card,#fff);color:var(--ink,#17191c);border:1px solid var(--border2,rgba(0,0,0,.2));border-radius:999px;padding:7px 14px;font:600 13.5px var(--ui-font,system-ui,sans-serif);cursor:pointer;}
+.tzq-rf i{width:10px;height:10px;border-radius:3px;background:var(--pzb);}
+.tzq-rf[aria-pressed="true"]{background:var(--ink,#17191c);color:var(--parchment,#fff);border-color:var(--ink,#17191c);}
+.tzq-rf.tzq-c-where[aria-pressed="true"],.tzq-rf.tzq-c-flow[aria-pressed="true"],.tzq-rf.tzq-c-twins[aria-pressed="true"],.tzq-rf.tzq-c-ends[aria-pressed="true"]{background:var(--pzb);color:var(--pzt2);border-color:var(--pzb);}
+.tzq-rf.tzq-c-where[aria-pressed="true"] i,.tzq-rf.tzq-c-flow[aria-pressed="true"] i,.tzq-rf.tzq-c-twins[aria-pressed="true"] i,.tzq-rf.tzq-c-ends[aria-pressed="true"] i{background:var(--pzt2);}
+.tzq-rdays{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start;}
+@media(max-width:900px){.tzq-rdays{grid-template-columns:minmax(0,1fr);}}
+.tzq-rday .tzq-rrow{grid-template-columns:48px minmax(0,1fr) 120px;}
+@media(max-width:520px){.tzq-rday .tzq-rrow{grid-template-columns:minmax(0,1fr) 96px;}}
+@media(prefers-reduced-motion:reduce){.tzq-pips i.ok,.tzq-game .tzq-opt.right,.tzq-game .tzq-opt.wrong,.tzq-game .tzq-res,.tzq-ptchip,.tzq-ring .fg{animation:none;}}
 `;
   document.head.appendChild(st);
 }
@@ -1344,18 +1649,20 @@ function init(c) {
 }
 
 window.TehfizPuzzles = {
-  init, start, close, isOpen, pickPortion, pickOpen, home, closeHome, homeOpen, toggle,
+  init, start, close, isOpen, pickPortion, pickOpen, home, redrawHome, closeHome, homeOpen, toggle,
   portionOfJuz: (j) => {   // the memorised part of a juz (all of it when nothing there is memorised or there is no map)
     const m = mapStr(), hs = juzHalves(j), mem = m ? hs.filter((h) => m[h] !== '-') : [];
     const sel = new Set(mem.length ? mem : hs);
     return toRange(sel, [], 'Juz ' + j + (mem.length && mem.length < hs.length ? ' · memorised part' : ''));
   },
   hasMap: () => !!mapStr(),
+  setRange: (r) => { setPortion(r); redrawHome(); },   // pz14: the standalone app sets the range (after My memorised juz)
   defaultPortion: () => { const m = mapStr(); return m ? toRange(quickSet('mem', m), [], 'All memorised') : null; },
   kinds: () => Object.keys(KINDS),
   best: bestOf,
   version: VERSION,
   _twins: (m) => { TW = m; },   // for tests
+  _card: (o) => cardBlob(o).then((b) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); })),   // for tests
   _state: () => G && { kind: G.kind, n: G.n, score: G.score, done: !!G.done, busy: G.busy, cur: G.cur && { v: G.cur.v && { s: G.cur.v.s, a: G.cur.v.a, page: G.cur.v.page, line: G.cur.v.line }, done: G.cur.done, res: G.cur.res, cue: G.cur.cue && G.cur.cue.abs, nxt: G.cur.nxt && G.cur.nxt.abs, answer: G.cur.answer && G.cur.answer.abs, none: G.cur.none, opts: G.cur.opts && G.cur.opts.map((o) => o.abs), error: G.cur.error } },   // for tests
 };
 })();
