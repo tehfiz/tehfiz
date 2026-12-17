@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz Puzzles — z7 (16 Dec 2026)
+     Tehfiz Puzzles — z8 (17 Dec 2026)
+     z8: the new logo (حفظ on four puzzle-colour tiles, clockwise from ۝): icons, favicon and
+         og image redrawn; the loading screen shows the logo, its tiles popping in clockwise and
+         then taking turns to lift while the puzzles load. Module pz20.
      z7: one Puzzles bar (pz19 draws it everywhere: account button and ⚙ come from cfg.account /
          onAccount / onSettings here). Picks up sign-ins this browser already has
          (TehfizAccount a3): a teacher signed in to the teacher app gets the same email's
@@ -38,7 +41,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="z7">
+<meta name="tehfiz-version" content="z8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Tehfiz Puzzles: Quran memorisation games</title>
 <meta name="description" content="Free Quran puzzles for people memorising the Quran: find where a passage is, pick the next ayah, tell look-alike ayahs apart, and finish the ayah. No sign-up needed.">
@@ -46,15 +49,15 @@
 <meta property="og:description" content="Free Quran memorisation puzzles. Play over the whole Quran or just the juz you know.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://tehfiz.com/puzzles/">
-<meta property="og:image" content="https://tehfiz.com/og-puzzles.jpg">
+<meta property="og:image" content="https://tehfiz.com/og-puzzles.jpg?v=2">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Tehfiz Puzzles: Spot the Spot, Catch the Flow, Twin Twisters and Seal the Deal.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://tehfiz.com/puzzles/">
 <meta name="theme-color" content="#17191c">
-<link rel="icon" href="/app/shared/icons/puzzles-32.png" type="image/png">
-<link rel="apple-touch-icon" href="/app/shared/icons/puzzles-180.png">
+<link rel="icon" href="/app/shared/icons/puzzles-32.png?v=2" type="image/png">
+<link rel="apple-touch-icon" href="/app/shared/icons/puzzles-180.png?v=2">
 <link rel="manifest" href="/puzzles/manifest.webmanifest">
 <script>/* theme and light/dark before first paint, as in the apps */
 (function(){try{var d=document.documentElement,t=localStorage.getItem('tehfiz_theme'),m=localStorage.getItem('tehfiz_mode');
@@ -67,7 +70,12 @@ if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia
 <style>
 html,body{margin:0;background:var(--parchment,#f5f5f3);}
 body{font-family:var(--ui-font,'IBM Plex Sans',system-ui,sans-serif);}
-.zp-load{padding:40px 20px;text-align:center;color:#555;font:15px var(--ui-font,system-ui);}
+.zp-load{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;color:var(--ink3,#626973);font:15px var(--ui-font,system-ui);}
+/* z8: the logo on the loading screen: tiles pop in clockwise, then take turns to lift */
+.zp-ll .t{transform-box:fill-box;transform-origin:center;animation:zpIn .5s cubic-bezier(.2,1.5,.4,1) both,zpLift 1.6s ease-in-out infinite;animation-delay:calc(var(--i) * 110ms),calc(var(--i) * 400ms + .8s);}
+@keyframes zpIn{0%{transform:scale(.2) rotate(-25deg);opacity:0;}100%{transform:none;opacity:1;}}
+@keyframes zpLift{0%,30%,100%{transform:none;}12%{transform:translateY(-6%) scale(1.06);}}
+@media(prefers-reduced-motion:reduce){.zp-ll .t{animation:none;}}
 /* the cards below the games */
 .zp-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;}
 @media(max-width:700px){.zp-cards{grid-template-columns:1fr;}}
@@ -119,7 +127,7 @@ body{font-family:var(--ui-font,'IBM Plex Sans',system-ui,sans-serif);}
 </style>
 </head>
 <body>
-<div class="zp-load" id="zpLoad">Loading the puzzles…</div>
+<div class="zp-load" id="zpLoad"><svg class="zp-ll" viewBox="4 4 92 92" width="72" height="72" aria-hidden="true"><g class="t" style="--i:0"><rect x="6" y="6" width="42" height="42" rx="9" fill="#2f6fb0"/><circle cx="39.50" cy="27.00" r="3.4" fill="#fff"/><circle cx="37.83" cy="33.25" r="3.4" fill="#fff"/><circle cx="33.25" cy="37.83" r="3.4" fill="#fff"/><circle cx="27.00" cy="39.50" r="3.4" fill="#fff"/><circle cx="20.75" cy="37.83" r="3.4" fill="#fff"/><circle cx="16.17" cy="33.25" r="3.4" fill="#fff"/><circle cx="14.50" cy="27.00" r="3.4" fill="#fff"/><circle cx="16.17" cy="20.75" r="3.4" fill="#fff"/><circle cx="20.75" cy="16.17" r="3.4" fill="#fff"/><circle cx="27.00" cy="14.50" r="3.4" fill="#fff"/><circle cx="33.25" cy="16.17" r="3.4" fill="#fff"/><circle cx="37.83" cy="20.75" r="3.4" fill="#fff"/><circle cx="27" cy="27" r="12.5" fill="#fff"/><circle cx="27" cy="27" r="8.3" fill="#2f6fb0"/></g><g class="t" style="--i:1"><rect x="52" y="6" width="42" height="42" rx="9" fill="#187a62"/><path d="M463 -183 486 -305Q441 -314 400.0 -319.5Q359 -325 321 -325Q237 -325 173.5 -297.5Q110 -270 75.0 -219.0Q40 -168 40 -97Q40 -26 75.0 25.0Q110 76 173.5 103.5Q237 131 321 131H409V0H321Q254 0 223.5 -24.0Q193 -48 193 -97Q193 -146 223.5 -170.0Q254 -194 321 -194Q345 -194 380.0 -191.5Q415 -189 463 -183ZM105 357 90 476Q137 488 182.5 495.5Q228 503 272 503Q357 503 422.0 472.5Q487 442 524.5 386.5Q562 331 562 252V0H409V252Q409 310 372.5 340.5Q336 371 256 371Q232 371 193.0 367.5Q154 364 105 357Z" fill="#fff" transform="translate(63.55 30.79) scale(0.0314 -0.0314)"/></g><g class="t" style="--i:2"><rect x="52" y="52" width="42" height="42" rx="9" fill="#e0a526"/><path d="M394 0Q284 0 208.0 29.5Q132 59 93.0 117.0Q54 175 54 260Q54 284 57.0 310.0Q60 336 64.0 360.0Q68 384 72.0 402.5Q76 421 78 431L227 402Q224 387 219.0 363.0Q214 339 210.5 312.5Q207 286 207 262Q207 223 220.0 197.5Q233 172 258.0 157.0Q283 142 319.5 136.5Q356 131 403 131H862L826 99V398L857 372H746Q707 372 684.5 361.5Q662 351 652.5 325.0Q643 299 643 251Q643 198 652.5 172.5Q662 147 684.5 139.0Q707 131 746 131V10Q662 10 604.5 34.0Q547 58 518.5 111.5Q490 165 490 251Q490 332 518.5 388.0Q547 444 604.5 473.5Q662 503 746 503H979V0ZM683 596V718H837V596Z" fill="#17191c" transform="translate(56.25 83.64) scale(0.0324 -0.0324)"/></g><g class="t" style="--i:3"><rect x="6" y="52" width="42" height="42" rx="9" fill="#8a3d74"/><path d="M20 0V131H730L603 22V224Q603 278 588.5 310.0Q574 342 548.0 357.0Q522 372 486 372Q443 372 404.5 354.0Q366 336 332.5 308.0Q299 280 271.0 248.0Q243 216 221.0 187.0Q199 158 185 141L153 245Q197 303 234.0 350.0Q271 397 310.0 431.5Q349 466 395.5 484.5Q442 503 505 503Q570 503 617.5 481.0Q665 459 696.0 420.0Q727 381 741.5 330.5Q756 280 756 224V0ZM90 131V703H243V131ZM384 596V718H538V596Z" fill="#fff" transform="translate(12.77 86.17) scale(0.0367 -0.0367)"/></g></svg><span>Loading the puzzles…</span></div>
 <div id="zpSheet" role="dialog" aria-modal="true" aria-label="My memorised juz"></div>
 <script src="/app/shared/tehfiz-shared.js?v=s34"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
@@ -158,7 +166,7 @@ async function fetchPageCached(p) {
 }
 </script>
 <script src="/app/shared/tehfiz-map.js?v=mp10"></script>
-<script src="/app/shared/tehfiz-puzzles.js?v=pz19"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz20"></script>
 <script src="/app/shared/tehfiz-header.js?v=h16"></script>
 <script src="/app/shared/tehfiz-account.js?v=a3"></script>
 <script>

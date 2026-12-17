@@ -11,8 +11,8 @@
   "theme_color": "#17191c",
   "lang": "en",
   "icons": [
-    { "src": "/app/shared/icons/puzzles-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/app/shared/icons/puzzles-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/app/shared/icons/puzzles-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/app/shared/icons/puzzles-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/app/shared/icons/puzzles-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app/shared/icons/puzzles-maskable-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

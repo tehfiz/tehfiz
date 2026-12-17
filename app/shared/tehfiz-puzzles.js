@@ -77,10 +77,14 @@
    Achievements apart from milestones: a milestone is reached once; a perfect round is an
    achievement that can be scored again and again, counted per puzzle (prefs.ach), with its own
    pop-up, share picture and caption ("I scored another 10 out of 10 in …"). The three
-   perfect-round milestones are gone from the milestones list. */
+   perfect-round milestones are gone from the milestones list.
+   pz20 (Emad, 16 Dec): the Puzzles logo is حفظ on four tiles in the puzzle colours, read clockwise
+   from the ayah marker at top left (۝ ح ف ظ). Letters are outlines (Cairo ExtraBold), so they
+   look the same everywhere. The tiles pop in clockwise when Puzzles opens; the share pictures draw
+   the same logo. */
 (function () {
 'use strict';
-const VERSION = 'pz19';
+const VERSION = 'pz20';
 const K_LOG = 'tehfiz_puzzle_log';     // [{at, app, who, kind, mode, label, n, score, max, items:[{ref, guess, pts, hint}]}]
 const K_PREF = 'tehfiz_puzzle_prefs';  // {mode, portion:{a, b, only:[...]|null, label}}
 const LOG_MAX = 1000, ITEMS_KEEP = 200;   // pz3: a longer history; answers kept for the latest 200 rounds
@@ -1068,7 +1072,7 @@ function cardBlob(o) {   // o: {kick, icon, title, line, foot, kind}; pz17: look
   const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
   x.fillStyle = '#f5f5f3'; x.fillRect(0, 0, W, W);
   x.fillStyle = '#17191c'; x.fillRect(0, 0, W, 150);   // the top bar, with the four puzzle colours as the logo
-  [['#e0a526', 0, 0], ['#f5f5f3', 1, 0], ['#f5f5f3', 0, 1], ['#e0a526', 1, 1]].forEach(([f, i, j]) => { x.fillStyle = f; rr(80 + i * 40, 39 + j * 40, 34, 34, 9); x.fill(); });
+  logoCanvas(x, 80, 37, 76, rr);   // pz20: the Puzzles logo
   x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#f5f5f3'; x.font = F(700, 44); x.fillText('Tehfiz Puzzles', 190, 76);
   ['#2f6fb0', '#187a62', '#8a3d74', '#e0a526'].forEach((f, i) => { x.fillStyle = f; x.fillRect(i * W / 4, 150, W / 4, 12); });
   x.fillStyle = '#ffffff'; rr(80, 230, W - 160, W - 330, 40); x.fill(); x.strokeStyle = 'rgba(23,25,28,.12)'; x.lineWidth = 2; x.stroke();
@@ -1188,7 +1192,35 @@ function setPortion(r) {
   prefs.portion = r ? { a: r.a, b: r.b, only: r.only ? [...r.only] : null, label: r.label || '', q: QOF[r.label] || undefined } : null;
   savePrefs();
 }
-const LOGO = '<svg class="tzq-logo" width="22" height="22" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="11" height="11" rx="3" fill="var(--chrome-accent,#e0a526)"/><rect x="14" y="1" width="11" height="11" rx="3" fill="#e8e9ea"/><rect x="1" y="14" width="11" height="11" rx="3" fill="#e8e9ea"/><rect x="14" y="14" width="11" height="11" rx="3" fill="var(--chrome-accent,#e0a526)"/></svg>';
+// pz20: the logo. tiles [x, y, colour] clockwise from top left; glyphs: ح ف ظ as outlines (font units, y up)
+const PZ_LOGO = {"tiles":[[6,6,"#2f6fb0"],[52,6,"#187a62"],[52,52,"#e0a526"],[6,52,"#8a3d74"]],"glyphs":[null,{"d":"M463 -183 486 -305Q441 -314 400.0 -319.5Q359 -325 321 -325Q237 -325 173.5 -297.5Q110 -270 75.0 -219.0Q40 -168 40 -97Q40 -26 75.0 25.0Q110 76 173.5 103.5Q237 131 321 131H409V0H321Q254 0 223.5 -24.0Q193 -48 193 -97Q193 -146 223.5 -170.0Q254 -194 321 -194Q345 -194 380.0 -191.5Q415 -189 463 -183ZM105 357 90 476Q137 488 182.5 495.5Q228 503 272 503Q357 503 422.0 472.5Q487 442 524.5 386.5Q562 331 562 252V0H409V252Q409 310 372.5 340.5Q336 371 256 371Q232 371 193.0 367.5Q154 364 105 357Z","tx":63.55,"ty":30.79,"s":0.0314,"fill":"#fff"},{"d":"M394 0Q284 0 208.0 29.5Q132 59 93.0 117.0Q54 175 54 260Q54 284 57.0 310.0Q60 336 64.0 360.0Q68 384 72.0 402.5Q76 421 78 431L227 402Q224 387 219.0 363.0Q214 339 210.5 312.5Q207 286 207 262Q207 223 220.0 197.5Q233 172 258.0 157.0Q283 142 319.5 136.5Q356 131 403 131H862L826 99V398L857 372H746Q707 372 684.5 361.5Q662 351 652.5 325.0Q643 299 643 251Q643 198 652.5 172.5Q662 147 684.5 139.0Q707 131 746 131V10Q662 10 604.5 34.0Q547 58 518.5 111.5Q490 165 490 251Q490 332 518.5 388.0Q547 444 604.5 473.5Q662 503 746 503H979V0ZM683 596V718H837V596Z","tx":56.25,"ty":83.64,"s":0.03243,"fill":"#17191c"},{"d":"M20 0V131H730L603 22V224Q603 278 588.5 310.0Q574 342 548.0 357.0Q522 372 486 372Q443 372 404.5 354.0Q366 336 332.5 308.0Q299 280 271.0 248.0Q243 216 221.0 187.0Q199 158 185 141L153 245Q197 303 234.0 350.0Q271 397 310.0 431.5Q349 466 395.5 484.5Q442 503 505 503Q570 503 617.5 481.0Q665 459 696.0 420.0Q727 381 741.5 330.5Q756 280 756 224V0ZM90 131V703H243V131ZM384 596V718H538V596Z","tx":12.77,"ty":86.17,"s":0.03668,"fill":"#fff"}]};
+function markSvg(x, y, c) {   // the ayah marker: a scalloped ring
+  let d = ''; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; d += `<circle cx="${(x + 21 + 12.5 * Math.cos(a)).toFixed(2)}" cy="${(y + 21 + 12.5 * Math.sin(a)).toFixed(2)}" r="3.4" fill="#fff"/>`; }
+  return d + `<circle cx="${x + 21}" cy="${y + 21}" r="12.5" fill="#fff"/><circle cx="${x + 21}" cy="${y + 21}" r="8.3" fill="${c}"/>`;
+}
+function logoSvg(size, anim) {
+  return `<svg class="tzq-logo${anim ? ' anim' : ''}" width="${size}" height="${size}" viewBox="4 4 92 92" aria-hidden="true">${PZ_LOGO.tiles.map(([x, y, c], i) => {
+    const g = PZ_LOGO.glyphs[i];
+    return `<g class="tzq-lt" style="--i:${i}"><rect x="${x}" y="${y}" width="42" height="42" rx="9" fill="${c}"/>${i === 0 ? markSvg(x, y, c) : `<path d="${g.d}" fill="${g.fill}" transform="translate(${g.tx} ${g.ty}) scale(${g.s} ${-g.s})"/>`}</g>`;
+  }).join('')}</svg>`;
+}
+function logoCanvas(x, X, Y, S, rr) {   // the same logo on a canvas, S px square, top left at X, Y
+  x.save(); x.translate(X, Y); x.scale(S / 92, S / 92); x.translate(-4, -4);
+  PZ_LOGO.tiles.forEach(([tx, ty, c], i) => {
+    x.fillStyle = c; rr(tx, ty, 42, 42, 9); x.fill();
+    if (i === 0) {
+      x.fillStyle = '#fff';
+      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; x.beginPath(); x.arc(tx + 21 + 12.5 * Math.cos(a), ty + 21 + 12.5 * Math.sin(a), 3.4, 0, Math.PI * 2); x.fill(); }
+      x.beginPath(); x.arc(tx + 21, ty + 21, 12.5, 0, Math.PI * 2); x.fill();
+      x.fillStyle = c; x.beginPath(); x.arc(tx + 21, ty + 21, 8.3, 0, Math.PI * 2); x.fill();
+    } else if (window.Path2D) {
+      const g = PZ_LOGO.glyphs[i]; x.save(); x.translate(g.tx, g.ty); x.scale(g.s, -g.s); x.fillStyle = g.fill; x.fill(new Path2D(g.d)); x.restore();
+    }
+  });
+  x.restore();
+}
+let logoAnim = false;   // pz20: the tiles pop in when Puzzles opens, not on every redraw
+const LOGO_HTML = () => logoSvg(26, logoAnim);
 // pz16: a picture per puzzle, drawn on its colour band
 const PICS = {
   where: '<svg width="96" height="72" viewBox="0 0 96 80"><rect x="18" y="8" width="60" height="68" rx="6" fill="#fff" opacity=".95"/><g stroke="#9db8d8" stroke-width="3" stroke-linecap="round"><path d="M28 22h40M28 32h40M28 42h28M28 52h40M28 62h34"/></g><path d="M66 30c-6 0-10 4-10 10 0 8 10 16 10 16s10-8 10-16c0-6-4-10-10-10z" fill="#e0a526"/><circle cx="66" cy="40" r="4" fill="#2f6fb0"/></svg>',
@@ -1282,7 +1314,7 @@ function homeHtml() {
       : '<p class="tzq-note">No rounds yet. Pick a puzzle above.</p>'}</div>`;
   let extra = ''; try { extra = cfg.homeExtra ? cfg.homeExtra() || '' : ''; } catch (e) { extra = ''; }
   const pill = `<span class="tzq-pill" title="${st.cur} day streak"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3-1-5 1-8z" fill="#ff8a3d"/></svg>${st.cur}<span class="tzq-pilt"> day streak</span></span>`;
-  return `<div class="tzq-top tzq-htop"><div class="tzq-topin">${LOGO}<b>Tehfiz Puzzles</b><span class="tzq-sp"></span>${pill}${cfg.topHtml ? cfg.topHtml() : ''}${barRight()}</div></div>
+  return `<div class="tzq-top tzq-htop"><div class="tzq-topin">${LOGO_HTML()}<b>Tehfiz Puzzles</b><span class="tzq-sp"></span>${pill}${cfg.topHtml ? cfg.topHtml() : ''}${barRight()}</div></div>
     <div class="tzq-frame tzq-hframe">${rangeBar()}${streak}<div class="tzq-games">${games}</div><div class="tzq-hcols">${badges}${recentH}</div>${extra}</div>`;
 }
 // pz10 (Emad): the range is the first thing on the page, labelled, with what it means for scores
@@ -1325,7 +1357,7 @@ function home() {
   if (!homeR || (prefs.portion && QOF[prefs.portion.label])) homeR = savedPortion();   // pz19: in step with the map
   homeOn = true;
   const h = homeEl();
-  h.innerHTML = homeHtml();
+  logoAnim = true; h.innerHTML = homeHtml(); logoAnim = false;
   h.classList.add('open');
   document.body.classList.add('tzq-homeon');
   const f = h.querySelector('.tzq-gplay'); if (f) f.focus({ preventScroll: true });
@@ -1552,6 +1584,10 @@ body.tzq-homeon{overflow:hidden;}
 .tzq-htop{background:var(--chrome,#17191c);border-bottom:3px solid var(--chrome-rule,#17191c);}
 .tzq-htop .tzq-topin{max-width:1080px;}
 .tzq-logo{flex:none;}
+/* pz20: the logo's tiles pop in clockwise */
+.tzq-logo.anim .tzq-lt{transform-box:fill-box;transform-origin:center;animation:tzqTile .5s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--i) * 90ms + 60ms);}
+@keyframes tzqTile{0%{transform:scale(.2) rotate(-25deg);opacity:0;}100%{transform:none;opacity:1;}}
+@media(prefers-reduced-motion:reduce){.tzq-logo.anim .tzq-lt{animation:none;}}
 .tzq-pill{display:inline-flex;align-items:center;gap:6px;background:var(--chrome-3,#32363c);color:#e8e9ea;border-radius:999px;padding:5px 12px 5px 8px;font-weight:600;font-size:13.5px;white-space:nowrap;}
 .tzq-hframe{max-width:1080px;gap:18px;}
 .tzq-hpor{max-width:340px;}
@@ -1847,6 +1883,7 @@ window.TehfizPuzzles = {
   best: bestOf,
   version: VERSION,
   _twins: (m) => { TW = m; },   // for tests
+  logo: (size, anim) => logoSvg(size || 26, anim),   // pz20: the Puzzles logo as SVG markup
   _range: () => homeR && { a: homeR.a, b: homeR.b, n: homeR.only ? homeR.only.size : homeR.b - homeR.a + 1, label: homeR.label },   // for tests
   _card: (o) => cardBlob(o).then((b) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); })),   // for tests
   _state: () => G && { kind: G.kind, n: G.n, score: G.score, done: !!G.done, busy: G.busy, cur: G.cur && { v: G.cur.v && { s: G.cur.v.s, a: G.cur.v.a, page: G.cur.v.page, line: G.cur.v.line }, done: G.cur.done, res: G.cur.res, cue: G.cur.cue && G.cur.cue.abs, nxt: G.cur.nxt && G.cur.nxt.abs, answer: G.cur.answer && G.cur.answer.abs, none: G.cur.none, opts: G.cur.opts && G.cur.opts.map((o) => o.abs), error: G.cur.error } },   // for tests
