@@ -67,7 +67,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_FINISH_VERSION = 'f24';
+const TEHFIZ_FINISH_VERSION = 'f25';
 
 let open_ = false, view = 'form', moreOpen = false;
 let st = null;   // the sheet's working state, see begin()
@@ -256,6 +256,7 @@ function rosterList() { return sync() && sync().roster ? sync().roster() : []; }
 
 function begin() {
   const nameEl = $('sessionName'), remEl = $('sessionRemarks');
+  if (typeof syncTimer === 'function') syncTimer();   // f25: the clock as of this moment
   st = {
     wasRunning: !!timerRunning,
     timerBefore: timerSec,
@@ -846,6 +847,7 @@ function commit() {
         ...(n.replaces ? { replaces: n.replaces } : {}) });
     }
   }
+  if (window.TehfizLive) TehfizLive.drop();   // f25: saved, so no copy to bring back
   st.sessId = _currentSessionId;
   st.sessObj = (getSessions() || []).find((x) => x.id === _currentSessionId) || buildSessionObj();
   st.report = typeof buildTextReport === 'function' ? buildTextReport(st.sessObj) : '';
@@ -1025,10 +1027,10 @@ function onMoreClick(e) {
 function discard() {
   const id = _currentSessionId;
   if (id != null) {
-    try {
-      const list = (getSessions() || []).filter((x) => x.id !== id);
-      localStorage.setItem('qrt4_sessions', JSON.stringify(list));
-    } catch {}
+    /* f25: through the app's store. Written straight to the browser's quick
+       copy, the store kept the lesson and put it back with its next save. */
+    const list = (getSessions() || []).filter((x) => x.id !== id);
+    if (!putSessions(list)) { toast('Could not discard it. Try again.'); return; }
   }
   resetCurrent();
   if (typeof renderSessionsList === 'function') renderSessionsList();

@@ -78,13 +78,14 @@
    achievement that can be scored again and again, counted per puzzle (prefs.ach), with its own
    pop-up, share picture and caption ("I scored another 10 out of 10 in …"). The three
    perfect-round milestones are gone from the milestones list.
+   pz21 (review 18 Dec): TehfizJourney read through window, so vcheck's lint passes. No behaviour change.
    pz20 (Emad, 16 Dec): the Puzzles logo is حفظ on four tiles in the puzzle colours, read clockwise
    from the ayah marker at top left (۝ ح ف ظ). Letters are outlines (Cairo ExtraBold), so they
    look the same everywhere. The tiles pop in clockwise when Puzzles opens; the share pictures draw
    the same logo. */
 (function () {
 'use strict';
-const VERSION = 'pz20';
+const VERSION = 'pz21';
 const K_LOG = 'tehfiz_puzzle_log';     // [{at, app, who, kind, mode, label, n, score, max, items:[{ref, guess, pts, hint}]}]
 const K_PREF = 'tehfiz_puzzle_prefs';  // {mode, portion:{a, b, only:[...]|null, label}}
 const LOG_MAX = 1000, ITEMS_KEEP = 200;   // pz3: a longer history; answers kept for the latest 200 rounds
@@ -172,7 +173,7 @@ function mapAyahBits() {
   let t = null;
   try {
     if (cfg.mapAyahs) t = cfg.mapAyahs();
-    else { const j = window.TehfizJourney && TehfizJourney.map && TehfizJourney.map(); t = j && j.ayahs; }
+    else { const J = window.TehfizJourney, j = J && J.map && J.map(); t = j && j.ayahs; }   // pz21: through window (lint)
   } catch (e) { t = null; }
   if (typeof t !== 'string' || !t || !/^\d{1,4}(-\d{1,4})?(,\d{1,4}(-\d{1,4})?)*$/.test(t)) return null;
   const b = new Uint8Array(6237);

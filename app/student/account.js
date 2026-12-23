@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   account.js — TehfizLearner — l5
+   account.js — TehfizLearner — l9
    Loaded by the student viewer only, after shared/tehfiz-account.js.
 
    Adults memorising on their own: "Continue with Google" on the log-in
@@ -76,7 +76,7 @@
 'use strict';
 if (window.TehfizLearner) return;
 
-const VERSION = 'l8';
+const VERSION = 'l10';
 const KEY = 'tehfiz_learner';
 const A = () => window.TehfizAccount;
 const C = () => window.TehfizClaim;
@@ -146,10 +146,12 @@ function clashHtml() {
   return '<p class="tcl-lead"><strong>Signed in twice on this device</strong></p>' +
     '<p class="tcl-lead">With Google' + (g ? ' as <strong>' + esc(g.email) + '</strong>' : '') + ', and with the code <strong>' +
       esc(code) + '</strong> and its PIN. Only one can be signed in. Whose record is ' + esc(code) + '?</p>' +
-    '<button class="tcl-btn tcl-primary" data-tla="move">Mine: move it into my account</button>' +
-    '<p class="tcl-note" style="font-style:normal">For students who are 18 or over. Your lessons, map, practice and teachers come with it.</p>' +
+    /* l9 (review M2): the child's option comes first and neither is highlighted,
+       so a parent on a child's device can't move the child's record by habit. */
     '<button class="tcl-btn" data-tla="clash-child">My child’s: add it to my children</button>' +
     '<p class="tcl-note" style="font-style:normal">The teacher keeps the record; you see it in your account. The child’s code and PIN keep working.</p>' +
+    '<button class="tcl-btn" data-tla="move">Mine (I’m 18 or over): move it into my account</button>' +
+    '<p class="tcl-note" style="font-style:normal">Your lessons, map, practice and teachers come with it. The code and PIN stop working.</p>' +
     '<div class="tcl-row"><button class="tcl-btn" data-tla="clash-code-out">Sign out of the code</button>' +
       '<button class="tcl-btn" data-tla="signout">Sign out of Google</button></div>';
 }
@@ -211,10 +213,12 @@ function deviceHtml() {
 
 function html() {
   if (step === 'addparent') return addParentHtml();
+  if (step === 'parentdone') return handBack ? parentDoneHtml() : (step = googleOn() ? 'account' : 'signin', html());
   if (step === 'parenthere') {
     return googleStep('<p class="tcl-lead"><strong>Parent: sign in with Google</strong></p>' +
       '<p class="tcl-lead">This record (' + esc(C().code()) + ') is added to your account, so you can follow it from your own phone. ' +
-      'Then you’re signed out of this device again. For parents and guardians, 18 or over.</p>', false);
+      'Then you choose: hand the device back, or stay signed in here. For parents and guardians, 18 or over.</p>' +
+      '<p class="tcl-note" style="font-style:normal">Already use Tehfīz (as a parent, a learner or a teacher)? Use the same Google account.</p>', false);
   }
   if (step === 'name') {
     const me = A().me() || {};
@@ -245,7 +249,8 @@ function viewHtml() {
       '<p class="tcl-lead">For students who are 18 or over. Sign in with Google and this record becomes yours: ' +
       'your lessons, map and practice come with you, and your teachers stay linked.</p>' +
       '<p class="tcl-lead">From then on you sign in with Google, on any device. Your code and PIN stop working, ' +
-      'and other devices signed in with them are signed out.</p>', true);
+      'and other devices signed in with them are signed out.</p>' +
+      '<p class="tcl-note" style="font-style:normal"><strong>Is this your child’s record?</strong> Don’t move it: go back and add it to your children instead.</p>', true);
   }
   if (step === 'invite') {
     return googleStep(
@@ -392,9 +397,10 @@ function viewHtml() {
   }
   // signin
   return googleStep(
-    '<p class="tcl-lead">For adults memorising on their own, with or without a teacher. Sign in with ' +
-    'Google to keep your record, practice and memorisation map on any device.</p>') +
-    '<p class="tcl-note">Have a code from your teacher? Use that instead, on the previous screen.</p>';
+    '<p class="tcl-lead"><strong>Continue with Google</strong></p>' +
+    '<p class="tcl-lead">For adults: memorising yourself (with or without a teacher), or <strong>following your child as a parent</strong>. ' +
+    'The same button signs in both, and one account can do both. Your record, practice and children are on any device you sign in on.</p>') +
+    '<p class="tcl-note">A child with a code from their teacher uses that instead, on the previous screen.</p>';
 }
 
 /* ── l4: roles, children ──────────────────────────────────────────────── */
@@ -576,15 +582,65 @@ async function makeParentLink() {
 /* l8 (Emad): the parent signs in on this device instead. The record joins their
    account, then Google signs out here again, so the child is never left inside
    the parent's account (one sign-in at a time; the code + PIN stays). */
+/* l10 (Emad): after linking, the parent chooses. Hand the device back (Google
+   signs out, the child's code + PIN stays: the default, as it's usually the
+   child's phone), or stay signed in as the parent here (the code + PIN signs
+   out and the record opens through the parent's account). */
+let handBack = null;   // { tok, code, id, email } while the parent is choosing
 async function parentHere() {
   const tok = claimToken(), code = C().code();
   const d = await A().api('/api/account/students/link', { method: 'POST', body: { device_token: tok } });
-  const email = (A().me() && A().me().email) || 'your account';
+  await A().refresh().catch(() => {});
+  await loadRecords().catch(() => {});
+  handBack = { tok, code: code || d.code, id: d.id, email: (A().me() && A().me().email) || '' };
+  watchHandBack();
   after = null; busy = false;
+  show('parentdone');
+}
+async function giveBack() {
+  const h = handBack; handBack = null;
   A().signOut(); forgetLocal();
-  if (C().adopt && tok) await C().adopt(tok, code || d.code, { quiet: true });   // the child's sign-in, as it was
+  if (h && h.tok && C().adopt) await C().adopt(h.tok, h.code, { quiet: true });   // the child's sign-in, as it was
   if (host === 'settings') show('signin'); else C().showView('paired');
-  toast('Added to ' + email + '. Google is signed out on this device again.');
+  toast('Done. ' + (h && h.code ? h.code + ' is signed in again.' : ''));
+}
+async function stayParent() {
+  const h = handBack; handBack = null;
+  busy = true; err = ''; redraw();
+  try {
+    if (C().signOut) C().signOut(true);   // the child's code + PIN leaves this device
+    const r = h && recs.find((x) => x.id === h.id);
+    busy = false;
+    if (!hasRole('parent')) await A().addRole('parent').catch(() => {});
+    if (r) {
+      await openRecord(r, true);
+      if (!labels()[r.id]) { host = 'panel'; tgt = r; step = 'label'; err = ''; C().showView('learner'); }   // what you call them, on this device
+    }
+    else show('account');
+  } catch (e) { fail(e); }
+}
+// Closing the panel (or Settings) without choosing hands the device back: the safe default.
+function watchHandBack() {
+  ['tclOverlay', 'settingsModal'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el || el.dataset.tlaHb) return;
+    el.dataset.tlaHb = '1';
+    new MutationObserver(() => {
+      const open = el.classList.contains(id === 'tclOverlay' ? 'tcl-on' : 'open');
+      if (!open && handBack) giveBack();
+    }).observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
+}
+function parentDoneHtml() {
+  const h = handBack || {};
+  return E() + W() + '<p class="tcl-lead"><strong>Done: ' + esc(h.code || 'this record') + ' is in your account</strong></p>' +
+    '<p class="tcl-lead">' + (h.email ? esc(h.email) + ' now follows it. ' : '') +
+    'On your own phone, open tehfiz.com/app/student, tap 👤 and choose <em>Continue with Google</em> with the same account.</p>' +
+    '<button class="tcl-btn tcl-primary" data-tla="give-back">Give the device back</button>' +
+    '<p class="tcl-note" style="font-style:normal">Signs your Google account out here. Your child carries on with their code and PIN.</p>' +
+    '<button class="tcl-btn" data-tla="stay-parent">This is my device: stay signed in</button>' +
+    '<p class="tcl-note" style="font-style:normal">You see the record here through your account, with your other children. ' +
+      'The code + PIN sign-in leaves this device (it keeps working on others).</p>';
 }
 function addParentHtml() {
   return E() + W() + '<p class="tcl-lead"><strong>Add a parent</strong></p>' +
@@ -984,6 +1040,8 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (a === 'ask-name') return show('name');
+  if (a === 'give-back') return giveBack();
+  if (a === 'stay-parent') return stayParent();
   if (a === 'parent-here') { after = 'parent-here'; return show('parenthere'); }
   if (a === 'ask-parent') { plink = null; return show('addparent'); }
   if (a === 'make-plink') return makeParentLink();
@@ -1082,7 +1140,7 @@ document.addEventListener('submit', (e) => {
 function entryHtml() {
   if (host === 'settings') return '';
   return '<div class="tla-or"><span>or</span></div>' +
-    '<button class="tcl-btn" data-tla="start">Memorising on your own? Continue with Google</button>';
+    '<button class="tcl-btn" data-tla="start">Adult learner or parent? Continue with Google</button>';
 }
 function pairedHtml(code) {
   if (mine(code)) {

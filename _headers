@@ -15,3 +15,10 @@
 #            worth ranking and every chance of being judged thin.
 # follow   — still crawl the links inside them, so any link equity they carry
 #            flows back to the real pages rather than dead-ending.
+
+# Review 18 Dec (L5): no other site may show these pages inside a frame
+# (clickjacking: sign-ins are kept in the browser). 'self' because the teacher
+# app frames the viewer for the progress report.
+/*
+  X-Frame-Options: SAMEORIGIN
+  Content-Security-Policy: frame-ancestors 'self'

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz teacher app — v4_458
+     Tehfiz teacher app — v4_462
      Deployed from the `tehfiz` repo at app/teacher/index.html (the repo root
      is the web root). Locally, tehfiz-api/public/ is a clone of that repo:
      test with `npm run dev`, then commit and push from inside public/.
@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_458"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_462"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -27,7 +27,7 @@ if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
 <script src="/app/shared/tehfiz-keys.js?v=k2"></script>
 <script src="/app/shared/tehfiz-practice.js?v=pr19"></script>
-<script src="/app/shared/tehfiz-puzzles.js?v=pz20"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz21"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <!-- Installable app (v4_305): manifest, icons, and the service worker TehfizPWA registers. -->
 <link rel="manifest" href="/app/teacher/manifest.webmanifest">
@@ -2668,7 +2668,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_458';
+const APP_VERSION = 'v4_462';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -2988,6 +2988,8 @@ let selectedType = null, selectedCorr = null;
 let _subruleHostType = null;
 function hostType(){ return _subruleHostType || selectedType; }
 let timerSec = 0, timerRunning = false, timerIv = null;
+let _timerMs = 0, _timerLast = 0, _timerHold = false;   // v4_461: see syncTimer
+let _timerByMark = false;   // v4_462: the first mark started the clock, not the teacher
 let reviewingSession = null;
 let editingMistakeId = null;
 let editType = null, editCorr = null;
@@ -5525,7 +5527,7 @@ function goToSegmentStart(id){
    any) stays in Sessions. Returns false if the current one needs attention. */
 function startSessionFromPlan(sid, plan){
   if(mistakes.length && !sessionSaved){ clearResume(); if(mistakes.length) return false; }
-  else resetCurrent();
+  else { keepOpenLesson(); resetCurrent(); }
   if(window.TehfizSync) TehfizSync.pickStudent(sid);
   const segs = (plan||[]).map(p=>{
     const sg = newSegment(p.mode==='spot'?'spot':'recite');
@@ -7755,7 +7757,10 @@ function commitMistake(){
   // Placement is checked BEFORE the mistake exists. A mistake that can't be put
   // in a segment can never be rescued — the teacher has to resolve the mismatch
   // first, so refuse the commit and leave the form open with their input intact.
-  startTimerTicking();
+  if(!_timerHold){
+    if(!timerRunning && timerSec===0) _timerByMark = true;   // v4_462: offered once it is saved
+    startTimerTicking();
+  }
   if(!ensureSegmentCovers(pendingWord.surah, pendingWord.ayah)){
     showToast('Outside the active segment — see the Segment panel');
     return;
@@ -7832,6 +7837,7 @@ function commitMistake(){
   if(mistakes.length===1) collapseSetupOnce();
   renderMistakesList();updateStats();
   autoSaveSession();
+  if(_timerByMark){ _timerByMark=false; if(window.TehfizLive) TehfizLive.late(); }
   // On desktop: scroll the mistakes list to the new card and flash it
   // On mobile: skip scroll/panel-open — sidebar is hidden and we don't want to open it
   if(!isMobile()){
@@ -8738,6 +8744,7 @@ function autoSaveSession(){
     sessionSaved = TehfizStore.putOne(sess);
     if(!sessionSaved){ _storeFull = true; storeFullBar(true); }
     else if(_storeFull){ _storeFull = false; storeFullBar(false); showToast('Saving on this device again ✓'); }
+    if(window.TehfizLive) TehfizLive.changed();
     return;
   }
   const sessions = getSessions().filter(x => x.id !== _currentSessionId);
@@ -8768,8 +8775,8 @@ function resetCurrent(){
   _sessionOriginId = null;
   syncSessionDateInput();
   closeTimerEdit(false);
-  timerSec=0;document.getElementById('timerDisplay').textContent='00:00';
-  if(timerRunning){clearInterval(timerIv);timerRunning=false;}
+  stopTimerTicking(); setTimerSec(0); _timerHold=false; _timerByMark=false;
+  if(window.TehfizLive) TehfizLive.drop();
   _setTimerBtnLabel('▶','Start');
   document.getElementById('studentName').value='';
   window.TehfizSync && TehfizSync.clearBinding();
@@ -8797,12 +8804,23 @@ function resetCurrent(){
   rerender();
 }
 
+/* v4_461: before the open lesson makes way for another. Autosave runs at a mark,
+   so a lesson without marks was in no list and simply went, and one with marks
+   kept the length it had at the last mark. Only for a lesson timed in this
+   sitting (TehfizLive); one opened to read or correct is left alone. */
+function keepOpenLesson(){
+  if(!window.TehfizLive || !TehfizLive.isOn()) return;
+  syncTimer();
+  if(mistakes.length || (timerSec>=60 && segments.some(g=>g.startKey))) saveSession();
+}
+
 function clearResume(){
   if(mistakes.length && !sessionSaved){
     // Custom inline confirm — show a small warning UI instead of dialog
     showClearWarning();
     return;
   }
+  keepOpenLesson();
   resetCurrent();
 }
 
@@ -8830,6 +8848,7 @@ function showClearWarning(){
 // student name, session name, remark or note truncated the attribute and threw
 // a SyntaxError. Some sessions loaded, some did not, depending on their text.
 function loadSessionById(id){
+  keepOpenLesson();
   const s = getSessions().find(x => x.id === id);
   if(!s){ showToast('Session not found'); return; }
   loadSessionIntoEditor(s);
@@ -8839,6 +8858,7 @@ function loadSessionById(id){
 // copy) or keeps the change on this device. The lesson open now is not thrown
 // away without asking.
 function editSessionById(id){
+  keepOpenLesson();
   const s = getSessions().find(x => String(x.id) === String(id));
   if(!s){ showToast('Session not found'); return false; }
   if(String(_currentSessionId) !== String(s.id) && !sessionSaved && (mistakes.length || segments.some(g=>g.startKey))
@@ -8851,6 +8871,7 @@ function editSessionById(id){
 
 // ── Load session into editor ──
 async function loadSessionIntoEditor(sess){
+  if(sess.id !== _currentSessionId) keepOpenLesson();
   _segAutoOff = true;   // its stages are history: no map suggestions
   document.getElementById('studentName').value=sess.student||'';
   window.TehfizSync && TehfizSync.bindFromSession(sess);
@@ -8900,9 +8921,13 @@ async function loadSessionIntoEditor(sess){
   sessionSaved=true;
   // Duration was saved but never read back, so resuming a session restarted the
   // clock from zero and the next save overwrote the real elapsed time with it.
-  timerSec = parseDurationSec(sess.duration);
-  setTimerDisplay();
-  if(timerRunning){ clearInterval(timerIv); timerRunning=false; }
+  stopTimerTicking();
+  if(window.TehfizLive) TehfizLive.drop();
+  setTimerSec(parseDurationSec(sess.duration));
+  // v4_461: a lesson from another day, or already sent, is opened to correct
+  // it. A mark added to it does not start its clock; the timer button does.
+  _timerHold = timerSec>0 && (ymdInTz(sessionInstant(), effectiveTz())!==ymdInTz(new Date(), effectiveTz())
+    || !!(sess.id && window.TehfizSync && TehfizSync.sendState && TehfizSync.sendState(sess.id)==='sent'));
   _setTimerBtnLabel('▶', timerSec ? 'Resume' : 'Start');
 
   // Restore spot test state if session had one
@@ -12735,27 +12760,58 @@ function _setTimerBtnLabel(icon, text){
   const btn=document.getElementById('timerBtn');
   if(btn) btn.innerHTML=`${icon}<span class="btn-t-label"> ${text}</span>`;
 }
-function resetTimer(){
-  clearInterval(timerIv);timerRunning=false;timerSec=0;
+/* v4_461: the timer follows the real clock. It used to add one second per tick,
+   and a browser slows or stops the ticks of a tab that is not in front, so a
+   lesson taught beside Zoom came out far too short. Now a tick only asks what
+   time it is and adds what has passed since the last look; the ticks can come
+   late or not at all and the figure is still right.
+   Anything that reads timerSec for a record calls syncTimer() first. */
+function syncTimer(){
+  if(!timerRunning) return;
+  const now = Date.now(), d = now - _timerLast;
+  _timerLast = now;
+  if(d > 0) _timerMs += d;          // the device's clock set back: ignore
+  timerSec = Math.floor(_timerMs/1000);
   setTimerDisplay();
+  // Asleep with the app in front: no visibilitychange tells us, the gap does.
+  if(d >= 3600000 && window.TehfizLive) TehfizLive.back(d);
+}
+// Every change of the figure other than time passing.
+function setTimerSec(sec){
+  timerSec = Math.max(0, Math.floor(sec||0));
+  _timerMs = timerSec*1000; _timerLast = Date.now();
+  setTimerDisplay();
+}
+function stopTimerTicking(){
+  syncTimer();
+  clearInterval(timerIv); timerRunning=false;
+}
+function resetTimer(){
+  stopTimerTicking(); setTimerSec(0);
   _setTimerBtnLabel('▶','Start');
+  if(window.TehfizLive) TehfizLive.drop();
 }
 // The ONE place the timer starts ticking. Every path that begins timing must
 // come through here — commitMistake used to inline a copy of this, which is
 // exactly how it silently missed the segment auto-capture below.
 function startTimerTicking(){
   if(timerRunning) return;
-  timerIv=setInterval(()=>{ timerSec++; setTimerDisplay(); },1000);
+  _timerHold=false;
+  // Finish may have written timerSec while paused; otherwise keep the part-second.
+  if(Math.floor(_timerMs/1000)!==timerSec) _timerMs=timerSec*1000;
+  _timerLast=Date.now();
+  timerIv=setInterval(syncTimer,500);
   timerRunning=true;
   _setTimerBtnLabel('⏸','Pause');
   // Timing starting is the session's real start — capture where we are. Safe to
   // call on resume too: autoFillSegmentStart never overwrites a boundary that
   // is already set, whether marked or auto.
   autoFillSegmentStart();
+  if(window.TehfizLive) TehfizLive.started();
 }
 
 function toggleTimer(){
-  if(timerRunning){clearInterval(timerIv);timerRunning=false;_setTimerBtnLabel('▶','Resume');}
+  if(timerRunning){stopTimerTicking();_setTimerBtnLabel('▶','Resume');if(window.TehfizLive)TehfizLive.changed();}
   else startTimerTicking();
 }
 // "MM:SS" or "H:MM:SS" back to seconds. Tolerant of anything unparseable,
@@ -12767,9 +12823,6 @@ function parseDurationSec(str){
   return parts.reduce((acc,n)=>acc*60+n, 0);
 }
 
-// NB: timerStr() reads the DOM — it reports what's displayed, it does not
-// render timerSec. Anything restoring the clock must use formatDurationSec()
-// and write the element, or it silently sets the display to itself.
 function formatDurationSec(sec){
   sec = Math.max(0, Math.floor(sec||0));
   const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), s2=sec%60;
@@ -12777,8 +12830,8 @@ function formatDurationSec(sec){
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 function setTimerDisplay(){
-  const el=document.getElementById('timerDisplay');
-  if(el) el.textContent = formatDurationSec(timerSec);
+  const el=document.getElementById('timerDisplay'), t=formatDurationSec(timerSec);
+  if(el && el.textContent!==t) el.textContent = t;
 }
 // Escape sets this so the blur that follows discards instead of committing.
 let _timerEditAbort = false;
@@ -12802,7 +12855,7 @@ function openTimerEdit(){
   const el=document.getElementById('timerDisplay'), inp=document.getElementById('timerEdit');
   if(!el||!inp) return;
   _timerEditAbort = false;
-  inp.value = el.textContent.trim();
+  inp.value = inp.dataset.was = el.textContent.trim();
   el.style.display  = 'none';
   inp.style.display = '';
   document.getElementById('timerGroupDesktop')?.classList.add('editing');
@@ -12812,17 +12865,18 @@ function openTimerEdit(){
 function closeTimerEdit(commit){
   const el=document.getElementById('timerDisplay'), inp=document.getElementById('timerEdit');
   if(!el||!inp) return;
-  if(commit && !_timerEditAbort){
+  // v4_461: opened and left as it was is not a correction. It used to put the
+  // clock back to the moment the box was opened.
+  if(commit && !_timerEditAbort && inp.value.trim()!==inp.dataset.was){
     const sec = parseDurationInput(inp.value);
     if(sec === null){
       showToast('Could not read that — try 45, 45:00 or 1:15:00');
     } else {
-      timerSec = sec;
-      setTimerDisplay();
-      // The clock is deliberately NOT stopped. The interval reads timerSec on
-      // every tick, so a running session just carries on from the corrected
+      setTimerSec(sec);
+      // The clock is deliberately NOT stopped: a running session just carries on from the corrected
       // figure rather than the teacher having to restart it mid-lesson.
       persistCurrentSessionEdit();
+      if(window.TehfizLive) TehfizLive.changed();
       // Echo the parsed result rather than what was typed: it is the only way
       // someone who meant 45 minutes finds out they wrote something else.
       showToast('Duration set to ' + formatDurationSec(timerSec));
@@ -12834,7 +12888,7 @@ function closeTimerEdit(commit){
   document.getElementById('timerGroupDesktop')?.classList.remove('editing');
 }
 
-function timerStr(){return document.getElementById('timerDisplay').textContent;}
+function timerStr(){syncTimer();return formatDurationSec(timerSec);}
 
 function closeModal(id){
   document.getElementById(id).classList.remove('open');
@@ -13388,6 +13442,17 @@ async function refreshRoster() {
   roster.forEach((s) => { if (s.name) names[s.id] = s.name; if (s.tz) zones[s.id] = s.tz; });
   // v4_335: the student's time zone is local like the name, so it is kept too.
   // v4_453: an adult with their own account brings their Google name; the teacher's own name for them wins.
+  /* v4_460 (review L6): a learner in their own Google account, or a parent's
+     child, can remove this teacher or delete the account. Say so once, rather
+     than the student silently going from the list. Lessons already on this
+     device stay. */
+  const ids = new Set(incoming.map((s) => s.id));
+  const gone = roster.filter((s) => (s.own_account || s.parent_account) && !ids.has(s.id) && !removed.includes(s.id));
+  if (gone.length && gone.length <= 3) {
+    const who = gone.map((s) => s.name || s.code).join(', ');
+    setTimeout(() => toast(who + (gone.length === 1 ? ' is' : ' are') +
+      ' no longer in your Students: they removed you as their teacher or deleted their account. Lessons on this device stay.'), 400);
+  }
   roster = incoming.map((s) => ({ ...s, name: names[s.id] || s.account_name || '', ...(zones[s.id] ? { tz: zones[s.id] } : {}) }));
   saveRoster();
   rebind();
@@ -16098,16 +16163,21 @@ function bcHistoryHtml() {
   return '<details class="bc-hist"' + (bcHistOpen ? ' open' : '') + '><summary>Past broadcasts (' + bcHist.length + ')</summary>' +
     bcHist.map((b) => {
       const open = b.status !== 'done' && b.pos < b.total;
+      /* v4_459 (0026): paused for Resend's allowance, or carrying on by itself. */
+      const waiting = open && b.status === 'paused' && b.resume_at && b.resume_at > Date.now();
+      const auto = open && (b.status === 'queued' || (b.status === 'paused' && !waiting));
       const bits = ['Sent to ' + b.sent + ' of ' + b.total];
       if (b.failures.length) bits.push(b.failures.length + ' failed');
       if (b.skipped.length) bits.push(b.skipped.length + ' unsubscribed, skipped');
-      if (open) bits.push('stopped at #' + (b.pos + 1));
+      if (waiting) bits.push('paused at the ' + (b.paused_reason === 'monthly' ? 'monthly' : 'daily') + ' limit, carries on by itself from ' + bcWhen(b.resume_at));
+      else if (auto) bits.push('sending by itself, a few every 10 minutes');
+      else if (open) bits.push('stopped at #' + (b.pos + 1));
       return '<div class="bc-h">' +
         '<div class="bc-h-top"><strong>' + esc(b.subject) + '</strong><span>' + esc(when(b.created_at)) + '</span></div>' +
         '<div class="bc-h-meta' + (b.failures.length || open ? ' warn' : '') + '">' + esc(bits.join(' \u00b7 ')) + '</div>' +
         (b.failures.length ? '<div class="bc-h-fail">Failed: ' + esc(b.failures.join(', ')) + '</div>' : '') +
         '<div class="bc-actions">' +
-          (open ? '<button class="tad-mini bc-send" data-tad="bcresume" data-id="' + esc(b.id) + '">Resume</button>' : '') +
+          (open && !waiting ? '<button class="tad-mini bc-send" data-tad="bcresume" data-id="' + esc(b.id) + '">' + (auto ? 'Send the rest now' : 'Resume') + '</button>' : '') +
           (!open && b.failures.length ? '<button class="tad-mini" data-tad="bcretry" data-id="' + esc(b.id) + '">Retry the ' + b.failures.length + ' failed</button>' : '') +
           '<button class="tad-mini" data-tad="bcreuse" data-id="' + esc(b.id) + '">Use again</button>' +
         '</div></div>';
@@ -16171,6 +16241,7 @@ async function bcSendTest() {
       body: { subject, text, footer: bcFooter, testTo: 'self', ...(bcFormat ? { format: 'md' } : {}) } });
     bcTested = !!r.sent;
     bcLog = [r.sent ? 'Test sent to ' + r.to + '. Check it, then send to all.'
+           : r.quota ? 'Test not sent: Resend\u2019s ' + r.quota + ' email limit is used up until ' + bcWhen(r.until) + '. Nothing was sent to anyone.'
                     : 'Test failed \u2014 nothing was sent to anyone.'];
   } catch (err) { bcLog = ['Test failed: ' + ((err && err.message) || 'unknown')]; }
   bcBusy = ''; renderList();
@@ -16194,7 +16265,7 @@ async function bcSendAll() {
   } catch (err) {
     bcLog = ['Not sent: ' + ((err && err.message) || 'unknown')]; bcBusy = ''; renderList(); return;
   }
-  if (r.error) {
+  if (r.error && !r.paused) {
     bcLog = [r.error === 'all_unsubscribed' ? 'Everyone selected has unsubscribed. Nothing was sent.' : 'Not sent: ' + r.error];
     bcBusy = ''; renderList(); return;
   }
@@ -16209,13 +16280,15 @@ async function bcSendAll() {
 async function bcContinue(r) {
   bcRun = r;
   try {
-    while (r.cursor != null) {
+    while (r.cursor != null && !r.paused) {
       bcBusy = 'Sent ' + r.sent + ' of ' + r.total + '\u2026'; renderList();
       r = await api('/api/admin/broadcast', { method: 'POST', body: { id: r.id } });
-      if (r.error) throw new Error(r.error);
+      if (r.error && !r.paused) throw new Error(r.error);
       bcRun = r;
     }
-    bcLog = ['Sent to ' + r.sent + ' of ' + r.total + '.'];
+    /* v4_459 (0026): Resend's daily (or monthly) allowance ran out. The
+       server keeps the place and sends the rest itself once it is back. */
+    bcLog = r.paused ? bcPausedLines(r) : ['Sent to ' + r.sent + ' of ' + r.total + '.'];
     if (r.failures && r.failures.length) bcLog.push('Failed: ' + r.failures.join(', '));
     if (r.skipped && r.skipped.length) bcLog.push('Skipped (unsubscribed): ' + r.skipped.join(', '));
   } catch (err) {
@@ -16225,13 +16298,26 @@ async function bcContinue(r) {
   bcBusy = ''; renderList();
   bcLoadLog();
 }
+/* v4_459: when a paused broadcast carries on, in the teacher's own time. */
+function bcWhen(ms) {
+  try { return new Date(ms).toLocaleString(undefined, tehfizTimeOpts({ weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })); }
+  catch { return 'tomorrow'; }
+}
+function bcPausedLines(r) {
+  const left = Math.max(0, (r.total || 0) - (r.pos || 0));
+  const lim = r.paused.reason === 'monthly' ? 'monthly' : 'daily';
+  const out = ['Sent to ' + r.sent + ' of ' + r.total + ' so far. Paused: Resend\u2019s ' + lim + ' email limit is reached.',
+    'The other ' + left + ' go out automatically from ' + bcWhen(r.paused.until) + '. You can close this page. Nobody gets it twice.'];
+  if (r.failures && r.failures.length) out.push('Failed: ' + r.failures.join(', '));
+  return out;
+}
 async function bcResume(id) {
   if (bcBusy) return;
   bcLog = []; bcBusy = 'Resuming\u2026'; renderList();
   // Asking for the next page of a broadcast IS resuming it.
   try {
     const r = await api('/api/admin/broadcast', { method: 'POST', body: { id } });
-    if (r.error) throw new Error(r.error);
+    if (r.error && !r.paused) throw new Error(r.error);
     await bcContinue(r);
   } catch (err) { bcLog = ['Could not resume: ' + ((err && err.message) || 'unknown')]; bcBusy = ''; renderList(); }
 }
@@ -16245,7 +16331,7 @@ async function bcRetryFailed(id) {
   try {
     const r = await api('/api/admin/broadcast', { method: 'POST', body: { subject: b.subject, text: b.body, footer: b.footer || '',
       emails: b.failures, ...(b.format === 'md' ? { format: 'md' } : {}) } });
-    if (r.error) throw new Error(r.error);
+    if (r.error && !r.paused) throw new Error(r.error);
     await bcContinue(r);
   } catch (err) { bcLog = ['Not sent: ' + ((err && err.message) || 'unknown')]; bcBusy = ''; renderList(); }
 }
@@ -19838,7 +19924,7 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 })();
 </script>
 <script src="/app/teacher/sessions-sent.js?v=m9"></script>
-<script src="/app/teacher/finish-session.js?v=f24"></script>
+<script src="/app/teacher/finish-session.js?v=f25"></script>
 <script src="/app/teacher/invoices.js?v=i11"></script>
 <script src="/app/teacher/connected-apps.js?v=ca1"></script>
 <script src="/app/teacher/rotation-strip.js?v=rs2"></script>
@@ -19859,5 +19945,6 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/teacher/tz-converter.js?v=tc1"></script>
 <script src="/app/teacher/grades.js?v=g5"></script>
 <script src="/app/teacher/name-sync.js?v=n5"></script>
+<script src="/app/teacher/lesson-live.js?v=ll2"></script>
 </body>
 </html>
