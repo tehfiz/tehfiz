@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz teacher app — v4_462
+     Tehfiz teacher app — v4_464
      Deployed from the `tehfiz` repo at app/teacher/index.html (the repo root
      is the web root). Locally, tehfiz-api/public/ is a clone of that repo:
      test with `npm run dev`, then commit and push from inside public/.
@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_462"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_464"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -26,8 +26,8 @@ if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia
 <script src="/app/shared/tehfiz-callink.js?v=cl2"></script>
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
 <script src="/app/shared/tehfiz-keys.js?v=k2"></script>
-<script src="/app/shared/tehfiz-practice.js?v=pr19"></script>
-<script src="/app/shared/tehfiz-puzzles.js?v=pz21"></script>
+<script src="/app/shared/tehfiz-practice.js?v=pr20"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz22"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <!-- Installable app (v4_305): manifest, icons, and the service worker TehfizPWA registers. -->
 <link rel="manifest" href="/app/teacher/manifest.webmanifest">
@@ -2668,7 +2668,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_462';
+const APP_VERSION = 'v4_464';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -15526,8 +15526,7 @@ function apiBase() {
 
 /* ── state ──────────────────────────────────────────────────────────────── */
 
-let tab = 'teachers';
-let studentFilter = 'all';
+let tab = 'usage';
 let sessionFilter = 'live';
 /* Session list scope. null = every student.
 
@@ -15617,6 +15616,7 @@ async function load() {
   try {
     const data = await api('/api/admin/teachers');
     teachers = data.teachers || [];
+    setWaiting(data.requests_open || 0);
     loadAuto();
     // Opens on whoever is waiting, or on Active when nobody is.
     if (filter === 'auto') filter = teachers.some((t) => t.status === 'pending') ? 'pending' : 'active';
@@ -15694,8 +15694,8 @@ function when(ms) {
 function renderShell() {
   renderShellChrome();
   if (tab === 'calib')     return renderCalib();
-  if (tab === 'requests')  return window.TehfizLearners ? window.TehfizLearners.adminRender($('tadBody')) : null;
-  if (tab === 'students')  return loadView('students', '/api/admin/students', renderStudents);
+  if (INSIGHTS[tab])       return window.TehfizInsights ? TehfizInsights.render(INSIGHTS[tab], $('tadBody'), insightsCtx) : null;
+  if (MANAGE[tab])         return window.TehfizManage ? TehfizManage.render(MANAGE[tab], $('tadBody'), manageCtx) : null;
   if (tab === 'sessions') {
     // Teachers populate the first picker; without them it renders empty on a
     // cold open straight into Sessions.
@@ -15743,11 +15743,50 @@ function renderShell() {
     '<div class="tad-chips" id="tadChips"></div>' +
     '<div class="tad-list" id="tadList"></div>';
   const box = $('tadSearch');
+  box.value = query;   // v4_463: People opens this list on one teacher
   box.addEventListener('input', () => { query = box.value; renderList(); });
   renderAuto();
   renderCounts();
   renderList();
 }
+
+/* v4_463: Overview, People and Puzzles are drawn by teacher/insights.js. The
+   old Insights section (hardest pages and types) is now Recitation. */
+const INSIGHTS = { usage: 'overview', people: 'people', puzzles: 'puzzles' };
+/* v4_464: Parents and learners, Students and Teacher requests are drawn by
+   teacher/manage.js. */
+const MANAGE = { accounts: 'accounts', students: 'students', requests: 'requests' };
+let waiting = 0;   // open teacher requests, for the number in the menu
+function setWaiting(n) {
+  waiting = n;
+  const b = $('tadReqBadge');
+  if (b) { b.textContent = n || ''; b.hidden = !n; b.title = n + ' waiting'; }
+}
+const insightsCtx = {
+  api, errHtml, netMsg: NET_MSG,
+  teachers: () => teachers,
+  go: (to, o) => {
+    if (to === 'teachers') { filter = (o && o.filter) || 'all'; query = (o && o.query) || ''; }
+    if (MANAGE[to] && window.TehfizManage) TehfizManage.open(MANAGE[to], (o && o.id) || null);
+    return setTab(to);
+  },
+  sessions: (id, code) => {
+    sessionScopeId = id; sessionScopeLabel = code || '';
+    sessionFilter = 'live'; sessionTeacherId = ''; sessionStudentQuery = ''; pickerStudents = null;
+    delete cache.sessions;
+    return setTab('sessions');
+  },
+};
+const manageCtx = {
+  api, errHtml, netMsg: NET_MSG,
+  teachers: () => teachers,
+  sessions: insightsCtx.sessions,
+  waiting: setWaiting,
+  go: (to, id) => { TehfizManage.open(to, id); return MANAGE[tab] === to ? renderShell() : setTab(to); },
+  person: (kind, id) => { if (!window.TehfizInsights) return; TehfizInsights.open(kind, id); return setTab('people'); },
+  // Other sections show the same people, so they fetch again.
+  changed: () => { delete cache.sessions; delete cache.integrity; delete cache.overview; pickerStudents = null; if (window.TehfizInsights) TehfizInsights.reset(); },
+};
 
 /* v4_402: "Approve new teachers automatically" (API /api/admin/settings,
    migration 0018). Off, a new sign-up waits here as before; on, they're let
@@ -16679,214 +16718,6 @@ async function loadView(key, path, render) {
   }
 }
 
-function renderStudents(data) {
-  const rows = (data.students || []).filter((s) => {
-    if (studentFilter === 'orphans') return s.orphan;
-    if (studentFilter === 'unclaimed') return !s.claimed;
-    return true;
-  }).filter((s) => !query || s.code.toLowerCase().includes(query.toLowerCase()));
-
-  $('tadBody').innerHTML =
-    '<input class="tad-search" id="tadSearch" placeholder="Search code" autocomplete="off" value="' + esc2(query) + '">' +
-    '<div class="tad-chips">' +
-      ['all', 'orphans', 'unclaimed'].map((k) =>
-        '<button class="tad-chip' + (studentFilter === k ? ' on' : '') + '" data-tad="sfilter" data-k="' + k + '">' +
-        k[0].toUpperCase() + k.slice(1) + '</button>').join('') +
-    '</div>' +
-    '<div class="tad-scroll">' + (rows.length ? rows.map((s) =>
-      '<div class="tad-row">' +
-        '<div class="tad-row-main">' +
-          '<span class="tad-code">' + esc2(s.code) + '</span>' +
-          (s.orphan ? '<span class="tad-tag warn">' +
-             /* The two orphan kinds need different remedies: one lost a
-                teacher, the other never had one. */
-             (s.ever_linked ? 'orphaned' : 'never linked') + '</span>' : '') +
-          (s.revoked ? '<span class="tad-tag warn">revoked</span>' : '') +
-          (!s.claimed ? '<span class="tad-tag">unclaimed</span>' : '') +
-        '</div>' +
-        '<div class="tad-row-sub">' +
-          s.session_count + ' session' + (s.session_count === 1 ? '' : 's') +
-          ' · ' + s.teacher_count + ' teacher' + (s.teacher_count === 1 ? '' : 's') +
-          ' · last ' + fmtDate(s.last_session_at) +
-          ' · created ' + fmtDate(s.created_at) +
-        '</div>' +
-        '<div class="tad-row-acts">' +
-          '<button class="tad-mini" data-tad="steachers" data-id="' + s.id + '">Teachers</button>' +
-          '<button class="tad-mini" data-tad="ssessions" data-id="' + s.id +
-            '" data-code="' + esc2(s.code) + '">Sessions</button>' +
-          '<button class="tad-mini" data-tad="slink" data-id="' + s.id + '">Assign</button>' +
-          '<button class="tad-mini tad-danger" data-tad="spurge" data-id="' + s.id +
-            '" data-code="' + esc2(s.code) + '">Delete</button>' +
-        '</div>' +
-        '<div class="tad-sub" id="sub-' + s.id + '"></div>' +
-      '</div>').join('') : '<div class="tad-empty">Nothing matches.</div>') +
-    '</div>';
-  const box = $('tadSearch');
-  if (box) box.addEventListener('input', () => { query = box.value; renderStudents(data); });
-}
-
-/* Assigning and unassigning. Two operations, not one "move": a student
-   legitimately has several teachers, so a move that unlinks the previous one
-   by definition would be wrong for every shared-student case. */
-async function showAssign(id) {
-  const host = document.getElementById('sub-' + id);
-  if (!host) return;
-  if (host.dataset.mode === 'assign') { host.innerHTML = ''; host.dataset.mode = ''; return; }
-  host.dataset.mode = 'assign';
-  host.innerHTML = '<div class="tad-empty">Loading…</div>';
-
-  try {
-    const [cur, all] = await Promise.all([
-      fetchAdmin('/api/admin/students/' + encodeURIComponent(id) + '/teachers'),
-      teachers ? Promise.resolve({ teachers }) : fetchAdmin('/api/admin/teachers'),
-    ]);
-    const linked = new Set((cur.teachers || []).filter((t) => t.active).map((t) => t.id));
-    const options = (all.teachers || []).filter((t) => !linked.has(t.id) && t.status !== 'suspended');
-
-    host.innerHTML =
-      (cur.teachers || []).filter((t) => t.active).map((t) =>
-        '<div class="tad-subrow">' + esc2(t.email) +
-          '<span class="tad-dim">' + t.session_count + ' sessions</span>' +
-          '<button class="tad-mini" data-tad="sunlink" data-id="' + id +
-            '" data-tid="' + esc2(t.id) + '" data-email="' + esc2(t.email) + '">Unassign</button>' +
-        '</div>').join('') +
-      (options.length
-        ? '<div class="tad-subrow">' +
-            defineCombo('assign-' + id, {
-              items: options.map((t) => ({
-                value: t.id, label: t.name || t.email, sub: t.name ? t.email : '',
-              })),
-              /* No onPick. comboPaint has already updated the control, and
-                 re-rendering the students list here would rewrite tadBody and
-                 destroy the assign panel this picker sits in — which is what
-                 made picking a teacher close the panel without assigning. */
-              allowAny: false, placeholder: 'Search name or email',
-            }) +
-            '<button class="tad-mini" data-tad="sdolink" data-id="' + id + '">Assign</button>' +
-          '</div>'
-        : '<div class="tad-empty">No other teacher available to assign.</div>') +
-      /* Said plainly because it is the consequence people do not expect:
-         visibility is derived from the link, so assigning hands over the
-         child's entire history, including sessions another teacher wrote. */
-      '<div class="tad-warn-note">Assigning a teacher gives them every session ' +
-        'for this student, including ones another teacher recorded.</div>';
-  } catch (err) {
-    host.innerHTML = '<div class="tad-err">' + esc2(err.message) + '</div>';
-  }
-}
-
-async function doLink(id) {
-  const c = combos['assign-' + id];
-  if (!c || !c.value) { showToast('Choose a teacher first'); return; }
-  try {
-    const r = await api('/api/admin/students/' + encodeURIComponent(id) + '/link',
-      { method: 'POST', body: { teacherId: c.value } });
-    showToast('Assigned to ' + r.email);
-    delete cache.students;
-    const host = document.getElementById('sub-' + id);
-    if (host) host.dataset.mode = '';
-    renderShell();
-  } catch (err) { showToast(err.message || 'Could not assign'); }
-}
-
-async function doUnlink(id, tid, email) {
-  try {
-    const r = await api('/api/admin/students/' + encodeURIComponent(id) + '/unlink',
-      { method: 'POST', body: { teacherId: tid } });
-    /* The orphan warning is the point of allowing this at all: the student
-       keeps a working code and can still sign in, but no teacher can see them
-       until someone assigns one here. */
-    showToast(r.nowOrphaned
-      ? 'Unassigned ' + email + ' — ' + r.code + ' now has no teacher'
-      : 'Unassigned ' + email);
-    delete cache.students;
-    const host = document.getElementById('sub-' + id);
-    if (host) host.dataset.mode = '';
-    renderShell();
-  } catch (err) { showToast(err.message || 'Could not unassign'); }
-}
-
-/* Delete is preview-then-confirm, and the confirmation is built from the
-   server's own count rather than from anything the list happened to cache. */
-async function showPurge(id, code) {
-  const host = document.getElementById('sub-' + id);
-  if (!host) return;
-  if (host.dataset.mode === 'purge') { host.innerHTML = ''; host.dataset.mode = ''; return; }
-  host.dataset.mode = 'purge';
-  host.innerHTML = '<div class="tad-empty">Loading…</div>';
-
-  try {
-    const p = await fetchAdmin('/api/admin/students/' + encodeURIComponent(id) + '/purge-preview');
-    const c = p.counts || {};
-    host.innerHTML =
-      '<div class="tad-danger-box">' +
-        '<strong>Permanently delete ' + esc2(code) + '</strong>' +
-        '<div class="tad-row-sub">This erases ' + (c.sessions || 0) + ' session' +
-          ((c.sessions || 0) === 1 ? '' : 's') + ', every recitation stored for them, ' +
-          (c.devices || 0) + ' signed-in device' + ((c.devices || 0) === 1 ? '' : 's') +
-          ', and their teacher links. Their code stops working. ' +
-          '<strong>Nothing here can be recovered.</strong></div>' +
-        (p.teachers && p.teachers.length
-          ? '<div class="tad-row-sub">Teachers: ' +
-              p.teachers.map((t) => esc2(t.email) + (t.active ? '' : ' (former)')).join(', ') +
-            '</div>'
-          : '') +
-        '<div class="tad-frow" style="margin-top:8px;">' +
-          /* Typed back rather than a checkbox. A student has no name to
-             double-check against, so the code is the only way to demonstrate
-             this is the intended row and not the one above it. */
-          '<input class="tad-sel" id="purge-' + id + '" autocomplete="off" ' +
-            'placeholder="Type ' + esc2(code) + ' to confirm">' +
-          '<button class="tad-mini tad-danger" data-tad="sdopurge" data-id="' + id +
-            '" data-code="' + esc2(code) + '">Delete permanently</button>' +
-          '<button class="tad-mini" data-tad="scancel" data-id="' + id + '">Cancel</button>' +
-        '</div>' +
-      '</div>';
-  } catch (err) {
-    host.innerHTML = '<div class="tad-err">' + esc2(err.message) + '</div>';
-  }
-}
-
-async function doPurge(id, code) {
-  const box = document.getElementById('purge-' + id);
-  const typed = box ? box.value.trim() : '';
-  if (!typed) { showToast('Type ' + code + ' to confirm'); return; }
-  try {
-    const r = await api('/api/admin/students/' + encodeURIComponent(id) + '/purge',
-      { method: 'POST', body: { code: typed } });
-    showToast('Deleted ' + r.code + ' — ' + r.sessions + ' sessions, ' +
-      r.payloads + ' recitations erased' +
-      (r.payloadsFailed ? ' (' + r.payloadsFailed + ' failed)' : ''));
-    delete cache.students; delete cache.integrity; delete cache.overview;
-    renderShell();
-  } catch (err) { showToast(err.message || 'Could not delete'); }
-}
-
-async function showStudentTeachers(id) {
-  const host = document.getElementById('sub-' + id);
-  if (!host) return;
-  // Shares one container with the assign and purge panels, so the mode marker
-  // decides whether this is a toggle or a switch between them.
-  if (host.dataset.mode === 'teachers') { host.innerHTML = ''; host.dataset.mode = ''; return; }
-  host.dataset.mode = 'teachers';
-  host.innerHTML = '<div class="tad-empty">Loading…</div>';
-  try {
-    const d = await fetchAdmin('/api/admin/students/' + encodeURIComponent(id) + '/teachers');
-    host.innerHTML = (d.teachers || []).length
-      ? d.teachers.map((t) =>
-          '<div class="tad-subrow">' +
-            esc2(t.email) +
-            '<span class="tad-tag' + (t.active ? '' : ' warn') + '">' +
-              (t.active ? 'active' : 'unlinked ' + fmtDate(t.unlinked_at)) + '</span>' +
-            '<span class="tad-dim">' + t.session_count + ' sessions · since ' +
-              fmtDate(t.linked_at) + '</span>' +
-          '</div>').join('')
-      : '<div class="tad-empty">No teacher has ever been linked.</div>';
-  } catch (err) {
-    host.innerHTML = '<div class="tad-err">' + esc2(err.message) + '</div>';
-  }
-}
-
 /* Every fetch of the session list goes through here, so scope and filter can
    never disagree with each other or with what the header claims. */
 function sessionsUrl() {
@@ -17329,16 +17160,25 @@ const TAB_META = {
   teachers: ['Teachers',
     'New teachers can sign in immediately but cannot send anything until approved. ' +
     'Suspending is reversible and keeps all their records.'],
+  accounts: ['Parents and learners',
+    'Everyone who signs in with Google and is not only a teacher: parents, adult learners and Puzzles players.'],
   requests: ['Teacher requests',
-    'Adults with their own account who asked us to find them a teacher. Matching adds them to that ' +
-    'teacher\u2019s Students list; their email goes to the teacher only because they agreed to it.'],
+    'People who asked us to find a teacher, for themselves or their child. Their email goes to the teacher only ' +
+    'because they agreed to it. The number in the menu is how many are waiting.'],
   students: ['Students',
     'Every student, including ones no teacher can see. A student with no active ' +
     'teacher still has a working code and can still sign in.'],
   sessions: ['Sessions',
     'Every session across every teacher. Deleted ones are kept as markers with ' +
     'their content erased, and are the only place tombstones are visible.'],
-  overview: ['Insights',
+  usage: ['Overview',
+    'Who is using Tehf\u012bz, and which parts of it.'],
+  people: ['People',
+    'Everyone in one list: teachers, students, adult learners, parents and Puzzles players, with when they were ' +
+    'last active and what they use.'],
+  puzzles: ['Puzzles',
+    'How much each puzzle is played, how hard it is, and who comes back.'],
+  overview: ['Recitation',
     'Aggregated from sessions as they were sent. Strength scores are not averaged ' +
     'here — a v1 and a v2 score are on different scales.'],
   integrity: ['System',
@@ -17353,7 +17193,7 @@ const TAB_META = {
 };
 
 function renderShellChrome() {
-  const meta = TAB_META[tab] || TAB_META.teachers;
+  const meta = TAB_META[tab] || TAB_META.usage;
   $('tadTitle').textContent = meta[0];
   // Calibration has no server data to refresh; the rest do.
   $('tadRefresh').style.display = '';
@@ -17362,7 +17202,7 @@ function renderShellChrome() {
   if (acts) acts.innerHTML = tab === 'teachers'
     ? '<button class="tad-mini" data-tad="addtoggle" aria-expanded="' + addOpen + '">' + (addOpen ? 'Close' : '+ Add teacher') + '</button>' +
       '<button class="tad-mini" data-tad="texport" title="Every teacher and their details, as a spreadsheet">\u2b07 Export CSV</button>'
-    : '';
+    : INSIGHTS[tab] && window.TehfizInsights ? TehfizInsights.actions(INSIGHTS[tab]) : '';
   $('tadNote').innerHTML = meta[1];
   Array.prototype.forEach.call(document.querySelectorAll('.tad-tab'), (b) => {
     b.classList.toggle('on', b.dataset.t === tab);
@@ -17374,12 +17214,14 @@ function renderShellChrome() {
 function open() {
   $('tadOverlay').classList.add('tad-on');
   document.documentElement.classList.add('tad-lock');
-  query = ''; filter = 'auto'; addOpen = false; errorMsg = ''; tab = 'teachers';
-  studentFilter = 'all'; sessionFilter = 'live';
+  query = ''; filter = 'auto'; addOpen = false; errorMsg = ''; tab = 'usage';
+  sessionFilter = 'live';
   // Caches are per-open. Leaving them would show a database state from
   // whenever the panel was last used, which for an admin tool is worse than
   // a moment's wait.
   Object.keys(cache).forEach((k) => delete cache[k]);
+  if (window.TehfizInsights) { TehfizInsights.reset(); TehfizInsights.leave(); }
+  if (window.TehfizManage) { TehfizManage.reset(); TehfizManage.leave(); }
   renderShell();
   load();
   bkLoad();   // for the warning on System
@@ -17414,6 +17256,8 @@ document.addEventListener('click', async (e) => {
     // scans nobody is looking at.
     delete cache[tab];
     if (tab === 'calib') { gr.rows = null; }
+    if (INSIGHTS[tab] && window.TehfizInsights) TehfizInsights.reset();
+    if (MANAGE[tab] && window.TehfizManage) TehfizManage.reset();
     return tab === 'teachers' ? load() : renderShell();
   }
   if (act === 'tab') {
@@ -17424,6 +17268,15 @@ document.addEventListener('click', async (e) => {
       sessionTeacherId = ''; sessionStudentQuery = ''; pickerStudents = null;
     }
     delete cache.sessions;
+    query = '';
+    if (window.TehfizInsights && INSIGHTS[t.dataset.t]) {
+      TehfizInsights.leave();
+      if (t.dataset.t === tab) return renderShell();   // People again: from one person back to the list
+    }
+    if (window.TehfizManage && MANAGE[t.dataset.t]) {
+      TehfizManage.reset(); TehfizManage.leave();
+      if (t.dataset.t === tab) return renderShell();
+    }
     return setTab(t.dataset.t);
   }
   if (act === 'filter')  { filter = t.dataset.k; renderCounts(); renderList(); return; }
@@ -17494,7 +17347,6 @@ document.addEventListener('click', async (e) => {
     return;
   }
   if (act === 'unpre')   return withdrawPreapproval(t.dataset.id, t.dataset.email);
-  if (act === 'sfilter') { studentFilter = t.dataset.k; query = ''; return renderStudents(cache.students); }
   if (act === 'qfilter') {
     // Live and deleted are different queries, not a client-side filter — the
     // server excludes tombstones by default. Scope is untouched.
@@ -17530,17 +17382,6 @@ document.addEventListener('click', async (e) => {
     if (c.onPick) c.onPick('');
     return;
   }
-  if (act === 'steachers') return showStudentTeachers(t.dataset.id);
-  if (act === 'slink')     return showAssign(t.dataset.id);
-  if (act === 'sdolink')   return doLink(t.dataset.id);
-  if (act === 'sunlink')   return doUnlink(t.dataset.id, t.dataset.tid, t.dataset.email);
-  if (act === 'spurge')    return showPurge(t.dataset.id, t.dataset.code);
-  if (act === 'sdopurge')  return doPurge(t.dataset.id, t.dataset.code);
-  if (act === 'scancel')   {
-    const h = document.getElementById('sub-' + t.dataset.id);
-    if (h) { h.innerHTML = ''; h.dataset.mode = ''; }
-    return;
-  }
   if (act === 'sweeporphans') {
     return api('/api/admin/integrity/purge-orphans', { method: 'POST' })
       .then((r) => {
@@ -17549,16 +17390,6 @@ document.addEventListener('click', async (e) => {
         renderShell();
       })
       .catch((err) => showToast(err.message || 'Could not purge'));
-  }
-  if (act === 'ssessions') {
-    sessionScopeId = t.dataset.id;
-    sessionScopeLabel = t.dataset.code || '';
-    sessionFilter = 'live';
-    /* No teacher filter: this student's sessions may have been authored by
-       several teachers, and pre-selecting one would hide the rest. */
-    sessionTeacherId = ''; sessionStudentQuery = ''; pickerStudents = null;
-    delete cache.sessions;
-    return setTab('sessions');
   }
 });
 
@@ -17587,14 +17418,17 @@ function mount() {
         '</div>' +
         '<div class="tad-main">' +
           '<nav class="tad-nav" aria-label="Admin sections">' +
-            [['teachers', 'Teachers'], ['requests', 'Teacher requests'], ['students', 'Students'], ['sessions', 'Sessions'],
-             ['calib', 'Grades & calibration'], ['email', 'Email'], ['overview', 'Insights'], ['integrity', 'System']]
-              .map(([k, l]) => '<button class="tad-tab' + (k === 'teachers' ? ' on' : '') + '" data-tad="tab" data-t="' + k + '">' + l +
+            // v4_463: two groups; Overview first.
+            [['', 'Insights'], ['usage', 'Overview'], ['people', 'People'], ['puzzles', 'Puzzles'], ['overview', 'Recitation'],
+             ['', 'Manage'], ['teachers', 'Teachers'], ['accounts', 'Parents and learners'], ['students', 'Students'], ['requests', 'Teacher requests'], ['sessions', 'Sessions'],
+             ['calib', 'Grades & calibration'], ['email', 'Email'], ['integrity', 'System']]
+              .map(([k, l]) => !k ? '<span class="tad-nav-h">' + l + '</span>' : '<button class="tad-tab' + (k === 'usage' ? ' on' : '') + '" data-tad="tab" data-t="' + k + '">' + l +
                 (k === 'teachers' ? '<span class="tad-badge" id="tadPendBadge" hidden></span>' : '') +
+                (k === 'requests' ? '<span class="tad-badge" id="tadReqBadge" hidden></span>' : '') +
                 (k === 'integrity' ? '<span class="tad-badge" id="tadSysDot" hidden title="Backups need a look">!</span>' : '') + '</button>').join('') +
           '</nav>' +
           '<div class="tad-content">' +
-            '<div class="tad-head"><span class="tad-title" id="tadTitle">Teachers</span><span class="tad-acts" id="tadActs"></span></div>' +
+            '<div class="tad-head"><span class="tad-title" id="tadTitle">Overview</span><span class="tad-acts" id="tadActs"></span></div>' +
             '<p class="tad-note" id="tadNote"></p>' +
             '<div class="tad-body" id="tadBody"></div>' +
           '</div>' +
@@ -17925,6 +17759,7 @@ html.tad-lock,html.tad-lock body{overflow:hidden;}
   border-right:.5px solid var(--border2);overflow-y:auto;}
 .tad-nav .tad-tab{display:flex;align-items:center;gap:8px;text-align:left;border:0;border-radius:8px;margin:0;
   padding:0 12px;min-height:40px;font-size:13.5px;color:var(--ink2);}
+.tad-nav-h{flex:none;font-size:12px;font-weight:600;color:var(--ink3);padding:8px 12px 2px;}
 .tad-nav .tad-tab:hover{background:var(--parchment3);}
 .tad-nav .tad-tab.on{background:var(--parchment);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08);}
 .tad-badge{margin-left:auto;background:var(--amber);color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:600;line-height:18px;}
@@ -17936,6 +17771,7 @@ html.tad-lock,html.tad-lock body{overflow:hidden;}
   .tad-main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);}
   .tad-nav{flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:.5px solid var(--border2);
     padding:6px 8px;scrollbar-width:none;}
+  .tad-nav-h{display:none;}
   .tad-nav::-webkit-scrollbar{display:none;}
   .tad-nav .tad-tab{flex:none;white-space:nowrap;border-radius:999px;min-height:38px;}
   .tad-nav .tad-tab.on{background:var(--ink);color:var(--parchment);box-shadow:none;}
@@ -19889,6 +19725,14 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
   if (window.TehfizPractice) window.TehfizPractice.init({
     app: 'teacher',
     past: false,
+    /* v4_463: puzzle rounds are kept with the teacher's own account (same email), unless they signed
+       out of it on the Puzzles page; then they are only counted (tehfiz-puzzles.js pz22). */
+    player: () => {
+      try {
+        const token = localStorage.getItem('tehfiz_sync_token'), t = JSON.parse(localStorage.getItem('tehfiz_sync_teacher') || 'null');
+        return token && t && t.id && localStorage.getItem('tehfiz_account_nopickup') !== '1' ? { key: 't:' + t.id, token } : null;
+      } catch (e) { return null; }
+    },
     goVerse: (s, a) => TehfizHeader.goVerse(s, a),
     defaultRange: () => {
       const s = (typeof _posNavLastSurah !== 'undefined' && _posNavLastSurah) || 0;
@@ -19935,7 +19779,9 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/teacher/past.js?v=pm15"></script>
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
 <script src="/app/teacher/profile.js?v=p32"></script>
-<script src="/app/teacher/learners.js?v=lr3"></script>
+<script src="/app/teacher/learners.js?v=lr4"></script>
+<script src="/app/teacher/insights.js?v=in2"></script>
+<script src="/app/teacher/manage.js?v=mg1"></script>
 <script src="/app/shared/tehfiz-account.js?v=a3"></script>
 <script src="/app/teacher/account-tab.js?v=tat3"></script>
 <script src="/app/teacher/range-picker.js?v=rg6"></script>

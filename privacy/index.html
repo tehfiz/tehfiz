@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!--
-     Tehfiz privacy & terms — v0_15
+     Tehfiz privacy & terms — v0_16
+     (v0_16: "no names" lines say which students: those on a code and PIN, every child among them; adults with their own Google account are named)
      Deploys to privacy/index.html in the `tehfiz` repo.
      Two version strings, not three: filename and the line above. There is no
      APP_VERSION const because there is no script on this page.
@@ -98,7 +99,7 @@ footer{margin-top:52px;padding-top:22px;border-top:1px solid var(--border);
   <h1>Privacy &amp; Terms</h1>
   <p class="sub">Tehfīz is used by children. This page explains what that means for the
   information we hold — and, more importantly, what we have deliberately arranged not to hold.</p>
-  <p class="updated">Last updated: 16 December 2026</p>
+  <p class="updated">Last updated: 23 December 2026</p>
 </header>
 
 <div class="toc">
@@ -125,11 +126,15 @@ footer{margin-top:52px;padding-top:22px;border-top:1px solid var(--border);
 <h2 id="summary">The short version</h2>
 
 <div class="callout">
-  <p><strong>We do not know your students' names.</strong> There is no name field in our
-  database. A student is identified by a code we generate, like <code>HUDHUD-S6PX</code>.
+  <p><strong>We do not know the names of students who sign in with a code and PIN.</strong>
+  That is every child, and any adult student a teacher adds. Their record has no name field: a student
+  is identified by a code we generate, like <code>HUDHUD-S6PX</code>.
   The name attached to that code is stored in the teacher's own browser and is never sent
   to us. A teacher who turns on name sync also keeps a copy in a private folder in their
   own Google Drive; that copy goes from their browser to their Drive, not through us.</p>
+  <p>The only students whose names we hold are adults, 18 or over, who choose to sign in with their own
+  Google account (see <a href="#accounts">Adults with their own account</a>). We never ask for a child's name,
+  and a parent's name for their child stays on the parent's device.</p>
 </div>
 
 <p>This is a deliberate design decision, not an oversight, and it shapes everything below.
@@ -139,7 +144,8 @@ browser data loses their name list and has to rebuild it from their exported bac
 or, if they have turned on name sync, from their own Google Drive.</p>
 
 <p>We also do not run advertising, do not sell or share data with anyone, and do not use
-analytics or tracking of any kind. There are no third-party scripts on the apps beyond
+any outside analytics or tracking service. We do look at how Tehfīz itself is used, from the
+records described on this page; see <a href="#usage">How we see what is used</a>. There are no third-party scripts on the apps beyond
 Google's sign-in for teachers and the Quran text and fonts described below.</p>
 
 <h2 id="teachers">What we store about teachers</h2>
@@ -150,7 +156,7 @@ Google's sign-in for teachers and the Quran text and fonts described below.</p>
   <tr><th>What</th><th>Why</th></tr>
   <tr><td>Email address</td><td>Identifies your account and is how we contact you</td></tr>
   <tr><td>Name from your Google profile</td><td>Shown so you can recognise your own account</td></tr>
-  <tr><td>Account status and dates</td><td>Whether your account is approved, and when it was last used</td></tr>
+  <tr><td>Account status and dates</td><td>Whether your account is approved, and when it was last used (to within a few hours)</td></tr>
   <tr><td>Name sync setting</td><td>Whether you have turned name sync on, and when that last changed. A yes/no only &mdash; never any names</td></tr>
   <tr><td>Your teaching profile, if you fill it in</td><td>Gender, phone number, country, teaching background,
       languages, hourly rate and any comments you add, and whether you would like us to recommend students
@@ -251,7 +257,7 @@ code by their teacher and choose a 4-digit PIN.</p>
       viewer can tell the student to add their calendar again, until they do</td></tr>
 </table>
 
-<p><strong>What is deliberately absent:</strong> no name, no age, no school, no email
+<p><strong>What is deliberately absent from a student's record:</strong> no name, no age, no school, no email
 address, no phone number, no photograph, no location, and no IP address logging by us.</p>
 
 <h2 id="accounts">Adults with their own account</h2>
@@ -271,6 +277,8 @@ can follow a child's record from theirs (see <a href="#parents">Parents</a>).</p
   <tr><td>When you confirmed you are 18 or over</td><td>The date only</td></tr>
   <tr><td>What you use Tehfīz for</td><td>For example your own hifz, or puzzles. You can change
       this at any time</td></tr>
+  <tr><td>Your puzzle rounds</td><td>If you play the puzzles while signed in: which puzzle, when, the
+      score, and how much of the round you finished. See <a href="#practice">Practice and puzzles</a></td></tr>
   <tr><td>Your hifz record</td><td>The same nameless record a student has (see above): a code,
       what you have memorised, which you mark yourself until you have a teacher, your practice,
       and any lessons. Your email is kept apart from it and is not shown to teachers</td></tr>
@@ -324,11 +332,23 @@ whether the teacher has cleared it or asked to keep it in practice. Every teache
 the student can see this; no one else can. It is deleted with the student's code.</p>
 
 <p>A teacher's own practice in the teacher app stays on their device and is not sent to us.
-Puzzle scores and milestones stay on the device they were played on; we do not receive
-them. A milestone picture you choose to share carries no name.</p>
+A milestone picture you choose to share carries no name.</p>
+
+<p><strong>Puzzle rounds are counted without a name.</strong> When a round ends, the app tells us
+which puzzle it was, in which app, the score, whether the round was finished, and whether it was
+played over the whole Quran. We add it to that day's totals and keep nothing about who played: no
+code, no account and no device. This is all we receive from students who sign in with a code, from a
+child's record a parent has open, and from anyone playing without signing in.</p>
+
+<p><strong>If you are an adult signed in with Google</strong>, the rounds you play from now on are
+also kept with your account. In the student app that is only while your own record is open; in the
+teacher app it is the account with the same email, which is started for you if you do not have one.
+Only you, and we who run Tehfīz, can see them. They are in your data download and are deleted with
+your account; the day's totals, which have no names in them, stay. Your answers, the portion you
+chose, your milestones and rounds you played before we added this stay on your device.</p>
 
 <p><strong>Tehfīz Puzzles</strong> (tehfiz.com/puzzles) works without signing in: what you
-mark as memorised and your scores stay on your device. Signing in there is optional and
+mark as memorised stays on your device, and your rounds are only counted, as above. Signing in there is optional and
 for adults: it uses the same Google account described under <a href="#accounts">Accounts</a>,
 with Puzzles added to what you use Tehfīz for. It does not start a hifz record or tell any
 teacher about you. If you already have your own hifz record, Puzzles is included. If you teach on Tehfīz and are signed in to the teacher app in the same browser, Puzzles uses the account for that same email without asking again.</p>
@@ -372,8 +392,9 @@ synced, and it holds nothing about what was recited.</p>
 
 <p>To delete an entire account, or a specific student's records, email
 <a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a>. Quote the student's
-<strong>code</strong> rather than their name — we have no names to match against, so a
-request naming a child is one we cannot act on. We aim to complete deletion requests
+<strong>code</strong> rather than their name. For a student on a code and PIN we have no name to match
+against, so a request naming a child is one we cannot act on. An adult with their own account can
+also delete it under Settings → Account. We aim to complete deletion requests
 within 30 days.</p>
 
 <p>Parents and guardians may make this request as well as teachers.</p>
@@ -443,6 +464,14 @@ are hardest across everyone using Tehfīz, which is what lets the tools improve.
     behind that outlives the record it came from.</li>
 </ul>
 
+<h3 id="usage">How we see what is used</h3>
+
+<p>To know which parts of Tehfīz help and who may need a hand, we look at the records described on
+this page: for example when an account was last used, how many lessons a teacher has sent, whether a
+student's app has been opened, and which optional features are on. Students appear to us only as
+codes. We do not record which screens anyone opens or what they tap. Once a day we also save how many
+teachers, students, learners, parents and players were active: numbers only.</p>
+
 <h2 id="who">Who else can see it</h2>
 
 <p>Three companies process data on our behalf, and no one else:</p>
@@ -484,7 +513,7 @@ protection law:</p>
     unsubscribe link in any email.</li>
 </ul>
 
-<p>Because we hold no names, what we keep about a student is a code and their lesson and
+<p>Because we hold no names for students on a code and PIN, what we keep about them is a code and their lesson and
 practice marks, not something that identifies them.</p>
 
 <h2 id="safeguarding">Keeping children safe</h2>

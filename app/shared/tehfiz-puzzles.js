@@ -49,7 +49,8 @@
    puzzles). Rounds record v:2, whole (over the whole Quran) and mode.
 
    Every round is kept on this device (tehfiz_puzzle_log) with each answer,
-   so scores, streaks and best rounds can be worked out later from it.
+   so scores, streaks and best rounds can be worked out later from it. pz22
+   also reports each round's score to Tehfiz (see report() below).
 
    Self-contained: namespace window.TehfizPuzzles, CSS prefix .tzq-, keys
    tehfiz_puzzle_*. Reads AYAH_COUNTS, SURAH_NAMES, JUZ_PAGES,
@@ -78,6 +79,10 @@
    achievement that can be scored again and again, counted per puzzle (prefs.ach), with its own
    pop-up, share picture and caption ("I scored another 10 out of 10 in …"). The three
    perfect-round milestones are gone from the milestones list.
+   pz22 (Emad, 23 Dec): puzzle insights. Each round's puzzle, score and length (never the answers
+   or the range) goes to POST /api/puzzles/rounds, where it is counted without a name. The app passes
+   cfg.player() → {key, token} for an adult signed in with Google, whose rounds are then kept with
+   their account; null for everyone else, children included. Offline rounds wait in tehfiz_puzzle_queue.
    pz21 (review 18 Dec): TehfizJourney read through window, so vcheck's lint passes. No behaviour change.
    pz20 (Emad, 16 Dec): the Puzzles logo is حفظ on four tiles in the puzzle colours, read clockwise
    from the ayah marker at top left (۝ ح ف ظ). Letters are outlines (Cairo ExtraBold), so they
@@ -85,8 +90,9 @@
    the same logo. */
 (function () {
 'use strict';
-const VERSION = 'pz21';
+const VERSION = 'pz22';
 const K_LOG = 'tehfiz_puzzle_log';     // [{at, app, who, kind, mode, label, n, score, max, items:[{ref, guess, pts, hint}]}]
+const K_QUEUE = 'tehfiz_puzzle_queue';  // pz22: rounds not yet reported [{app, key, r}]
 const K_PREF = 'tehfiz_puzzle_prefs';  // {mode, portion:{a, b, only:[...]|null, label}}
 const LOG_MAX = 1000, ITEMS_KEEP = 200;   // pz3: a longer history; answers kept for the latest 200 rounds
 const HALVES = 1208, PAGES = 604;
@@ -98,7 +104,7 @@ const ROUND_MAX = 25000, PER_RIGHT = 2000, PER_RUN = 500;
 const choiceScore = (right, run) => right * PER_RIGHT + run * PER_RUN;
 const TWINS_URL = '/app/shared/data/twins.json?v=tw1';
 
-let cfg = { app: 'viewer', mapPages: null, who: null, goVerse: null, pickRange: null, onClose: null, standalone: false, topHtml: null, homeExtra: null, onHomeAction: null, memLabel: null };
+let cfg = { app: 'viewer', mapPages: null, who: null, goVerse: null, pickRange: null, onClose: null, standalone: false, topHtml: null, homeExtra: null, onHomeAction: null, memLabel: null, player: null };
 let prefs = (() => { try { return Object.assign({ mode: 'page' }, JSON.parse(localStorage.getItem(K_PREF) || '{}')); } catch (e) { return { mode: 'page' }; } })();
 const savePrefs = () => { try { localStorage.setItem(K_PREF, JSON.stringify(prefs)); } catch (e) { /* private mode */ } };
 
@@ -883,6 +889,42 @@ function save() {
     for (let i = 0; i < l.length - ITEMS_KEEP; i++) if (l[i].items) delete l[i].items;
     localStorage.setItem(K_LOG, JSON.stringify(l));
   } catch (e) { /* storage full */ }
+  report(entry);
+}
+/* pz22: tell Tehfiz a round was played. Best effort: a puzzle never waits for it
+   or shows an error over it. A round is sent with a token only while the person
+   who played it is still the one signed in; otherwise it goes without one and is
+   only counted. */
+const QUEUE_MAX = 200, SEND_MAX = 20;
+const queue = () => { try { const q = JSON.parse(localStorage.getItem(K_QUEUE) || '[]'); return Array.isArray(q) ? q : []; } catch (e) { return []; } };
+const setQueue = (q) => { try { if (q.length) localStorage.setItem(K_QUEUE, JSON.stringify(q.slice(-QUEUE_MAX))); else localStorage.removeItem(K_QUEUE); } catch (e) { /* storage full */ } };
+const player = () => { try { return (cfg.player && cfg.player()) || null; } catch (e) { return null; } };
+function report(x) {
+  const p = player(), id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'r' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+  setQueue(queue().concat({ app: cfg.app, key: p ? p.key : null,
+    r: { id, at: Date.parse(x.at), kind: x.kind, mode: x.mode, whole: x.whole, full: x.full, n: x.n, score: Math.round(x.score), right: x.right, run: x.run } }));
+  flush();
+}
+let sending = false;
+async function flush() {
+  if (sending || location.protocol === 'file:' || navigator.onLine === false) return;
+  sending = true;
+  try {
+    for (;;) {
+      const q = queue().filter((x) => x && x.r && x.app === cfg.app);
+      if (!q.length) break;
+      const p = player(), mine = (x) => !!(p && x.key && x.key === p.key), named = mine(q[0]);
+      const part = q.filter((x) => mine(x) === named).slice(0, SEND_MAX), ids = new Set(part.map((x) => x.r.id));
+      let base = null;
+      try { ['tehfiz_account_api', 'tehfiz_claim_api', 'tehfiz_sync_api'].forEach((k) => { if (base === null) base = localStorage.getItem(k); }); } catch (e) { /* */ }
+      const headers = { 'Content-Type': 'application/json' };
+      if (named) headers.Authorization = 'Bearer ' + p.token;
+      const res = await fetch((base || '').replace(/\/+$/, '') + '/api/puzzles/rounds', { method: 'POST', headers, keepalive: true, body: JSON.stringify({ app: cfg.app, rounds: part.map((x) => x.r) }) });
+      if (res.status >= 500 || res.status === 429) break;        // try again later
+      setQueue(queue().filter((x) => !(x && x.r && ids.has(x.r.id))));   // taken, or never will be
+    }
+  } catch (e) { /* offline: they wait */ }
+  sending = false;
 }
 // pz10 (Emad): scores are kept for every range; whole-Quran rounds are kept apart, as the only ones that
 // will count when competing with other students. Bests are per kind of range: whole Quran, or any other.
@@ -1868,6 +1910,8 @@ function init(c) {
   cfg = Object.assign(cfg, c || {});
   if (wired) return; wired = true;
   window.addEventListener('keydown', onKey, true);
+  window.addEventListener('online', flush);   // pz22
+  setTimeout(flush, 4000);
 }
 
 window.TehfizPuzzles = {

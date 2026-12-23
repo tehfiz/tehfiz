@@ -8,7 +8,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v1_265"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v1_266"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -1813,7 +1813,7 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v1_265';
+const APP_VERSION = 'v1_266';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz student viewer ' + APP_VERSION);
 
@@ -6605,8 +6605,8 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/student/journey.js?v=j11"></script>
 <!-- v1_222: Practice (hide and reveal) and the joins drill; the range picker is the teacher app's. -->
 <script src="/app/teacher/range-picker.js?v=rg6"></script>
-<script src="/app/shared/tehfiz-practice.js?v=pr19"></script>
-<script src="/app/shared/tehfiz-puzzles.js?v=pz21"></script>
+<script src="/app/shared/tehfiz-practice.js?v=pr20"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz22"></script>
 
 <script>
 /* ═══ Header configuration (TehfizHeader, /app/shared/tehfiz-header.js) ═══ */
@@ -6665,6 +6665,17 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
       app: 'viewer',
       past: true,
       who: () => (claim() && claim().code && claim().code()) || null,
+      /* v1_266: puzzle rounds are kept with an account only when an adult plays on their OWN record.
+         A code + PIN, a child's record opened by a parent, or a teacher reviewing: null, so the
+         round is only counted, with nothing about who (tehfiz-puzzles.js pz22). */
+      player: () => {
+        if (window.TehfizReview && TehfizReview.active()) return null;
+        const A = window.TehfizAccount, m = A && A.token() && A.me(), code = claim() && claim().code && claim().code();
+        if (!m || !code) return null;
+        let recs = []; try { recs = JSON.parse(localStorage.getItem('tehfiz_learner_recs') || '[]') || []; } catch (e) { return null; }
+        const r = recs.find((x) => x.code === code);
+        return r && r.kind === 'self' ? { key: 'a:' + m.id, token: A.token() } : null;
+      },
       /* v1_246: practice reaches the teacher, when this device is paired (never while a teacher reviews) */
       sync: (b) => (window.TehfizReview && TehfizReview.active()) || !claim() || !claim().practice ? Promise.resolve(null) : claim().practice(b),
       isMushaf: () => viewMode === 'mushaf',

@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz Puzzles — z9 (22 Dec 2026)
+     Tehfiz Puzzles — z10 (23 Dec 2026)
+     z10: rounds are counted by Tehfiz without a name, and kept with the account while signed in
+         (cfg.player, module pz22). Replaces the z6 note that rounds stay on this device.
      z9: module pz21 (lint fix only).
      z8: the new logo (حفظ on four puzzle-colour tiles, clockwise from ۝): icons, favicon and
          og image redrawn; the loading screen shows the logo, its tiles popping in clockwise and
@@ -167,7 +169,7 @@ async function fetchPageCached(p) {
 }
 </script>
 <script src="/app/shared/tehfiz-map.js?v=mp10"></script>
-<script src="/app/shared/tehfiz-puzzles.js?v=pz21"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz22"></script>
 <script src="/app/shared/tehfiz-header.js?v=h16"></script>
 <script src="/app/shared/tehfiz-account.js?v=a3"></script>
 <script>
@@ -382,7 +384,8 @@ function onHomeAction(a) {
 
 /* ── start ── */
 TehfizPuzzles.init({ app: 'puzzles', standalone: true, who: null, goVerse: null, pickRange: null, mapPages, mapAyahs, memLabel: 'Memorised', topHtml, homeExtra, onHomeAction,
-  account: barAccount, onAccount: () => openSet('account'), onSettings: () => openSet('look') });
+  account: barAccount, onAccount: () => openSet('account'), onSettings: () => openSet('look'),
+  player: () => { const a = A(), m = a && a.token() && me(); return m ? { key: 'a:' + m.id, token: a.token() } : null; } });   // z10
 document.getElementById('zpLoad').remove();
 TehfizPuzzles.home();
 if (me() && A().refresh) A().refresh();   // roles may have changed in another app (e.g. became a learner)

@@ -119,7 +119,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'pr19';
+const VERSION = 'pr20';
 const SPEED_MIN = 10, SPEED_MAX = 300, SPEED_STEP = 5;
 const LSPEED_MIN = 1, LSPEED_MAX = 30;
 const lineMode = () => prefs.unit === 'line';
@@ -564,7 +564,7 @@ function onBar(e) {
 let pzInit = false;
 function puzzles() {
   const P = window.TehfizPuzzles;
-  if (P && !pzInit) { pzInit = true; P.init({ app: cfg.app, who: cfg.who, goVerse: cfg.goVerse, pickRange: cfg.pickRange, mapPages: cfg.mapPages }); }
+  if (P && !pzInit) { pzInit = true; P.init({ /* pr20: + player */ app: cfg.app, who: cfg.who, goVerse: cfg.goVerse, pickRange: cfg.pickRange, mapPages: cfg.mapPages, player: cfg.player }); }
   return P || null;
 }
 function pickPortion(cur, done) {
