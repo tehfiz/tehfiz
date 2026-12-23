@@ -1,6 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   journey.js — TehfizJourney — j11
-   Loaded by the student viewer only, from /app/student/journey.js?v=j11.
+   journey.js — TehfizJourney — j12
+   Loaded by the student viewer only, from /app/student/journey.js?v=j12.
+
+   j12: the saved plan remembers whose it is, so opening another child's
+   record never shows the last one's lessons; next(), status(), firstTarget()
+   and go() for the Today screen (student/today.js).
 
    j11 (accounts, 0022): on an adult learner's own record with no teacher
    linked (TehfizLearner.canEditMap(), student/account.js) the map is
@@ -62,7 +66,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_JOURNEY_VERSION = 'j11';
+const TEHFIZ_JOURNEY_VERSION = 'j12';
 const KEY_PLAN = 'tehfiz_journey_plan';
 const REFRESH_MS = 5 * 60 * 1000;
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -88,32 +92,38 @@ function apiBase() {
 
 /* ── state ──────────────────────────────────────────────────────────────── */
 // plan: { map: {pages, recent_auto}, timetables: [{teacher, slots, next_lesson}], at }
+const recCode = () => { try { return localStorage.getItem('tehfiz_claim_code') || ''; } catch { return ''; } };
 let plan = review() ? null : readJSON(KEY_PLAN);
+if (plan && plan.who && plan.who !== recCode()) plan = null;
 let state = 'idle';                          // idle | loading | ok | error | signedout
 let open_ = false;
 let lastToken = token();
 let mapState = null;
 
+const tell = () => { try { window.dispatchEvent(new CustomEvent('tehfiz-plan')); } catch {} };
 /* ── data ───────────────────────────────────────────────────────────────── */
 async function fetchPlan() {
   const t = token();
   if (!t) { state = 'signedout'; if (!review()) { plan = null; try { localStorage.removeItem(KEY_PLAN); } catch {} } render(); return; }
-  state = plan ? 'ok' : 'loading'; render();
+  const whose = recCode();
+  if (!review() && plan && plan.who && plan.who !== whose) { plan = null; pendingMap = null; }
+  state = plan ? 'ok' : 'loading'; render(); tell();
   const path = review() ? '/api/students/' + encodeURIComponent(RID) + '/plan' : '/api/student/plan';
   try {
     const res = await fetch(apiBase() + path, { headers: { Authorization: 'Bearer ' + t } });
     if (!res.ok) throw new Error('http ' + res.status);
     const d = await res.json();
+    if (!review() && whose !== recCode()) return fetchPlan();   // j12: another record was opened meanwhile
     const tts = review()
       ? (d.timetable ? [{ teacher: 'Set by you', ...d.timetable }] : [])
       : (d.timetables || []);
-    plan = { map: d.map || null, timetables: tts, calendar_reset: !!d.calendar_reset, at: Date.now() };
+    plan = { map: d.map || null, timetables: tts, calendar_reset: !!d.calendar_reset, at: Date.now(), ...(review() ? {} : { who: whose }) };
     if (pendingMap && canEdit()) plan.map = pendingMap;      // j11: an edit still on its way wins
     if (!review()) { try { localStorage.setItem(KEY_PLAN, JSON.stringify(plan)); } catch {} }
     state = 'ok';
-    try { window.dispatchEvent(new CustomEvent('tehfiz-plan')); } catch {}
+    tell();
   } catch {
-    state = 'error';
+    state = 'error'; tell();
   }
   render();
 }
@@ -547,5 +557,22 @@ function mapOf() {
   return m && window.TehfizMap && window.TehfizMap.valid(m.pages) && /[orn]/.test(m.pages) ? m : null;
 }
 window.addEventListener('tehfiz-clock', () => { try { render(); } catch (e) {} });
-window.TehfizJourney = { open: openPanel, close: () => close(), toggle, isOpen: () => open_, refresh: fetchPlan, map: mapOf, version: TEHFIZ_JOURNEY_VERSION };
+/* j12: for the Today screen */
+function rowsHtml(l) {
+  const note = l.note ? '<div class="tjy-mut">' + esc(l.note) + '</div>' : '';
+  if (Array.isArray(l.plan) && l.plan.length) return planRows(l.plan) + note;
+  const rows = [['New', l.new], ['Recent', l.recent], ['Old', l.old]].filter(([, v]) => v && String(v).trim());
+  return (rows.length ? '<div class="tjy-kv">' + rows.map(([k, v]) => '<span>' + k + '</span><span>' + goLink(v) + '</span>').join('') + '</div>' : '') + note;
+}
+function firstTarget() {
+  const l = upcoming()[0]; if (!l) return null;
+  const p = (l.plan || []).find((x) => x.start && x.type === 'new') || (l.plan || []).find((x) => x.start);
+  return p ? { key: p.start } : target(l.new) || target(l.recent);
+}
+function goTo(t) {
+  const d = {}; if (t.key) d.k = t.key; else if (t.page) d.p = t.page; else d.j = t.juz;
+  go({ dataset: d });
+}
+window.TehfizJourney = { next: () => upcoming().map((l) => ({ teacher: l.teacher, at: +l.at, day: dayText(l.at), time: timeText(l.at), rows: rowsHtml(l) })),
+  status: () => (plan ? 'ok' : state === 'idle' ? 'loading' : state), firstTarget, goTo, go, open: openPanel, close: () => close(), toggle, isOpen: () => open_, refresh: fetchPlan, map: mapOf, version: TEHFIZ_JOURNEY_VERSION };
 })();

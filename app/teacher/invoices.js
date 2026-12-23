@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   invoices.js — TehfizInvoices — i11
-   Loaded by the teacher app only, from /app/teacher/invoices.js?v=i11.
+   invoices.js — TehfizInvoices — i12
+   Loaded by the teacher app only, from /app/teacher/invoices.js?v=i12.
 
    i11: with a live PunchClock key (Settings → Connected apps), a one-line
    note says the teacher bills in PunchClock. Nothing else changes.
@@ -39,7 +39,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_INVOICES_VERSION = 'i11';
+const TEHFIZ_INVOICES_VERSION = 'i12';
 const K_BILLTO = 'tehfiz_inv_billto', K_STATUS = 'tehfiz_inv_status', K_PAY = 'tehfiz_inv_payment';
 const K_LASTEND = 'tehfiz_inv_lastend';   // {sid: 'YYYY-MM-DD'} end of the last period printed
 const K_RANGE = 'tehfiz_inv_range';       // the last custom range used on the list {from, to}
@@ -827,7 +827,7 @@ async function open() {
   injectCss();
   if (!(sync() && sync().isSignedIn && sync().isSignedIn())) {
     toast('Sign in to see invoices — they are built from the sessions you have sent');
-    if (sync()) sync().open();
+    if (sync()) sync().signIn(open);
     return;
   }
   isOpen = true; editing = null; preview = null; showDefaults = false;

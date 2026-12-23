@@ -1,6 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   finish-session.js — TehfizFinish — f24
-   Loaded by the teacher app only, from /app/teacher/finish-session.js?v=f24.
+   finish-session.js — TehfizFinish — f26
+   Loaded by the teacher app only, from /app/teacher/finish-session.js?v=f26.
+
+   f26: the student box starts with the name typed in the session panel, with
+   "Create a code for …" under it; the Sent screen offers the invitation while
+   the student has not joined. No code is offered before the account is approved.
 
    f24: Finish, Save, Report and Export first check that every mistake is
    inside a segment (index.html segSaveGuard, v4_445).
@@ -67,7 +71,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_FINISH_VERSION = 'f25';
+const TEHFIZ_FINISH_VERSION = 'f26';
 
 let open_ = false, view = 'form', moreOpen = false;
 let st = null;   // the sheet's working state, see begin()
@@ -252,6 +256,7 @@ body.compact-ui .tfs-foot{padding:12px 16px;padding-bottom:max(16px, env(safe-ar
 /* ── state ──────────────────────────────────────────────────────────────── */
 function bound() { return sync() && sync().currentStudent ? sync().currentStudent() : null; }
 function canSync() { return !!(sync() && sync().isSignedIn && sync().isSignedIn()); }
+function canCreate() { return canSync() && (!sync().isActive || sync().isActive()); }
 function rosterList() { return sync() && sync().roster ? sync().roster() : []; }
 
 function begin() {
@@ -270,7 +275,7 @@ function begin() {
     name: nameEl ? nameEl.value : '',
     autoName: (typeof autoSessionName === 'function' ? autoSessionName(segments) : '') || '',
     note: remEl ? remEl.value : '',
-    query: '', acOpen: false, acHi: 0, picking: !bound(),
+    query: bound() ? '' : String(($('studentName') || {}).value || '').trim(), acOpen: false, acHi: 0, picking: !bound(),
     typedName: ($('studentName') || {}).value || '',
     error: '', busy: false, failed: false, retrying: false,
     result: null, report: '', sessId: null, studentAfter: null,
@@ -350,7 +355,11 @@ function studentField() {
   return '<div class="tfs-stu"><label class="tfs-l" for="tfsStu">Student <b>· needed to send</b></label>' +
     '<input class="tfs-in" id="tfsStu" value="' + esc(st.query) + '" placeholder="Type a name or code" autocomplete="off" ' +
       'role="combobox" aria-expanded="' + st.acOpen + '" aria-controls="tfsAc">' +
-    (st.acOpen ? acHtml() : '') + '</div>';
+    (st.acOpen ? acHtml() : '') + '</div>' +
+    // f26: the name already typed in the session panel, one tap from a code.
+    (!st.acOpen && st.query.trim() && canCreate()
+      ? '<button class="tfs-sec" type="button" data-tfs="create" style="margin-top:8px;">＋ Create a code for “' + esc(st.query.trim()) + '”</button>' : '') +
+    (canCreate() ? '' : '<div class="tfs-dim" style="margin-top:6px;">Your account is waiting for approval. This session will be saved on this device, and you can send it later.</div>');
 }
 function acMatches() {
   const q = st.query.trim().toLowerCase();
@@ -367,7 +376,7 @@ function acHtml() {
       '" data-tfs="pick" data-id="' + esc(s.id) + '">' + esc(s.name || 'Unnamed') +
       ' <span class="tfs-code">' + esc(s.code) + '</span></button>').join('')
       : '<div class="tfs-ac-empty">No student matches “' + esc(q) + '”</div>') +
-    '<button type="button" class="tfs-ac-new" data-tfs="create">+ Create a code' + (q ? ' for “' + esc(q) + '”' : '') + '</button>' +
+    (canCreate() ? '<button type="button" class="tfs-ac-new" data-tfs="create">+ Create a code' + (q ? ' for “' + esc(q) + '”' : '') + '</button>' : '') +
   '</div>';
 }
 
@@ -631,9 +640,12 @@ function doneHtml() {
   const r = st.result;
   const who = st.studentAfter;
   const nm = who ? (who.name || who.code) : '';
+  // f26: not joined yet, so nobody has seen it: the invitation comes next.
+  const live = who && sync() && sync().student ? sync().student(who.id) : null;
+  const toInvite = !!(live && !live.claimed && !live.own_account && !live.parent_account && window.TehfizLearners && window.TehfizLearners.inviteSheet);
   const head = r === 'sent' && st.wasSent && !st.movedFrom ? { t: 'Updated for ' + nm, p: 'The copy in their viewer is replaced by this one.', q: false }
     : r === 'saved' && st.wasSent ? { t: 'Saved on this device only', p: nm + ' still sees the copy sent before. Send it again from Sessions to replace it.', q: true }
-    : r === 'sent' ? { t: 'Sent to ' + nm, p: (st.movedFrom ? 'Moved from ' + st.movedFrom + '. ' : '') + 'It is in their viewer now, with every mistake on the page.', q: false }
+    : r === 'sent' ? { t: 'Sent to ' + nm, p: (st.movedFrom ? 'Moved from ' + st.movedFrom + '. ' : '') + (toInvite ? 'It is waiting for them. They haven’t joined yet, so send them their invitation.' : 'It is in their viewer now, with every mistake on the page.'), q: false }
     : r === 'queued' ? { t: 'Not sent yet — saved on this device',
         p: 'There is no connection right now. It sends to ' + nm + ' by itself as soon as the connection is back, ' +
            'even if you close this or start the next student. Sessions shows it as Queued until then.', q: true }
@@ -653,6 +665,7 @@ function doneHtml() {
         ? '<div class="tfs-retry"><button class="tfs-sec strong" type="button" data-tfs="retry"' +
             (st.retrying ? ' disabled' : '') + '>' + (st.retrying ? 'Trying…' : 'Try sending now') + '</button></div>'
         : '') +
+      (toInvite ? '<div class="tfs-retry"><button class="tfs-sec strong" type="button" data-tfs="invite">Invite ' + esc(nm) + '</button></div>' : '') +
       '<div class="tfs-grid">' +
         '<div><span>Date</span><b>' + esc(st.doneDate || '') + '</b></div>' +
         '<div><span>Length</span><b>' + esc(st.doneSec ? minsText(st.doneSec) : 'untimed') + '</b></div>' +
@@ -1076,6 +1089,7 @@ document.addEventListener('click', (e) => {
   if (a === 'retry') return doRetry();
   if (a === 'save') return doSave();
   if (a === 'copy') return doCopyForm();
+  if (a === 'invite') { if (st.studentAfter) window.TehfizLearners.inviteSheet(st.studentAfter.id); return; }
   if (a === 'copy-done') return copyText(st.report);
   if (a === 'fix-undo' || a === 'fix-move') { st.fix = a.slice(4); render(); return; }
   if (a === 'fix-cancel') { st.fix = null; render(); return; }

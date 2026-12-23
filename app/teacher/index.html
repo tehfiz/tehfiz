@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz teacher app — v4_464
+     Tehfiz teacher app — v4_470
      Deployed from the `tehfiz` repo at app/teacher/index.html (the repo root
      is the web root). Locally, tehfiz-api/public/ is a clone of that repo:
      test with `npm run dev`, then commit and push from inside public/.
@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_464"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_470"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -17,16 +17,18 @@
 if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
 if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
 <link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s27">
-<script src="/app/shared/tehfiz-shared.js?v=s34"></script>
+<script src="/app/shared/tehfiz-shared.js?v=s35"></script>
 <!-- v4_374: the progress report, shared with the viewer, runs here too (TehfizProgress, progress.js). -->
 <script src="/app/shared/tehfiz-report.js?v=rp10"></script>
-<script src="/app/teacher/lesson-store.js?v=ls1"></script>
+<!-- v4_469: before anything reads a teacher's things on this device -->
+<script src="/app/teacher/teacher-space.js?v=sp1"></script>
+<script src="/app/teacher/lesson-store.js?v=ls2"></script>
 <script src="/app/shared/tehfiz-ornament.js?v=o2"></script>
-<script src="/app/shared/tehfiz-header.js?v=h16"></script>
+<script src="/app/shared/tehfiz-header.js?v=h17"></script>
 <script src="/app/shared/tehfiz-callink.js?v=cl2"></script>
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
 <script src="/app/shared/tehfiz-keys.js?v=k2"></script>
-<script src="/app/shared/tehfiz-practice.js?v=pr20"></script>
+<script src="/app/shared/tehfiz-practice.js?v=pr21"></script>
 <script src="/app/shared/tehfiz-puzzles.js?v=pz22"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <!-- Installable app (v4_305): manifest, icons, and the service worker TehfizPWA registers. -->
@@ -2548,8 +2550,8 @@ body.compact-ui .quick-form::before{
         <div style="display:flex;flex-direction:column;gap:7px;">
           <div style="padding:8px 10px;background:var(--parchment2);border-radius:6px;border-left:3px solid var(--gold);">
             <strong style="display:block;color:var(--ink);margin-bottom:3px;">1 &middot; Sign in</strong>
-            Tap <strong>&#128101; Students</strong> in the top bar and sign in with Google. A new account
-            starts on a <em>waiting for approval</em> screen — everything else in the app keeps working
+            Open <strong>Settings &rarr; Account</strong> and sign in with Google. A new account may
+            start as <em>waiting for approval</em> — everything else in the app keeps working
             while you wait; only sending is held back.
           </div>
           <div style="padding:8px 10px;background:var(--parchment2);border-radius:6px;">
@@ -2560,11 +2562,11 @@ body.compact-ui .quick-form::before{
             nothing else to set up.
           </div>
           <div style="padding:8px 10px;background:var(--parchment2);border-radius:6px;">
-            <strong style="display:block;color:var(--ink);margin-bottom:3px;">3 &middot; Give them the code</strong>
-            Write it down for them, or send it to a parent. Ask them to open the student viewer, tap
-            <strong>Log in</strong>, enter the code and choose <strong>&ldquo;This is my first time&rdquo;</strong>.
-            They pick a 4-number PIN and type it twice. That PIN is theirs — you never see it, and they
-            should not share it with anyone.
+            <strong style="display:block;color:var(--ink);margin-bottom:3px;">3 &middot; Invite them</strong>
+            Tap <strong>Invite</strong> on their card for a message with the link, their code and what to
+            do, ready to copy or send on WhatsApp. They open the link, pick a 4-number PIN and type it
+            twice. That PIN is theirs — you never see it, and they should not share it with anyone. An adult
+            student or a parent can be invited to use their own Google account instead.
           </div>
           <div style="padding:8px 10px;background:var(--parchment2);border-radius:6px;">
             <strong style="display:block;color:var(--ink);margin-bottom:3px;">4 &middot; Send a session</strong>
@@ -2586,13 +2588,13 @@ body.compact-ui .quick-form::before{
           </div>
           <div style="padding:8px 10px;background:var(--parchment2);border-radius:6px;">
             <strong style="display:block;color:var(--ink);margin-bottom:3px;">If a code goes astray</strong>
-            Tap <strong>Manage</strong> on their row. <strong>Reset PIN</strong> is for a student who
+            Open their profile and tap <strong>Student and parents</strong>. <strong>Reset PIN</strong> is for a student who
             has forgotten theirs — their code stays the same and they pick a new PIN next time they log in.
             <strong>Change code</strong> is for a code that has been shared or seen by others; it issues a
             new one and <em>also clears the PIN</em>, because a code and its PIN are handed over together,
             so a code worth changing has to be assumed to have taken the PIN with it. Both sign out every
-            device, and after either the student logs in again choosing <strong>&ldquo;This is my first
-            time&rdquo;</strong>. Sessions are never affected. A student who mistypes a PIN five times
+            device, and after either the student logs in again choosing <strong>&ldquo;First time, or has your
+            teacher reset your PIN?&rdquo;</strong>. Sessions are never affected. A student who mistypes a PIN five times
             waits fifteen minutes.
           </div>
           <div style="padding:8px 10px;background:var(--lvl1-yellow-bg);border-radius:6px;font-size:12px;color:var(--amber);line-height:1.6;">
@@ -2668,7 +2670,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_464';
+const APP_VERSION = 'v4_470';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -2677,9 +2679,12 @@ console.info('Tehfiz teacher app ' + APP_VERSION);
 // ═══════════════════════════════════════════════════════════════════
 function showToast(msg){
   let t=document.getElementById('toast');
-  if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--chrome);color:var(--on-ink);padding:7px 18px;border-radius:999px;font-size:13px;font-family:var(--ui-font);z-index:999;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap;';document.body.appendChild(t);}
+  if(!t){t=document.createElement('div');t.id='toast';t.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--chrome);color:var(--on-ink);padding:7px 18px;border-radius:999px;font-size:13px;font-family:var(--ui-font);z-index:999;pointer-events:none;opacity:0;transition:opacity .2s;width:max-content;max-width:min(88vw,460px);box-sizing:border-box;text-align:center;line-height:1.45;';t.setAttribute('role','status');document.body.appendChild(t);}
+  // v4_466: long messages wrap, and stay up long enough to read.
+  msg=String(msg==null?'':msg);
+  t.style.borderRadius=msg.length>48?'14px':'999px';
   t.textContent=msg;t.style.opacity='1';
-  clearTimeout(t._to);t._to=setTimeout(()=>t.style.opacity='0',2200);
+  clearTimeout(t._to);t._to=setTimeout(()=>t.style.opacity='0',Math.min(8000,Math.max(2200,900+msg.length*55)));
 }
 
 // ═══════════════════════════════════════════════════════════════════
@@ -3251,8 +3256,17 @@ function setupKeyboardShortcuts(){
       // nothing open — fall through to the switch below for range/quick-form cancel
     }
 
-    // ↑↓ always scroll the quran panel, regardless of focus
-    if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+    /* v4_466: is a box being typed in (or a slider moved)? This used to be a
+       list of four ids, so with the mistake form open, Q W E R T and 7 typed
+       in any other box (a search, a name, a next-lesson note) went to the
+       form instead. Any field now keeps its own keys. */
+    const _ae = document.activeElement;
+    const _typing = !!_ae && (_ae.isContentEditable || tag==='TEXTAREA' || tag==='SELECT' ||
+      (tag==='INPUT' && !/^(?:checkbox|radio|button|submit|reset|file|color)$/i.test(_ae.type)));
+
+    // ↑↓ scroll the quran panel, unless a field is in use (its own ↑↓: moving
+    // through a list, a note's lines, a number, a slider)
+    if((e.key==='ArrowUp'||e.key==='ArrowDown') && !_typing){
       _onAutoScrollManualInput();
       const panel=document.getElementById('pageContent');
       if(panel){
@@ -3319,8 +3333,6 @@ function setupKeyboardShortcuts(){
     const _qfOpen   = !document.getElementById('quickForm')?.classList.contains('hidden');
     const _editOpen = modalOpen && modalOpen.id === 'editModal';
     const _plain    = !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey;
-    const _typing   = ['qfTypeOther','qfCorrOther','qfNote','editNote']
-                        .includes(document.activeElement?.id);
 
     if((_editOpen || (_qfOpen && !modalOpen)) && !_typing){
       const key = (/^Key([QWERTYUIOP])$/.exec(e.code || '') || [])[1];
@@ -3371,6 +3383,8 @@ function setupKeyboardShortcuts(){
       }
       if(_editOpen && e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); saveEdit(); return; }
     }
+    // Enter in the edit window's own-words boxes still saves (not in its note).
+    if(_editOpen && _typing && tag==='INPUT' && e.key==='Enter' && !e.shiftKey){ e.preventDefault(); saveEdit(); return; }
 
     if(inInput||modalOpen) return;
     // Letters are matched case-insensitively (Caps Lock shouldn't break a
@@ -12638,6 +12652,8 @@ function openSettings(){
     _prefetchProgress.total = 604;
     _updateCacheUI();
   });
+  // v4_470: reopened on the Account tab: draw it as things are now.
+  if(document.getElementById('stp-account')?.style.display!=='none') switchSetTab('account');
   document.getElementById('settingsModal').classList.add('open');
 }
 
@@ -13303,7 +13319,7 @@ async function api(path, opts = {}) {
   try { data = await res.json(); } catch {}
 
   if (res.status === 401) {
-    signOut(true);
+    if (headers.Authorization === 'Bearer ' + token) signOut(true);   // v4_469: not for an answer to an earlier sign-in
     throw new ApiError('signed out', 401);
   }
   if (!res.ok) throw new ApiError((data && data.error) || ('http ' + res.status), res.status);
@@ -13315,22 +13331,88 @@ async function api(path, opts = {}) {
 function signedIn()  { return !!token && !!teacher; }
 function isActive()  { return signedIn() && teacher.status === 'active'; }
 
+/* v4_466: true once this device has watched the account go from waiting to
+   approved; the Students panel then says so, until the first student is made. */
+let approvedNote = false;
 function persistAuth(t, teach) {
+  if (t && teach && teacher && teacher.email === teach.email &&
+      teacher.status === 'pending' && teach.status === 'active') approvedNote = true;
+  if (!t) approvedNote = false;
   token = t; teacher = teach;
-  // After the assignment: primeProfile() reads `teacher` to decide whether to
-  // open, and reads `signedIn()`, which reads the token.
+  // After the assignment: primeProfile() reads `signedIn()`, which reads the token.
   setTimeout(primeProfile, 0);
   if (t) localStorage.setItem(K.token, t); else localStorage.removeItem(K.token);
   writeJSON(K.teacher, teach);
+  try { window.dispatchEvent(new CustomEvent('tehfiz-teacher-change')); } catch {}   // v4_470: Settings → Account redraws
 }
 
+/* v4_469 (Emad): one Google account per browser. */
+const acctNow = () => (window.TehfizAccount && TehfizAccount.token() ? TehfizAccount.me() : null);
+const lower = (x) => String(x || '').toLowerCase();
+/* After every sign-in to teach. True when someone else's things are on this
+   device: they are set aside as the page loads (teacher-space.js), so it loads again. */
+function signedInAs(t, teach) {
+  const a = acctNow();
+  if (a && lower(a.email) !== lower(teach.email)) TehfizAccount.signOut({ keepTeacher: true });
+  try { localStorage.removeItem('tehfiz_account_nopickup'); } catch {}
+  persistAuth(t, teach);
+  if (window.TehfizSpace && TehfizSpace.foreign(teach.id)) { location.reload(); return true; }
+  return false;
+}
+/* Signed in, out, or as someone else in another tab, or signed out by the
+   shared account module on this page. (A different teacher: teacher-space.js.) */
+function followAuth() {
+  const t = localStorage.getItem(K.token) || null, w = t ? readJSON(K.teacher, null) : null;
+  if (t === token || (t && !w)) return;
+  if (w && window.TehfizSpace && TehfizSpace.foreign(w.id)) return;
+  token = t; teacher = w;
+  if (!t) { approvedNote = false; close(); }
+  render();
+  if (isActive()) refreshRoster().then(() => flushQueue()).catch(() => {});
+}
+window.addEventListener('storage', (e) => { if (e.key === K.token || e.key === K.teacher) followAuth(); });
+window.addEventListener('tehfiz-teacher-out', followAuth);
+
+/* silent: the server refused the sign-in (401), which is about teaching only.
+   Otherwise the person signed out: Learn and Puzzles go with it. */
 function signOut(silent) {
+  const was = $('tsyOverlay') && $('tsyOverlay').classList.contains('tsy-on');
+  close();
   persistAuth(null, null);
+  if (!silent && window.TehfizAccount) TehfizAccount.signOut();
   /* The roster is NOT cleared. It holds the name<->code map, which exists
      only here — dropping it on sign-out would destroy data the server
      cannot give back. Clearing it is a separate, explicit action. */
   render();
   if (!silent) toast('Signed out');
+  else if (was) signInFirst(open, 'Your sign-in has ended. Sign in again to go on.');
+}
+
+/* v4_470 (Emad): signing in to teach happens in Settings → Account; there is no
+   sign-in pop-up any more. `then` is what the teacher was after: it runs once
+   they are in, unless they left Settings or opened the tab again themselves. */
+let afterSignIn = null;
+const settingsOpen = () => { const m = $('settingsModal'); return !!m && m.classList.contains('open'); };
+function signInFirst(then, msg) {
+  window.openSettings(); window.switchSetTab('account');
+  afterSignIn = then || null;
+  if (msg && window.TehfizAccountTab) TehfizAccountTab.say(msg);
+}
+/* Signed in (and still on this page): their students, then on to what they were after. */
+async function afterAuth() {
+  toast('Signed in');
+  const next = afterSignIn; afterSignIn = null;
+  render();
+  if (isActive()) { await refreshRoster(); flushQueue(); }
+  if (!signedIn() || !settingsOpen()) return;
+  /* v4_466: a new account that needed no approval (auto-approve) has no
+     students yet: no waiting screen and no form, straight to the tour. */
+  if (isActive() && !roster.length && !approvedNote && (!next || next === open) && window.TehfizTour) {
+    window.closeModal('settingsModal'); TehfizTour.startIfUnseen();
+    if (TehfizTour.active()) return;
+    if (!next) { signInFirst(); return; }
+  }
+  if (next) { window.closeModal('settingsModal'); next(); }
 }
 
 async function onGoogleCredential(resp) {
@@ -13338,12 +13420,10 @@ async function onGoogleCredential(resp) {
     const data = await api('/api/auth/google', {
       method: 'POST', body: { credential: resp.credential },
     });
-    persistAuth(data.token, data.teacher);
-    toast('Signed in');
-    render();
-    if (isActive()) { await refreshRoster(); flushQueue(); }
+    if (signedInAs(data.token, data.teacher)) return;
+    await afterAuth();
   } catch (err) {
-    showError('Sign-in failed: ' + err.message);
+    signInError('Sign-in failed: ' + err.message);
   }
 }
 
@@ -13381,31 +13461,35 @@ function freshNonce() {
   })();
   return gsiNonceP;
 }
-async function mountGoogleButton() {
-  const host = $('tsyGBtn');
+/* v4_470: draws the button in `host`, a box of Settings → Account; `onError`
+   gets what went wrong, to show beside it. */
+let signInError = () => {};
+async function mountGoogleButton(host, onError) {
   if (!host) return;
+  signInError = onError || (() => {});
   const [ok, nonce] = await Promise.all([loadGsi(), freshNonce()]);
+  if (!host.isConnected) return;   // redrawn while Google was loading
   if (!ok || !window.google) {
     host.innerHTML = '<div class="tsy-note">Google sign-in could not load. ' +
-      'Check the connection, or paste a token below.</div>';
+      'Check your connection and try again.</div>';
     return;
   }
   try {
-    /* Once per page. mountGoogleButton runs on every render of the panel, and
+    /* Once per page. mountGoogleButton runs on every render of the tab, and
        GSI warns — and keeps only the last config — when initialize repeats. */
-    if (!gsiInitialised) {
+    if (!gsiInitialised || window.tehfizGsi !== 'teacher') {   // v4_469: Settings → Account may have set Google up for Learn since
       google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
         callback: onGoogleCredential,
         use_fedcm_for_prompt: true,   // required by Chrome since mid-2025
         ...(nonce ? { nonce } : {}),
       });
-      gsiInitialised = true;
+      gsiInitialised = true; window.tehfizGsi = 'teacher';
     }
     google.accounts.id.renderButton(host, { theme: 'outline', size: 'large' });
   } catch (err) {
     host.innerHTML = '<div class="tsy-note">Sign-in unavailable from this ' +
-      'origin (' + esc(location.origin) + '). Paste a token below.</div>';
+      'origin (' + esc(location.origin) + ').</div>';
   }
 }
 
@@ -13437,6 +13521,14 @@ function studentByName(nm) {
  */
 async function refreshRoster() {
   const data = await api('/api/students');
+  /* v4_469: names here that belong to someone who signed out before this
+     browser kept track of whose they are, or that were set aside for this teacher. */
+  if (window.TehfizSpace && teacher) {
+    const got = (data.students || []).map((s) => s.id);
+    if (TehfizSpace.strangers(got)) { TehfizSpace.setAside(); location.reload(); return; }
+    if (TehfizSpace.reclaim(got)) { TehfizSpace.owns(teacher.id, teacher.email); location.reload(); return; }
+    TehfizSpace.owns(teacher.id, teacher.email);
+  }
   const incoming = (data.students || []).filter((s) => !removed.includes(s.id));
   const names = {}, zones = {};
   roster.forEach((s) => { if (s.name) names[s.id] = s.name; if (s.tz) zones[s.id] = s.tz; });
@@ -13463,6 +13555,7 @@ async function createStudent(name) {
   const data = await api('/api/students', { method: 'POST' });
   const s = { ...data.student, name: String(name || '').trim() };
   roster.unshift(s);
+  approvedNote = false;
   saveRoster();
   return s;
 }
@@ -13682,7 +13775,7 @@ async function newFromName() {
   const el = nameInput();
   const name = el ? el.value.trim() : '';
   if (!name) { toast('Type the student’s name first'); return; }
-  if (!isActive()) { open(); return; }
+  if (!isActive()) { needTeacher(() => {}); return; }
   try {
     const s = await createStudent(name);
     pick(s);
@@ -13826,7 +13919,7 @@ function dequeue(clientId) {
 }
 
 async function send(clientId, studentId) {
-  if (!isActive()) { open(); return false; }
+  if (!isActive()) { needTeacher(backToSessions); return false; }
   try {
     await pushOnce(clientId, studentId);
     dequeue(clientId);
@@ -13923,7 +14016,6 @@ function decorateSessionList() {
 
     if (!signedIn()) {
       btn.textContent = '☁ Sign in to send';
-      btn.dataset.tsy = 'open';
     } else if (queued) {
       // The button already sends on tap (sendFromCard); the label says so.
       btn.textContent = '⏳ Queued · Retry';
@@ -13947,7 +14039,7 @@ function decorateSessionList() {
 async function sendFromCard(clientId) {
   const s = findLocal(clientId);
   if (!s) return;
-  if (!isActive()) { open(); return; }
+  if (!isActive()) { needTeacher(backToSessions); return; }
 
   if (s.studentId && studentById(s.studentId)) {
     await send(clientId, s.studentId);
@@ -14050,26 +14142,41 @@ function linkLocalSession(clientId, studentId) {
 let errorMsg = '';
 function showError(msg) { errorMsg = msg; render(); }
 
-function open()  { $('tsyOverlay').classList.add('tsy-on'); render();
-                   if (!signedIn()) mountGoogleButton();
-                   else if (!profile) loadProfile(); }
+function open()  { if (!signedIn()) { signInFirst(open); return; }
+                   $('tsyOverlay').classList.add('tsy-on'); render();
+                   if (!profile) loadProfile(); }
+/* What needs an approved teacher: sign in first, or see that it is waiting. */
+function needTeacher(then) { if (signedIn()) open(); else signInFirst(then); }
+// Back to the sessions list, whose buttons now say Send.
+const backToSessions = () => { if (typeof window.renderSessionsList === 'function') window.renderSessionsList(); };
 
 /* Also fetched on sign-in, because the chip in the top bar shows the teacher's
    name and would otherwise show Google's until they happened to open the panel.
    Failure is silent by design — the app has to work without the server. */
+/* v4_466: this used to open the profile form by itself on every load until it
+   was saved. The form is offered in the Students panel instead ("Not now"
+   stops that), and is always in Settings → Account. */
 async function primeProfile() {
   if (!signedIn() || profile) return;
   await loadProfile();
-  /* First sign-in after approval: open the form rather than only hinting at it.
-     Once they have saved once it never does this again, and `complete` means
-     "has been saved", not "every box filled", so it cannot nag someone who
-     answered and left a box empty. */
-  if (profile && !profile.complete && teacher && teacher.status === 'active') {
-    profileSolo = true; open();
-    openProfilePanel();
-  }
 }
-function close() { $('tsyOverlay').classList.remove('tsy-on');
+
+/* v4_466: while the account waits for approval, ask now and then whether it
+   has been approved, so the waiting screen changes by itself. */
+let approvalAt = 0;
+async function checkApproval() {
+  if (!signedIn() || isActive() || teacher.status !== 'pending' || document.hidden || !navigator.onLine) return;
+  if (Date.now() - approvalAt < 15000) return;
+  approvalAt = Date.now();
+  try {
+    const me = await api('/api/me');
+    if (!me || !me.teacher || me.teacher.status === teacher.status) return;
+    persistAuth(token, me.teacher);
+    if (isActive()) { toast('You’re approved. You can add students now'); await refreshRoster(); flushQueue(); }
+    render();
+  } catch {}   // offline: the next check gets it
+}
+function close() { const o = $('tsyOverlay'); if (o) o.classList.remove('tsy-on');
                    if (profileSolo) { profileSolo = false; profileOpen = false; }   // v4_455
                    pendingSendSession = null; errorMsg = ''; }
 
@@ -14124,6 +14231,8 @@ let stuQ = '', stuGroup = 'today', stuMenu = null;
 function stuProf() { return window.TehfizProfile; }
 function stuT() { return window.TehfizTime; }
 function stuLabel(s) { return s.name || s.code; }
+// v4_466: with a PIN set, or signing in through a Google account (their own or a parent's).
+function stuJoined(s) { return !!(s.claimed || s.own_account || s.parent_account); }
 function stuNext(s) {
   try { const P = stuProf(); return P && P.nextOf ? P.nextOf(s.id) : null; } catch { return null; }
 }
@@ -14157,7 +14266,7 @@ function stuLastText(s) {
 }
 function stuSortName(a, b) { return stuLabel(a).localeCompare(stuLabel(b)); }
 function stuGroupsHtml() {
-  const nPend = roster.filter((s) => !s.archived && !s.claimed).length, nArch = roster.filter((s) => s.archived).length;
+  const nPend = roster.filter((s) => !s.archived && !stuJoined(s)).length, nArch = roster.filter((s) => s.archived).length;
   return [['today', 'Today'], ['all', 'All'], ['pend', 'Not joined', nPend], ['arch', 'Archived', nArch]]
     .filter(([k, , n]) => n === undefined || n > 0 || stuGroup === k)
     .map(([k, l, n]) => '<button type="button" class="tsy-g" data-tsy="stugroup" data-g="' + k + '" aria-pressed="' + (stuGroup === k && !stuQ) + '">' +
@@ -14165,17 +14274,23 @@ function stuGroupsHtml() {
 }
 function stuCard(s) {
   const sending = !!pendingSendSession;
-  const o = s.claimed ? stuNext(s) : null;
-  const l2 = !s.claimed
+  const joined = stuJoined(s);
+  const o = joined ? stuNext(s) : null;
+  const how = s.own_account ? 'Own account' : s.parent_account ? 'Parent’s account' : '';
+  const canInvite = !!(window.TehfizLearners && window.TehfizLearners.inviteSheet);
+  const l2 = !joined
     ? '<span class="tsy-pend">Not joined · <code class="tsy-pcode">' + esc(s.code) + '</code></span>' +
-      ' <button type="button" class="tsy-tchip tsy-copy" data-tsy="copycode" data-code="' + esc(s.code) + '">Copy</button>'
-    : (o ? stuNextText(o) : 'No lesson set');
+      (canInvite ? ' <button type="button" class="tsy-tchip tsy-copy" data-tsy="invite" data-id="' + esc(s.id) + '">Invite</button>'
+                 : ' <button type="button" class="tsy-tchip tsy-copy" data-tsy="copycode" data-code="' + esc(s.code) + '">Copy</button>')
+    : (o ? stuNextText(o) : 'No lesson set') + (how ? ' <span class="tsy-how">· ' + how + '</span>' : '');
   const menu = stuMenu === s.id
     ? '<div class="tsy-menu" role="menu">' +
         '<button type="button" role="menuitem" data-tsy="profile" data-id="' + esc(s.id) + '">Profile</button>' +
         '<button type="button" role="menuitem" data-tsy="progress" data-id="' + esc(s.id) + '">Progress report</button>' +
         '<button type="button" role="menuitem" data-tsy="review" data-id="' + esc(s.id) + '">Open in viewer</button>' +
         (o && window.TehfizRemind ? '<button type="button" role="menuitem" data-tsy="remind" data-id="' + esc(s.id) + '">Remind about next lesson<small>' + esc(stuT() ? stuT().whenText(+o.at) : '') + '</small></button>' : '') +
+        (canInvite && !s.own_account ? '<button type="button" role="menuitem" data-tsy="invite" data-id="' + esc(s.id) + '">Invite…<small>' +
+          (s.parent_account ? 'Another parent' : joined ? 'A parent, or an adult with Google' : 'The student or a parent') + '</small></button>' : '') +   // v4_468: one item, its window has the choice
         '<button type="button" role="menuitem" data-tsy="copycode" data-code="' + esc(s.code) + '">Copy code · ' + esc(s.code) + '</button>' +
         '<button type="button" role="menuitem" data-tsy="archive" data-id="' + esc(s.id) + '" data-a="' + (s.archived ? '0' : '1') + '">' + (s.archived ? 'Unarchive' : 'Archive') + '</button>' +
         '<button type="button" role="menuitem" class="tsy-rmi" data-tsy="askremove" data-id="' + esc(s.id) + '">Remove from this device…</button>' +
@@ -14184,10 +14299,10 @@ function stuCard(s) {
       'data-tsy="' + (sending ? 'pickfor' : 'stuopen') + '" data-id="' + esc(s.id) + '">' +
       '<span class="tsy-av" aria-hidden="true">' + esc((stuLabel(s)[0] || '?').toUpperCase()) + '</span>' +
       '<span class="tsy-mid">' +
-        '<span class="tsy-nm"><b>' + (s.name ? esc(s.name) : '<em>No name</em>' + (s.claimed ? ' · ' + esc(s.code) : '')) + '</b>' + stuTzChip(s) +
+        '<span class="tsy-nm"><b>' + (s.name ? esc(s.name) : '<em>No name</em>' + (joined ? ' · ' + esc(s.code) : '')) + '</b>' + stuTzChip(s) +
           (s.archived ? '<span class="tsy-archb">Archived</span>' : '') + '</span>' +
         '<span class="tsy-l2">' + l2 + '</span>' +
-        '<span class="tsy-l3">' + (!s.claimed && o === null && stuNext(s) ? stuNextText(stuNext(s)) + ' · ' : '') + stuLastText(s) + '</span>' +
+        '<span class="tsy-l3">' + (!joined && stuNext(s) ? stuNextText(stuNext(s)) + ' · ' : '') + stuLastText(s) + '</span>' +
       '</span>' +
       '<span class="tsy-acts">' +
         (sending
@@ -14198,7 +14313,7 @@ function stuCard(s) {
     '</div>' + (removingId === s.id ? removeWarning(s) : '');
 }
 function stuListHtml() {
-  if (!roster.length) return '<p class="tsy-lead">No students yet. Tap ＋ Add, or type a name in the session panel and choose “Create a code”.</p>';
+  if (!roster.length) return '<p class="tsy-lead">No students yet. Tap ＋ New student above, or type a name in the session panel and choose “Create a code”.</p>';
   const q = stuQ.trim();
   let groups;
   if (q) {
@@ -14209,11 +14324,11 @@ function stuListHtml() {
   } else {
     const live = roster.filter((s) => !s.archived);
     if (stuGroup === 'today') {
-      const withNext = live.map((s) => ({ s, o: s.claimed ? stuNext(s) : null }));
+      const withNext = live.map((s) => ({ s, o: stuJoined(s) ? stuNext(s) : null }));
       const today = withNext.filter((x) => stuIsToday(x.o)).sort((a, b) => a.o.at - b.o.at).map((x) => x.s);
       const rest = live.filter((s) => !today.includes(s)).sort(stuSortName);
       groups = [['Lessons today', today], [today.length ? 'Everyone else' : '', rest]];
-    } else if (stuGroup === 'pend') groups = [['', live.filter((s) => !s.claimed).sort(stuSortName)]];
+    } else if (stuGroup === 'pend') groups = [['', live.filter((s) => !stuJoined(s)).sort(stuSortName)]];
     else if (stuGroup === 'arch') groups = [['', roster.filter((s) => s.archived).sort(stuSortName)]];
     else groups = [['', live.slice().sort(stuSortName)]];
   }
@@ -14235,8 +14350,8 @@ function stuHeadActs() {
       : '<button type="button" class="tsy-hb pri" data-tsy="newstudent">＋ New student</button>') +
     (stuMenu === '__new'
       ? '<div class="tsy-menu nw" role="menu">' +
-          '<button type="button" role="menuitem" data-tsy="newstudent"><strong>Create a new student</strong><span class="tsy-msub">Makes a code; they choose a PIN</span></button>' +
-          '<button type="button" role="menuitem" data-tsy="linklearner"><strong>Add an existing student</strong><span class="tsy-msub">An adult with their own Google account gives you their code</span></button>' +
+          '<button type="button" role="menuitem" data-tsy="newstudent"><strong>Create a new student</strong><span class="tsy-msub">For children, or anyone without an account</span></button>' +
+          '<button type="button" role="menuitem" data-tsy="linklearner"><strong>Add an existing student</strong><span class="tsy-msub">They give you a code from their own Google account, or a parent’s</span></button>' +
         '</div>' : '') +
     (stuMenu === '__top'
       ? '<div class="tsy-menu top" role="menu">' +
@@ -14274,36 +14389,8 @@ function render() {
     ? '<div class="tsy-err">' + esc(errorMsg) + '</div>' : '';
 
   if (!signedIn()) {
-    body.innerHTML = err +
-      '<div class="tsy-notyou">' +
-        '<strong>Are you a student or a parent?</strong>' +
-        '<span>This app is for teachers, and signing in here will not show you ' +
-        'anything. Open the viewer instead and enter the code your teacher sent you.</span>' +
-        '<a class="tsy-notyou-btn" href="/app/student/">Go to the student viewer \u2192</a>' +
-        '<span class="tsy-notyou-sub">No teacher yet? ' +
-          '<a href="/app/student/?start=learner">Sign in to the student app with Google and ask for one</a> (18 or over)' +
-        '.</span>' +
-      '</div>' +
-      '<p class="tsy-lead"><strong>Teachers:</strong> sign in with the Google account you ' +
-      'teach under. Sessions you send become visible to the student in their viewer.</p>' +
-      '<div id="tsyGBtn" class="tsy-gbtn"></div>' +
-      /* Under the button, not above it: someone who came here to sign in should
-         reach the button first. Plain text links rather than buttons, so
-         neither competes with the thing this screen is for.
-         The form is for teachers who want students referred to them — it is not
-         the sign-up, which is the Google button above. */
-      '<p class="tsy-aside">' +
-        'Looking for students? Sign in, then tick \u201cRecommend students to me\u201d in your teacher profile.<br>' +
-        '<a href="https://patreon.com/tehfiz" target="_blank" rel="noopener">Support Tehf\u012bz</a>' +
-      '</p>' +
-      '<details class="tsy-adv"><summary>Advanced</summary>' +
-        '<label class="tsy-lbl">API address</label>' +
-        '<input class="tsy-input" id="tsyApi" value="' + esc(apiBase()) + '" placeholder="(same origin)">' +
-        '<label class="tsy-lbl">Paste a session token</label>' +
-        '<input class="tsy-input" id="tsyTok" placeholder="for local testing only">' +
-        '<button class="tsy-btn" data-tsy="manualtoken">Use token</button>' +
-      '</details>';
-    mountGoogleButton();
+    // Only the tour shows the panel to someone signed out, with its example student.
+    body.innerHTML = '<p class="tsy-lead">Your students are listed here once you sign in, in Settings → Account.</p>';
     return;
   }
 
@@ -14314,8 +14401,8 @@ function render() {
       '<div class="tsy-pending">' +
         '<strong>Waiting for approval</strong>' +
         '<p>Signed in as ' + esc(teacher.email) + '. Accounts are approved by hand, usually ' +
-        'within a day. Sending is disabled until then \u2014 everything else in the app works ' +
-        'exactly as before, including saving and exporting sessions.</p>' +
+        'within a day. This page changes by itself when you’re approved, and we email you too. Until then you can’t ' +
+        'add students or send to them; everything else works, including saving and exporting sessions.</p>' +
         /* Waiting is exactly when a new teacher has time and nothing to do.
            Closes this panel first: at z-index 600 it sits under the tour's
            veil, and the first steps point at the topbar behind it. */
@@ -14352,7 +14439,7 @@ function render() {
      tools used to come before the list; now the list leads, the tools are in
      the ⋯ at the top, and the privacy note and name sync are one line at the
      foot (#tnsBox, filled by TehfizNameSync in its compact form). */
-  body.innerHTML = err + profilePrompt() + picking + queuedNote +
+  body.innerHTML = err + (approvedNote ? approvedHtml() : profilePrompt()) + picking + queuedNote +
     '<div class="tsy-find">' +
       '<input type="search" class="tsy-q" id="tsyQ" data-tsyq="1" placeholder="Find a student by name or code" ' +
         'autocomplete="off" aria-label="Find a student" value="' + esc(stuQ) + '">' +
@@ -14468,6 +14555,17 @@ function profilePromptVisible() {
   try { return localStorage.getItem(PROFILE_DISMISS) !== '1'; } catch { return true; }
 }
 
+/* v4_466: shown once, when the account has just been approved. */
+function approvedHtml() {
+  return '<div class="pf-prompt" role="status">' +
+    '<div><strong>You’re approved</strong><span>Add your first student, then send them their invitation. ' +
+      'Your teacher profile can wait: it is in Settings → Account.</span></div>' +
+    '<div class="pf-prompt-a">' +
+      '<button class="tsy-btn" data-tsy="newstudent">Add your first student</button>' +
+      '<button class="tsy-chip-btn" data-tsy="tour">Show me around</button>' +
+      '<button class="tsy-chip-btn" data-tsy="approved-ok">Close</button>' +
+    '</div></div>';
+}
 function profilePrompt() {
   if (!profilePromptVisible()) return '';
   return '<div class="pf-prompt">' +
@@ -14748,7 +14846,8 @@ document.addEventListener('click', async (e) => {
   const act = t.dataset.tsy;
   const id  = t.dataset.id;
   if (t.closest('.tsy-menu') && act !== 'stumenu') stuMenu = null;
-  if (act === 'stumenu')  { e.stopPropagation(); stuMenu = stuMenu === id ? null : id; render(); return; }
+  if (act === 'stumenu')  { e.stopPropagation(); stuMenu = stuMenu === id ? null : id; render();
+    { const m = document.querySelector('#tsyList .tsy-menu'); if (m) m.scrollIntoView({ block: 'nearest' }); } return; }
   if (act === 'stugroup') { stuGroup = t.dataset.g; stuQ = ''; const q = $('tsyQ'); if (q) q.value = ''; stuPaintList(); return; }
   if (act === 'stuopen')  { if (removingId) return; if (window.TehfizProfile) window.TehfizProfile.open(id); return; }
   if (act === 'archive')  { await setArchivedFor(id, t.dataset.a === '1'); return; }
@@ -14769,7 +14868,7 @@ document.addEventListener('click', async (e) => {
 
   if (act === 'open')        { open(); }
   // v4_454: the initials button opens Settings → Account.
-  if (act === 'acct')        { if (typeof window.openSettings === 'function') { window.openSettings(); if (typeof window.switchSetTab === 'function') window.switchSetTab('account'); } else open(); return; }
+  if (act === 'acct')        { signInFirst(); return; }
   if (act === 'close')       { close(); }
   if (act === 'signout')     { signOut(); }
   if (act === 'pick')        { const s = studentById(id); if (s) pick(s); }
@@ -14785,8 +14884,16 @@ document.addEventListener('click', async (e) => {
   if (act === 'linklearner') { stuMenu = null; render(); if (window.TehfizLearners) window.TehfizLearners.openLink(); return; }
   if (act === 'newstudent')  {
     stuMenu = null;
+    // v4_466: the name is asked first, then the invitation is ready to send.
+    if (window.TehfizLearners && window.TehfizLearners.newStudent) { render(); window.TehfizLearners.newStudent(); return; }
     try { await createStudent(''); render(); toast('Code created — add a name'); }
     catch (err) { showError('Could not create a code: ' + err.message); }
+  }
+  if (act === 'approved-ok') { approvedNote = false; render(); return; }
+  if (act === 'invite') {
+    stuMenu = null; render();
+    if (window.TehfizLearners && window.TehfizLearners.inviteSheet) window.TehfizLearners.inviteSheet(id, t.dataset.kind);
+    return;
   }
   if (act === 'progress') {   // v4_374: the report inside this app (TehfizProgress)
     stuMenu = null;
@@ -14856,19 +14963,6 @@ document.addEventListener('click', async (e) => {
     close();
     await send(clientId, id);
   }
-  if (act === 'manualtoken') {
-    const apiEl = $('tsyApi'), tokEl = $('tsyTok');
-    if (apiEl) localStorage.setItem(K.api, apiEl.value.trim());
-    const v = tokEl ? tokEl.value.trim() : '';
-    if (!v) { showError('Paste a token first.'); return; }
-    token = v; localStorage.setItem(K.token, v);
-    try {
-      const me = await api('/api/me');
-      persistAuth(v, me.teacher);
-      errorMsg = ''; render();
-      if (isActive()) { await refreshRoster(); flushQueue(); }
-    } catch (err) { persistAuth(null, null); showError('Token rejected.'); }
-  }
 });
 
 document.addEventListener('change', (e) => {
@@ -14915,14 +15009,17 @@ function mount() {
 
   window.addEventListener('online', flushQueue);
   setInterval(flushQueue, RETRY_MS);
+  setInterval(() => { if ($('tsyOverlay').classList.contains('tsy-on')) checkApproval(); }, 20000);
   /* Returning to the app is the likeliest moment the connection is back (a
      laptop lid, a phone in a pocket), and a teacher who comes back to check
      should not wait out the minute. */
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) flushQueue(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { flushQueue(); checkApproval(); } });
 
+  { const n = window.TehfizSpace && TehfizSpace.note(); if (n) setTimeout(() => (typeof window.showToast === 'function' ? window.showToast(n) : 0), 500); }   // v4_469
   if (signedIn()) {
     api('/api/me')
       .then((me) => { persistAuth(token, me.teacher);
+                      if (approvedNote) open();      // approved since the last visit
                       if (isActive()) return refreshRoster(); })
       .then(() => flushQueue())
       .catch(() => {});   /* offline at boot is normal — local-first, §3.9 */
@@ -15032,6 +15129,7 @@ window.TehfizSync = {
      script block and this panel lives in its own IIFE, so nothing here is
      reachable from there except through this object. */
   openProfile() {
+    if (!signedIn()) { signInFirst(() => window.TehfizSync.openProfile()); return; }
     profileSolo = true;   // v4_455: its own pop-up
     open();               // the overlay this panel lives in
     openProfilePanel();
@@ -15060,13 +15158,13 @@ window.TehfizSync = {
   // unprompted. `signedIn()` existed but was module-private, so the guard that
   // needed it was silently always-false.
   isSignedIn: () => signedIn(),
-  open,
+  open: () => open(),
   /* For TehfizSent (sessions-sent.js), which lists sessions from the server.
      api() keeps its 401 handling; the roster is copied so the module cannot
      change it. */
   api: (path, opts) => api(path, opts),
   // v4_349: `archived` too — the calendar and the pickers leave those out.
-  roster: () => roster.map((s) => ({ id: s.id, code: s.code, name: s.name || '', tz: s.tz || '', archived: !!s.archived })),
+  roster: () => roster.map((s) => ({ id: s.id, code: s.code, name: s.name || '', tz: s.tz || '', archived: !!s.archived, account_name: s.account_name || '' })),
   /* For TehfizNameSync: names arriving from the teacher's own Google Drive.
      {studentId: name}. Written straight to storage — not via saveRoster(),
      whose event would send them straight back. */
@@ -15090,7 +15188,21 @@ window.TehfizSync = {
     return n;
   },
   googleClientId: GOOGLE_CLIENT_ID,
-  openPanel: () => open(),                                         // v4_452: Settings → Account
+  /* v4_470, for Settings → Account, the one place to sign in to teach. */
+  signIn: (then) => signInFirst(then),
+  forgetAfter: () => { afterSignIn = null; },      // the tab was opened afresh
+  mountSignIn: (host, onError) => mountGoogleButton(host, onError),
+  apiAddress: () => apiBase(),
+  async useToken(address, v) {                     // local testing only
+    localStorage.setItem(K.api, address);
+    if (!v) throw new Error('Paste a token first.');
+    token = v;
+    let me;
+    try { me = await api('/api/me'); } catch { persistAuth(null, null); throw new Error('Token rejected.'); }
+    if (!signedInAs(v, me.teacher)) await afterAuth();
+  },
+  /* For the tour: the panel as it is, signed in or not. */
+  peek() { $('tsyOverlay').classList.add('tsy-on'); render(); },
 
   /* For TehfizHeader (the menu's account block) and TehfizFinish (the Finish
      session sheet). Copies out, never live objects. */
@@ -15214,15 +15326,6 @@ window.TehfizSync = {
 .tsy-overlay{display:none;position:fixed;inset:0;background:rgba(26,22,18,.5);z-index:600;
   align-items:flex-end;justify-content:center;}
 .tsy-overlay.tsy-on{display:flex;}
-.tsy-notyou{border:1px solid var(--gold);background:var(--gold-pale);border-radius:10px;
-  padding:12px 14px;margin-bottom:14px;display:flex;flex-direction:column;gap:6px;}
-.tsy-notyou strong{font-size:14px;color:var(--ink);}
-.tsy-notyou span{font-size:13px;color:var(--ink2);line-height:1.55;}
-.tsy-notyou-btn{align-self:flex-start;background:var(--gold);color:var(--on-gold);text-decoration:none;
-  border-radius:6px;padding:7px 14px;font-size:14px;font-weight:600;margin-top:2px;}
-.tsy-notyou-btn:hover{opacity:.88;}
-.tsy-notyou-sub{font-size:13px !important;color:var(--ink3) !important;}
-.tsy-notyou-sub a{color:var(--amber);}
 .tsy-panel{background:var(--parchment);border-radius:12px 12px 0 0;width:100%;max-width:640px;
   max-height:86vh;overflow-y:auto;padding:18px 20px 22px;border:1px solid var(--border2);
   box-shadow:var(--shadow-lg);font-family:var(--ui-font);color:var(--ink);}
@@ -15234,7 +15337,6 @@ window.TehfizSync = {
 .tsy-aside{font-size:13px;color:var(--ink3);text-align:center;margin-top:10px;line-height:1.6;}
 .tsy-aside a{color:var(--amber);text-decoration:underline;}
 .tsy-lead{font-size:13px;color:var(--ink2);line-height:1.6;margin-bottom:12px;}
-.tsy-gbtn{display:flex;justify-content:center;margin:14px 0;}
 .tsy-note{font-size:13px;color:var(--ink3);font-style:italic;}
 
 .tsy-who{font-size:13px;color:var(--ink2);margin-bottom:8px;display:flex;gap:6px;align-items:center;}
@@ -15284,6 +15386,7 @@ window.TehfizSync = {
 .tsy-pend{color:var(--amber);}
 .tsy-pcode{font:600 12px 'IBM Plex Mono',monospace;background:var(--lvl1-yellow-bg);border-radius:5px;padding:1px 5px;color:var(--ink);}
 .tsy-tchip{flex:none;border:0;border-radius:999px;background:var(--spot-blue-bg);color:var(--ink);padding:2px 8px;font:500 11.5px 'IBM Plex Mono',monospace;cursor:pointer;}
+.tsy-how{color:var(--ink3);}
 .tsy-tchip.tsy-copy{background:var(--lvl1-yellow-bg);font-family:var(--ui-font);}
 .tsy-archb{flex:none;font-size:11px;color:var(--ink3);border:1px solid var(--border2);border-radius:999px;padding:0 7px;}
 .tsy-acts{display:flex;align-items:center;gap:2px;}
@@ -15450,8 +15553,6 @@ window.TehfizSync = {
 .tsy-danger a{color:var(--gold-ink);}
 .tsy-danger-btns{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px;}
 .tsy-btn-danger{border-color:var(--red);color:var(--red);}
-.tsy-adv{margin-top:10px;font-size:13px;color:var(--ink3);}
-.tsy-adv summary{cursor:pointer;}
 .tsy-lbl{display:block;font-size:12px;color:var(--ink3);margin:8px 0 3px;}
 .tsy-input{width:100%;border:.5px solid var(--border2);border-radius:5px;background:var(--parchment);
   padding:5px 7px;font-size:13px;font-family:'IBM Plex Mono',monospace;color:var(--ink);}
@@ -15812,7 +15913,7 @@ function renderAuto() {
   host.innerHTML =
     '<div class="tad-auto-row">' +
       '<div><div class="tad-auto-t">Approve new teachers automatically</div>' +
-      '<div class="tad-dim">' + (on ? 'On: anyone who signs up can use the app at once. You still get an email for each.'
+      '<div class="tad-dim">' + (on ? 'On: anyone who signs up can use the app at once and goes straight to the tour.'
                                     : 'Off: new sign-ups wait here for you.') + '</div></div>' +
       '<button class="tad-switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" data-tad="autoapprove"' +
         (autoBusy ? ' disabled' : '') + ' aria-label="Approve new teachers automatically"><span></span></button>' +
@@ -18337,8 +18438,8 @@ function openRoster() {
   // v4_390: the list, not the teacher profile form a first sign-in opens on.
   try { if (window.TehfizSync && TehfizSync.closeProfile) TehfizSync.closeProfile(); } catch (_) {}
   if (rosterOpen()) return false;
-  try { if (window.TehfizSync) window.TehfizSync.open(); } catch (e) {
-    console.error('TehfizTour: TehfizSync.open() failed', e);
+  try { if (window.TehfizSync) { if (TehfizSync.isSignedIn()) TehfizSync.open(); else TehfizSync.peek(); } } catch (e) {
+    console.error('TehfizTour: the Students panel did not open', e);
   }
   return true;
 }
@@ -18355,6 +18456,7 @@ const DEMO_MENU =
     '<button type="button">Progress report</button>' +
     '<button type="button">Open in viewer</button>' +
     '<button type="button">Remind about next lesson<small>Thu 5:00 pm</small></button>' +
+    '<button type="button">Invite\u2026<small>A parent, or an adult with Google</small></button>' +
     '<button type="button">Copy code \u00b7 K4M-7QP</button>' +
     '<button type="button">Archive</button>' +
     '<button type="button" class="tsy-rmi">Remove from this device\u2026</button>' +
@@ -18391,7 +18493,7 @@ function ensureDemo() {
   const host = rows || body;
   if (!host || host.querySelector('.ttr-demo')) return;
   const lead = host.querySelector('.tsy-lead');   // "No students yet…"
-  if (lead) lead.remove();
+  holdHint(lead);
   host.insertAdjacentHTML('beforeend', DEMO_ROW);
 }
 /* ── stage 2 examples ───────────────────────────────────────────────────────
@@ -18692,7 +18794,7 @@ function ensureDemoMistake() {
   if (!list || $('ttrDemoMistake')) return;
   if (list.querySelector('.mistake-item:not(.ttr-demo)')) return;   // real ones win
   const hint = list.querySelector('.empty-hint');
-  if (hint) hint.remove();
+  holdHint(hint);
   list.insertAdjacentHTML('afterbegin', DEMO_MISTAKE);
 }
 
@@ -18709,7 +18811,7 @@ function ensureDemoSeg(kind) {
   const host = segHost();
   if (!host) return;
   const empty = host.querySelector('.seg-empty');
-  if (empty) empty.remove();
+  holdHint(empty);
   // Built at injection time, not at parse time: the teacher can change the
   // terminology preset while the app is open.
   if (kind !== 'spot' && !$('ttrDemoRecite')) {
@@ -18737,8 +18839,18 @@ function demoFormOrReal(sel) {
   return null;
 }
 
+/* v4_466: the examples take the place of the app's own empty-list hints ("Tap
+   any Arabic word…"). They are only hidden, and shown again when the tour ends. */
+const heldHints = new Map();
+function holdHint(el) {
+  if (!el || heldHints.has(el)) return;
+  heldHints.set(el, el.style.display);
+  el.style.display = 'none';
+}
 function clearDemo() {
   document.querySelectorAll('.ttr-demo').forEach((n) => n.remove());
+  heldHints.forEach((was, el) => { el.style.display = was; });
+  heldHints.clear();
 }
 
 /* ── steps ──────────────────────────────────────────────────────────────── */
@@ -19031,21 +19143,21 @@ const TOPICS = [
     { title: 'Adding a student',
       before: () => openRoster(),
       find: () => pick(['#tsyHActs [data-id="__new"]', '#tsyHActs [data-tsy="newstudent"]', '[data-tsy="newstudent"]']),
-      body: 'New student → Create a new student gives a student a code, made on the server. You never enter their email or anything else about them. ' +
-            'Add an existing student is for adults who signed up with Google. ' +
+      body: 'New student → Create a new student asks for a name, makes their code and gives you an invitation to send. ' +
+            'Add an existing student is for someone who gives you a code from their own or a parent’s Google account. ' +
             'You can also type a name in the session panel and choose Create a code.' },
     { title: 'One card per student',
       roster: true,
       before: () => { openRoster(); ensureDemo(); },
       find: () => pick(['#tsyBody .tsy-card']),
       body: 'The name is yours alone: it stays on this device (and in your own Google Drive if you turn on name sync) and ' +
-            'is never sent to the Tehfīz server. A student who has not joined yet shows their code with Copy beside it, ' +
-            'to paste into WhatsApp. Start picks the student for this lesson.' },
+            'is never sent to the Tehfīz server. A student who has not joined yet has Invite beside their code: ' +
+            'a message ready to copy or send on WhatsApp. Start picks the student for this lesson.' },
     { title: 'Everything else is under ⋯',
       roster: true, menu: true,
       before: () => { openRoster(); ensureDemo(); demoMenu(true); },
       find: () => pick(['.ttr-demo-menu']),
-      body: 'Profile, Progress report, Open in viewer (exactly what they see), a reminder about the next lesson, Copy code, ' +
+      body: 'Profile, Progress report, Open in viewer (exactly what they see), a reminder about the next lesson, Invite, Copy code, ' +
             'Archive, and Remove from this device. Remove keeps their code and lessons on the server.' },
     { title: 'A student’s Profile',
       roster: true, menu: true,
@@ -19663,7 +19775,7 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
     who: function () {
       const w = sync() && sync().who ? sync().who() : null;
       if (!w) return { name: 'Not signed in', sub: 'Sign in to send sessions to students', state: 'off',
-                       action: { label: 'Sign in', run: () => sync() && sync().open() } };
+                       action: { label: 'Sign in', run: () => sync() && sync().signIn() } };
       return { name: w.name, sub: w.pending ? 'Waiting for approval' : 'Signed in · ' + w.email,
                state: w.pending ? 'warn' : 'ok' };
     },
@@ -19767,9 +19879,9 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
   if (document.readyState !== 'loading' && window.TehfizKeys) TehfizKeys.mountHelp(document.getElementById('tzkHelp'));
 })();
 </script>
-<script src="/app/teacher/sessions-sent.js?v=m9"></script>
-<script src="/app/teacher/finish-session.js?v=f25"></script>
-<script src="/app/teacher/invoices.js?v=i11"></script>
+<script src="/app/teacher/sessions-sent.js?v=m10"></script>
+<script src="/app/teacher/finish-session.js?v=f26"></script>
+<script src="/app/teacher/invoices.js?v=i12"></script>
 <script src="/app/teacher/connected-apps.js?v=ca1"></script>
 <script src="/app/teacher/rotation-strip.js?v=rs2"></script>
 <script src="/app/shared/tehfiz-map.js?v=mp10"></script>
@@ -19778,19 +19890,19 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/teacher/progress.js?v=g6"></script>
 <script src="/app/teacher/past.js?v=pm15"></script>
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
-<script src="/app/teacher/profile.js?v=p32"></script>
-<script src="/app/teacher/learners.js?v=lr4"></script>
+<script src="/app/teacher/profile.js?v=p33"></script>
+<script src="/app/teacher/learners.js?v=lr7"></script>
 <script src="/app/teacher/insights.js?v=in2"></script>
 <script src="/app/teacher/manage.js?v=mg1"></script>
-<script src="/app/shared/tehfiz-account.js?v=a3"></script>
-<script src="/app/teacher/account-tab.js?v=tat3"></script>
+<script src="/app/shared/tehfiz-account.js?v=a6"></script>
+<script src="/app/teacher/account-tab.js?v=tat5"></script>
 <script src="/app/teacher/range-picker.js?v=rg6"></script>
 <script src="/app/teacher/lesson-editor.js?v=le11"></script>
 <script src="/app/teacher/calendar.js?v=c11"></script>
 <script src="/app/teacher/remind.js?v=r3"></script>
 <script src="/app/teacher/tz-converter.js?v=tc1"></script>
 <script src="/app/teacher/grades.js?v=g5"></script>
-<script src="/app/teacher/name-sync.js?v=n5"></script>
+<script src="/app/teacher/name-sync.js?v=n6"></script>
 <script src="/app/teacher/lesson-live.js?v=ll2"></script>
 </body>
 </html>

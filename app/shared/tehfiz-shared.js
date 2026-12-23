@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-shared.js — s34
+   tehfiz-shared.js — s35
    Loaded by BOTH apps (teacher /app/teacher/, viewer /app/student/) before
    their own scripts, from /app/shared/tehfiz-shared.js?v=<version>.
 
@@ -18,7 +18,25 @@
    · Nothing here may run against the page at load time: this file runs in the
      <head>, before <body> exists. Declarations and pure tables only.
    ═══════════════════════════════════════════════════════════════════════ */
-const TEHFIZ_SHARED_VERSION = 's34';
+const TEHFIZ_SHARED_VERSION = 's35';
+
+/* s35 (Emad): a mouse drag that starts inside a window (selecting a code in its
+   field, say) and ends outside it is not a click outside. The browser reports
+   one all the same, on whatever holds both ends, which is the window's
+   backdrop, and the window closed. Such a click is dropped here, before any
+   window hears it. A press and release on the backdrop itself still closes. */
+(function(){
+  let from = null;
+  const FIELD = 'input,textarea,select,[contenteditable]';
+  window.addEventListener('pointerdown', (e) => { from = e.target; }, true);
+  window.addEventListener('click', (e) => {
+    const a = from, t = e.target; from = null;
+    if (!e.isTrusted || !e.detail || !a || !a.closest || !t || !t.closest || a === t || !t.contains(a)) return;
+    if (t.closest('button,a,label,summary,[role="button"]')) return;      // the icon in a button, the text in a label
+    if (!a.closest(FIELD) && getComputedStyle(t).position !== 'fixed') return;
+    e.stopImmediatePropagation(); e.preventDefault();
+  }, true);
+})();
 
 /* s34: a mistake belongs to the segment it was logged in (m.segId), when that
    segment still contains its verse. Overlapping ranges (a new lesson heard on

@@ -1,5 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   account.js — TehfizLearner — l9
+   account.js — TehfizLearner — l14
+   l14 (Emad): one Google account per browser. Signing out signs out of
+   teaching and Puzzles too; a teacher signed in here is offered their own
+   account first; every signed-in state shows a way to sign out.
+   l13: a parent's names for their children can sync through their own Google
+   Drive (student/child-names.js, on the Your children screen)
    Loaded by the student viewer only, after shared/tehfiz-account.js.
 
    Adults memorising on their own: "Continue with Google" on the log-in
@@ -56,6 +61,14 @@
      • Settings is split into tabs like the teacher app's: Display, General,
        Keyboard (only where there is one), Account.
 
+   l12: what the Today screen (student/today.js) asks for: current(), requests(),
+   openFor(); a 'tehfiz-record' event when the record or its requests change.
+
+   l11: a parent can add another teacher to a child whose record a teacher
+   keeps (a code, as for the parent's own child records), and remove one they
+   added. Find a teacher: what is missing is said beside the button, and a sent
+   request shows when it was sent.
+
    Lives inside the log-in panel (TehfizClaim). The panel calls:
      entryHtml()         the Google way in, under the code + PIN form
      pairedHtml(code)    rows for the signed-in screen: account rows for the
@@ -76,7 +89,7 @@
 'use strict';
 if (window.TehfizLearner) return;
 
-const VERSION = 'l10';
+const VERSION = 'l14';
 const KEY = 'tehfiz_learner';
 const A = () => window.TehfizAccount;
 const C = () => window.TehfizClaim;
@@ -94,11 +107,15 @@ function readJ(k, d) { try { const v = JSON.parse(localStorage.getItem(k) || 'nu
 function writeJ(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 function acctId() { const m = A() && A().me(); return m ? m.id : ''; }
 function labels() { return (readJ(KEY_LAB, {}) || {})[acctId()] || {}; }
-function setLabel(id, text) {
+const CN = () => window.TehfizChildNames || null;
+const whereNames = () => (CN() ? CN().where() : 'Kept on this phone only. Tehfīz never receives children’s names.');
+/* synced: it came from the parent's Drive, so it isn't news for it */
+function setLabel(id, text, synced) {
   const all = readJ(KEY_LAB, {}) || {}, a = acctId();
   all[a] = all[a] || {};
   if (text) all[a][id] = String(text).trim().slice(0, 40); else delete all[a][id];
   writeJ(KEY_LAB, all);
+  if (!synced && CN()) CN().edited(id, !text);
 }
 function labelOf(r) {
   if (!r) return '';
@@ -113,6 +130,8 @@ function subOf(r) {
   if (r.kind === 'child') return r.teachers ? 'Has a teacher' : 'You manage · no teacher yet';
   return 'Taught · ' + r.code;
 }
+/* l12 (Emad): a parent's child who has a teacher signs in on their own; the parent looks on. */
+function signsIn(r) { return 'Your child still signs in on their own device, with the code <strong>' + esc(r.code) + '</strong> and their PIN.'; }
 function hasRole(x) { return !!(A() && A().hasRole && A().hasRole(x)); }
 function shown() {
   // Unticking a role only hides its records here (Your account → What I use Tehfīz for).
@@ -130,7 +149,7 @@ let parentToken = null;        // ?parent= invite from a teacher
 let step = 'signin';
 let after = null;              // what signing in is for: null | 'move' | 'invite'
 let inviteToken = null;
-let confirmAdult = null;
+let confirmAdult = null, askedEmail = '';   // askedEmail: the Google address being confirmed
 let err = '', busy = false;
 let teachers = null, tcode = null, requests = null;
 let form = {};                 // the request form's answers, kept across redraws
@@ -141,6 +160,10 @@ let combining = false;         // the move is waiting on "Put them together"
    moved in, added as a child, or signed out (or Google signed out instead). */
 const googleOn = () => !!(A() && A().token());
 function foreign() { const c = C(); return !!(googleOn() && c && c.isPaired() && c.code() && !mine(c.code())); }
+/* l14: the teacher sign-in in this browser (the teacher app's), if there is one */
+const teach = () => (A() && A().teacher ? A().teacher() : null);
+const sameMail = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+function outSub() { return teach() ? 'Teaching and Puzzles too, in this browser' : ''; }
 function clashHtml() {
   const g = A().me(), code = C().code();
   return '<p class="tcl-lead"><strong>Signed in twice on this device</strong></p>' +
@@ -153,13 +176,14 @@ function clashHtml() {
     '<button class="tcl-btn" data-tla="move">Mine (I’m 18 or over): move it into my account</button>' +
     '<p class="tcl-note" style="font-style:normal">Your lessons, map, practice and teachers come with it. The code and PIN stop working.</p>' +
     '<div class="tcl-row"><button class="tcl-btn" data-tla="clash-code-out">Sign out of the code</button>' +
-      '<button class="tcl-btn" data-tla="signout">Sign out of Google</button></div>';
+      '<button class="tcl-btn" data-tla="signout">Sign out of Google</button></div>' +
+    (teach() ? '<p class="tcl-note">Signing out of Google signs you out of teaching in this browser too.</p>' : '');
 }
 
 function mine(code) { return !!(code && A() && A().token() && recs.some((r) => r.code === code)); }
 const T = () => tgt || rec;    // the record a view is about
 const isMe = () => !tgt || tgt.kind === 'self';
-const whose = (own, other) => (isMe() ? own : other.replace('{n}', esc(labelOf(tgt))));
+const whose = (own, other) => (isMe() ? own : other.split('{n}').join(esc(labelOf(tgt))));
 
 /* ── the panel's 'learner' view ───────────────────────────────────────── */
 let host = 'panel';            // l4: 'panel' (the log-in panel) | 'settings' (Settings → Account)
@@ -188,7 +212,11 @@ function googleStep(lead, moving, act, verb) {
       '<button class="tcl-btn tcl-primary" data-tla="' + (act || 'do-move') + '">' + (verb || 'Move it to ') + esc(me.email) + '</button>' +
       '<p class="tcl-note" style="font-style:normal"><button class="tcl-linkbtn" data-tla="other-google">Use a different Google account</button></p>' + BACK();
   }
+  const t = teach(), as = t && t.status === 'active' && !me ? t : null;
   return E() + W() + lead +
+    (as ? '<button class="tcl-btn tcl-primary" data-tla="as-teacher">Continue as ' + esc(as.email) + '</button>' +
+      '<p class="tcl-note" style="font-style:normal">You’re signed in to teach with this account. Or choose another below: ' +
+      'that signs ' + esc(as.email) + ' out of teaching in this browser.</p>' : '') +
     '<div id="tlaGoogle" class="tla-google"></div>' + BACK();
 }
 
@@ -211,13 +239,17 @@ function deviceHtml() {
   return '<div class="tla-sect">' + h + '</div><p class="tcl-lbl">Google account</p>';
 }
 
+/* l12 (Emad): said wherever a parent joins */
+const KEEPS = 'Your child doesn’t need one: they sign in with their own code and PIN.';
+
 function html() {
   if (step === 'addparent') return addParentHtml();
   if (step === 'parentdone') return handBack ? parentDoneHtml() : (step = googleOn() ? 'account' : 'signin', html());
   if (step === 'parenthere') {
     return googleStep('<p class="tcl-lead"><strong>Parent: sign in with Google</strong></p>' +
       '<p class="tcl-lead">This record (' + esc(C().code()) + ') is added to your account, so you can follow it from your own phone. ' +
-      'Then you choose: hand the device back, or stay signed in here. For parents and guardians, 18 or over.</p>' +
+      'Then you choose: hand the device back, or stay signed in here.</p>' +
+      '<p class="tcl-lead">Use your own Google account, not your child’s. ' + KEEPS + '</p>' +
       '<p class="tcl-note" style="font-style:normal">Already use Tehfīz (as a parent, a learner or a teacher)? Use the same Google account.</p>', false);
   }
   if (step === 'name') {
@@ -234,7 +266,21 @@ function html() {
   return viewHtml();
 }
 function viewHtml() {
+  // l14: already signed in with Google and no record open: the account, with Sign out, not the Google button again.
+  if (step === 'signin' && googleOn() && !busy) step = recs.length ? 'account' : 'start';
   const me = A() && A().me();
+  /* l12 (Emad): a parent is asked whose account it is, not their age. The yes
+     is still the adult confirmation the server keeps. */
+  if (step === 'adult' && (after === 'parent' || after === 'parent-here')) {
+    return E() + W() +
+      '<p class="tcl-lead"><strong>Is this your own Google account?</strong></p>' +
+      '<p class="tcl-lead">' + (askedEmail ? 'You chose <strong style="overflow-wrap:anywhere">' + esc(askedEmail) + '</strong>. ' : '') +
+        'It should belong to you, the parent or guardian, and not to your child.</p>' +
+      '<button class="tcl-btn tcl-primary" data-tla="adult-yes">Yes, it’s mine</button>' +
+      '<button class="tcl-btn" data-tla="adult-other">Use a different Google account</button>' +
+      '<p class="tcl-note">Google accounts here are for adults. ' + KEEPS + ' Nothing is saved until you confirm. ' +
+      '<a href="/privacy/#accounts" target="_blank" rel="noopener">What we keep</a></p>';
+  }
   if (step === 'adult') {
     return E() + W() +
       '<p class="tcl-lead"><strong>Are you 18 or over?</strong></p>' +
@@ -290,7 +336,7 @@ function viewHtml() {
             (t.current ? '' : '<span class="tcl-teacher-tag">before</span>') + '</div>' +
           '<div class="tcl-teacher-sub">' + (t.current ? whose('Can see your record and send you lessons', 'Can see {n}’s record and send lessons')
             : whose('No longer sees your record', 'No longer sees {n}’s record')) + '</div>' +
-          (t.current && T() && T().kind !== 'linked' ? '<button class="tcl-linkbtn" data-tla="ask-remove" data-tid="' + esc(t.id) + '">Remove</button>' : '') + '</div>').join('')
+          (t.can_remove ? '<button class="tcl-linkbtn" data-tla="ask-remove" data-tid="' + esc(t.id) + '">Remove</button>' : '') + '</div>').join('')
       : '<p class="tcl-lead">' + whose('No teacher can see your record yet.', 'No teacher can see {n}’s record yet.') + '</p>';
     const ask = teachers && teachers.find((t) => t.ask);
     return E() + W() + (isMe() ? '' : '<p class="tcl-lead"><strong>' + esc(labelOf(tgt)) + '’s teachers</strong></p>') + list +
@@ -300,7 +346,8 @@ function viewHtml() {
           '<button class="tcl-btn tcl-primary" data-tla="do-remove" data-tid="' + esc(ask.id) + '">Remove</button>' +
           '<button class="tcl-btn" data-tla="teachers">Cancel</button></div></div>' : '') +
       (T() && T().kind === 'linked'
-        ? '<p class="tcl-note">' + esc(labelOf(tgt)) + '’s teacher looks after this record. You can view it and practise as ' + esc(labelOf(tgt)) + '.</p>'
+        ? '<div class="tcl-row"><button class="tcl-btn" data-tla="addteacher">Add another teacher</button></div>' +
+          '<p class="tcl-note">' + esc(labelOf(tgt)) + '’s first teacher keeps this record. You can view it, and add or remove other teachers yourself.</p>'
         : '<div class="tcl-row"><button class="tcl-btn" data-tla="addteacher">Add a teacher</button>' +
           '<button class="tcl-btn" data-tla="request">' + whose('Find me a teacher', 'Find a teacher for {n}') + '</button></div>') +
       BACK(isMe() ? 'go-account' : 'children');
@@ -309,15 +356,15 @@ function viewHtml() {
     return E() + W() +
       '<p class="tcl-lead"><strong>Add a teacher</strong></p>' +
       '<p class="tcl-lead">' + whose('Give your teacher this code.', 'Give {n}’s teacher this code.') + ' They type it in Tehfīz under Students → New student → ' +
-      '“Add an existing student”. ' + whose('Then they can see your record and send you lessons.', 'Then they can see {n}’s record and send lessons. Lessons and messages about {n} come to you.') + '</p>' +
+      '“Add an existing student”. ' + whose('Then they can see your record and send you lessons.', 'Then they can see {n}’s record and send lessons.' + (T() && T().kind === 'linked' ? ' Each teacher sees the lessons the others send.' : ' Lessons and messages about {n} come to you.')) + '</p>' +
       (tcode ? '<div class="tcl-paired"><div class="tcl-code-big">' + esc(tcode.code) + '</div>' +
           '<div class="tcl-when">Works once, until ' + esc(day(tcode.expires_at)) + '</div></div>' +
           '<div class="tcl-row"><button class="tcl-btn" data-tla="copy-tcode">Copy</button>' +
           (navigator.share ? '<button class="tcl-btn" data-tla="share-tcode">Share…</button>' : '') + '</div>'
         : '<button class="tcl-btn tcl-primary" data-tla="make-tcode">Make a code</button>') +
-      '<p class="tcl-note">Only give it to a teacher you trust. You can remove a teacher at any time.</p>' + BACK('teachers');
+      '<p class="tcl-note">Only give it to a teacher you trust. You can remove them at any time.</p>' + BACK('teachers');
   }
-  if (step === 'request') return E() + W() + requestHtml();
+  if (step === 'request') return W() + requestHtml();   // its errors are beside the button
   if (step === 'account') {
     const open = requests && requests.find((r) => r.status === 'open');
     const matched = requests && requests.find((r) => r.status === 'matched');
@@ -330,9 +377,11 @@ function viewHtml() {
       rolesHtml() +
       '<div class="tcl-row"><button class="tcl-btn" data-tla="export">Download my data</button>' +
         '<button class="tcl-btn" data-tla="ask-delete">Delete my account</button></div>' +
+      '<div class="tcl-row"><button class="tcl-btn" data-tla="signout">Sign out</button></div>' +
+      (outSub() ? '<p class="tcl-note" style="font-style:normal">Signs you out of teaching and Puzzles too, in this browser.</p>' : '') +
       (rec ? '<p class="tcl-note" style="font-style:normal"><button class="tcl-linkbtn" data-tla="ask-unlink">Unlink my record from Google</button></p>' : '') +
       BACK() +
-      '<p class="tcl-note">Records have no names on them; children’s names stay on this device. Your email is used to sign you in, and is shared with a teacher only if you ask us to find one. ' +
+      '<p class="tcl-note">Records have no names on them; children’s names stay with you. Your email is used to sign you in, and is shared with a teacher only if you ask us to find one. ' +
       '<a href="/privacy/#accounts" target="_blank" rel="noopener">Privacy</a></p>';
   }
   if (step === 'children') return E() + W() + childrenHtml();
@@ -343,7 +392,8 @@ function viewHtml() {
       '<form class="tcl-form" data-tlaform="label">' +
       '<input class="tcl-input" id="tlaLabel" maxlength="40" value="' + esc(tgt && labels()[tgt.id] || '') + '" placeholder="e.g. Maryam">' +
       '<button type="submit" class="tcl-btn tcl-primary">Save</button></form>' +
-      '<p class="tcl-note">Kept on this phone only. Tehfīz never receives children’s names.</p>' + BACK('children');
+      '<p class="tcl-note">' + whereNames() + '</p>' +
+      (tgt && tgt.kind === 'linked' ? '<p class="tcl-note" style="font-style:normal;margin-bottom:12px">' + signsIn(tgt) + '</p>' : '') + BACK('children');
   }
   if (step === 'forget') {
     const n = esc(labelOf(tgt));
@@ -362,9 +412,10 @@ function viewHtml() {
   if (step === 'parent') {
     return googleStep(
       '<p class="tcl-lead"><strong>You’re invited to follow your child’s hifz</strong></p>' +
-      '<p class="tcl-lead">For parents and guardians. Sign in with Google and your child’s record appears in your account: ' +
-      'lessons, next lesson and practice. Their teacher keeps the record; you can view it and practise with your child.</p>' +
-      '<p class="tcl-note">Your child keeps their own code and PIN.</p>', !!(A() && A().token()), 'do-parent', 'Add to ');
+      '<p class="tcl-lead">For parents and guardians. Sign in with <strong>your own</strong> Google account and you’ll see your child’s ' +
+      'lessons, their next lesson and what is due for practice. Their teacher keeps the record.</p>' +
+      '<p class="tcl-lead"><strong>Your child still signs in themselves</strong>, on their own device, with the code from their teacher and their PIN. ' +
+      'That is where they practise.</p>', !!(A() && A().token()), 'do-parent', 'Add to ');
   }
   if (step === 'unlink') {
     if (!rec || !rec.teachers) {
@@ -391,6 +442,7 @@ function viewHtml() {
       '<p class="tcl-lead"><strong>Delete your account?</strong></p>' +
       '<p class="tcl-lead">This deletes your account, your hifz record, your memorisation map, your practice ' +
       'history and the lessons on it, from Tehfīz and from this device. Your teachers lose them too. It can’t be undone.</p>' +
+      (CN() && CN().isOn() ? '<p class="tcl-lead">The children’s names in your Google Drive are not deleted with it. To delete them, go to Your children first and turn off name sync everywhere.</p>' : '') +
       '<label class="tcl-lbl" for="tlaDel">Type DELETE to confirm</label>' +
       '<input class="tcl-input" id="tlaDel" autocomplete="off" autocapitalize="characters" spellcheck="false">' +
       '<button class="tcl-btn tcl-primary" data-tla="delete">Delete everything</button>' + BACK('go-account');
@@ -434,7 +486,7 @@ function rolesHtml() {
     // l6 (Emad): Puzzles come with your own hifz record, no tick needed.
     (hasRole('learner')
       ? '<p class="tla-check tla-role" style="padding-left:24px"><span><strong>Puzzles</strong><br>Included with your hifz record</span></p>'
-      : box('puzzles', 'Puzzles', 'Quran memorisation puzzles, with scores kept on your account')) +
+      : box('puzzles', 'Puzzles', 'Quran memorisation puzzles. Your scores stay on this device')) +
     (hasRole('puzzles') ? '<div class="tcl-row"><a class="tcl-btn" href="/puzzles/">Open Puzzles</a></div>' : '');
 }
 function childrenHtml() {
@@ -448,21 +500,23 @@ function childrenHtml() {
       '<div class="tla-acts">' +
         (open && open.id === r.id ? '' : '<button class="tcl-linkbtn" data-tla="open-rec" data-rid="' + esc(r.id) + '">Open</button>') +
         '<button class="tcl-linkbtn" data-tla="ask-label" data-rid="' + esc(r.id) + '">Rename</button>' +
-        '<button class="tcl-linkbtn" data-tla="child-teachers" data-rid="' + esc(r.id) + '">' + (r.kind === 'linked' ? 'Teacher' : (r.teachers ? 'Teachers' : 'Find a teacher')) + '</button>' +
+        '<button class="tcl-linkbtn" data-tla="child-teachers" data-rid="' + esc(r.id) + '">' + (r.kind === 'linked' || r.teachers ? 'Teachers' : (requests || []).some((q) => q.status === 'open' && q.student_id === r.id) ? 'Teacher requested' : 'Find a teacher') + '</button>' +
         '<button class="tcl-linkbtn" data-tla="ask-forget" data-rid="' + esc(r.id) + '">' + (r.kind === 'linked' ? 'Remove' : 'Delete') + '</button>' +
       '</div></div>').join('')
       : '<p class="tcl-lead">No children yet.</p>') +
-    '<div class="tcl-row"><button class="tcl-btn" data-tla="addchild">Add a child</button></div>' + BACK('go-account') +
-    '<p class="tcl-note">Children’s names stay on this phone. Tehfīz only keeps a nameless record.</p>';
+    '<div class="tcl-row"><button class="tcl-btn" data-tla="addchild">Add a child</button></div>' + (kids.length && CN() ? CN().html() : '') + BACK('go-account') +
+    (kids.some((r) => r.kind === 'linked') ? '<p class="tcl-note" style="font-style:normal">A child with a code still signs in on their own device, with that code and their PIN. ' +
+      'Practice is there, not here.</p>' : '') +
+    '<p class="tcl-note">' + whereNames() + ' It only keeps a nameless record.</p>';
 }
 function addChildHtml() {
   const f = form;
   return '<p class="tcl-lead"><strong>Add a child</strong></p>' +
     '<label class="tcl-lbl" for="tlaKid">What do you call your child?</label>' +
     '<input class="tcl-input" id="tlaKid" data-keep="1" maxlength="40" value="' + esc(f.tlaKid || '') + '" placeholder="e.g. Maryam">' +
-    '<p class="tcl-note">Kept on this phone only. Tehfīz never receives children’s names.</p>' +
+    '<p class="tcl-note">' + whereNames() + '</p>' +
     '<p class="tcl-lead" style="margin-top:14px"><strong>My child has a teacher on Tehfīz</strong><br>' +
-      'Type the code and PIN your child signs in with. You’ll see their lessons and next lesson, and can practise with them.</p>' +
+      'Type the code and PIN your child signs in with. You’ll see their lessons and next lesson. They keep signing in with the code and PIN on their own device.</p>' +
     '<form class="tcl-form" data-tlaform="linkchild">' +
     '<input class="tcl-input" id="tlaKidCode" data-keep="1" value="' + esc(f.tlaKidCode || '') + '" placeholder="CODE-XXXX" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase">' +
     '<input class="tcl-input" id="tlaKidPin" inputmode="numeric" maxlength="4" placeholder="PIN" autocomplete="off">' +
@@ -491,7 +545,9 @@ function currentLabel(code) {
   if (!r) return '';
   return r.kind === 'self' ? ((A().me() && A().me().name) || 'Me') : labelOf(r);
 }
+function tellRecord() { try { window.dispatchEvent(new CustomEvent('tehfiz-record')); } catch {} }
 function refreshPeople() {
+  tellRecord();
   try { if (window.TehfizHeader && TehfizHeader.refreshPeople) TehfizHeader.refreshPeople(); } catch {}
   paintNav();
 }
@@ -499,7 +555,7 @@ function refreshPeople() {
 /* ── l7: the account button (top right) and its dropdown ──────────────── */
 function navLabel() {
   const c = C();
-  if (!c || !c.isPaired()) return '';
+  if (!c || !c.isPaired()) return googleOn() ? 'Me' : '';   // l14
   if (foreign()) return 'Me';
   const r = cur();
   return r ? labelOf(r) : 'Me';
@@ -521,6 +577,9 @@ function dropHtml() {
   const c = C(), it = (a, label, sub, extra) => '<button type="button" role="menuitem" class="tla-di" data-tla="' + a + '"' + (extra || '') + '>' +
     label + (sub ? '<small>' + sub + '</small>' : '') + '</button>';
   const sep = '<div class="tla-dsep"></div>';
+  /* l14: a teacher trying a student's code, or two Google accounts left from before */
+  const t = teach(), other = t && !(googleOn() && sameMail(t.email, (A().me() || {}).email));
+  const teachRow = () => (other ? it('drop-tout', 'Sign out of teaching', 'Also signed in here to teach, as ' + esc(t.email)) : '');
   if (googleOn()) {
     const me = A().me(), now = cur(), list = shown();
     return '<div class="tla-dh">Signed in with Google<small>' + esc(me ? me.email : '') + '</small></div>' + sep +
@@ -529,7 +588,8 @@ function dropHtml() {
       (hasRole('parent') ? it('drop-addchild', '<span class="tla-dsp"></span>＋ Add a child') : '') + sep +
       it('drop-pull', 'Check for new sessions', esc(lastChecked())) +
       it('drop-settings', 'Account settings') +
-      it('drop-gout', 'Sign out');
+      teachRow() +
+      it('drop-gout', 'Sign out', outSub());
   }
   return '<div class="tla-dh">Signed in with a code<small>' + esc(c.code()) + ' · ' + esc(lastChecked()) + '</small></div>' + sep +
     it('drop-pull', 'Check for new sessions') +
@@ -538,7 +598,8 @@ function dropHtml() {
     it('drop-gmail', 'Link my Gmail', '18 or over: sign in with Google instead of a code') +
     it('drop-parent', 'Add a parent', 'Your parent follows your lessons from their phone') + sep +
     it('drop-settings', 'Account settings') +
-    it('drop-cout', 'Sign out');
+    teachRow() +
+    it('drop-cout', 'Sign out', teach() ? 'Of the code ' + esc(c.code()) + ' only' : '');
 }
 function navClick(btn) {
   const c = C();
@@ -663,8 +724,8 @@ function addParentHtml() {
 function requestHtml() {
   const open = requests && T() && requests.find((r) => r.status === 'open' && r.student_id === T().id);
   if (open) {
-    return '<p class="tcl-lead"><strong>' + whose('You’ve asked for a teacher', 'You’ve asked for a teacher for {n}') + '</strong></p>' +
-      '<p class="tcl-lead">We match learners and teachers by hand, so it can take a few days. We’ll email you when we’ve found someone.</p>' +
+    return '<p class="tcl-lead"><strong>' + whose('Request sent', 'Request sent for {n}') + '</strong></p>' +
+      '<p class="tcl-lead">Sent on ' + esc(day(open.created_at)) + '. We match learners and teachers by hand, so it can take a few days. We’ll email you when we’ve found someone.</p>' +
       '<div class="tcl-row"><button class="tcl-btn" data-tla="withdraw" data-rid="' + esc(open.id) + '">Withdraw my request</button></div>' + BACK('teachers');
   }
   const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } })();
@@ -693,6 +754,7 @@ function requestHtml() {
     '<label class="tcl-lbl" for="tlaNote">Anything else (optional)</label>' +
     '<textarea class="tcl-input" id="tlaNote" rows="3" maxlength="600">' + esc(f.tlaNote || '') + '</textarea>' +
     '<label class="tla-check"><input type="checkbox" id="tlaShare"' + (f.tlaShare ? ' checked' : '') + '> Share my email and these answers with the teacher you introduce me to.</label>' +
+    (err ? '<div class="tcl-err" id="tlaReqErr" role="alert">' + esc(err.charAt(0).toUpperCase() + err.slice(1)) + '</div>' : '') +
     '<button type="submit" class="tcl-btn tcl-primary">Send my request</button>' +
     '</form>' +
     (tz ? '<p class="tcl-note">Your time zone (' + esc(tz) + ') is sent with it.</p>' : '') +
@@ -733,7 +795,8 @@ async function sendRequest() {
       details: { goal: v('tlaGoal'), level: v('tlaLevel'), times: v('tlaTimes'), tz: v('tlaTz'), age: isMe() ? '' : v('tlaAge'),
                  languages: v('tlaLang'), teacher: v('tlaPref'), note: v('tlaNote') } } });
     requests = d.requests || []; form = {};
-    busy = false; toast('Request sent. We’ll email you'); show(isMe() ? 'account' : 'children');
+    busy = false; show('request');   // now says when it was sent
+    tellRecord();
   } catch (e) { fail(e); }
 }
 
@@ -744,10 +807,11 @@ function mounted(body) {
   const host = body.querySelector('#tlaGoogle');
   if (host && A()) A().mountButton(host, {
     role: after === 'move' || after === 'invite' ? 'learner' : after === 'parent-here' ? 'parent' : undefined,   // l4: roles come with the first record (self or child)
-    onNeedsAdult: (confirm) => { confirmAdult = confirm; show('adult'); },
+    onNeedsAdult: (confirm, email) => { confirmAdult = confirm; askedEmail = email || ''; show('adult'); },
     onDone: () => afterSignIn(),
     onError: (m) => { err = m; redraw(); },
   });
+  { const e = body.querySelector('#tlaReqErr'); if (e) e.scrollIntoView({ block: 'center' }); }
   if (step === 'delete') { const i = body.querySelector('#tlaDel'); if (i) setTimeout(() => i.focus(), 30); }
 }
 
@@ -823,7 +887,11 @@ async function afterSignIn() {
     busy = false;
     if (foreign()) return show('clash');
     const r = lastRecord();
-    if (r) { await openRecord(r); toast('Signed in'); }
+    if (r) {
+      await openRecord(r); toast('Signed in');
+      // l13: a new device: say who is who, or bring the names from Drive
+      if (shown().some((x) => x.kind !== 'self' && !labels()[x.id])) { host = 'panel'; tgt = null; step = 'children'; C().showView('learner'); }
+    }
     else show('start');
   } catch (e) {
     // The account already started its own record, and the two can go together.
@@ -876,6 +944,7 @@ async function del() {
     await A().deleteAccount();
     rec = null; writeRec(null); recs = []; writeJ(KEY_RECS, null); writeJ(KEY_DEV, null);
     const all = readJ(KEY_LAB, {}) || {}; delete all[a]; writeJ(KEY_LAB, all);
+    if (CN()) CN().forget(a);
     refreshPeople();
     if (C().signOut) C().signOut();
     toast('Your account was deleted');
@@ -895,13 +964,14 @@ function signOut() {
 function forgetLocal() {
   rec = null; writeRec(null); recs = []; writeJ(KEY_RECS, null); writeJ(KEY_DEV, null); tgt = null;
   requests = null; teachers = null; tcode = null;
+  if (CN()) CN().signedOut();
   refreshPeople();
 }
 
 /* ── l4: children ─────────────────────────────────────────────────────── */
 async function newChild() {
   const label = ((document.getElementById('tlaKid') || {}).value || '').trim();
-  if (!label) { err = 'Type what you call your child first. It stays on this phone.'; return redraw(); }
+  if (!label) { err = 'Type what you call your child first.'; return redraw(); }
   busy = true; err = ''; redraw();
   try {
     const d = await A().api('/api/account/students', { method: 'POST', body: { relation: 'child' } });
@@ -918,7 +988,7 @@ async function newChild() {
 async function linkChild() {
   const v = (id) => ((document.getElementById(id) || {}).value || '').trim();
   const label = v('tlaKid');
-  if (!label) { err = 'Type what you call your child first. It stays on this phone.'; return redraw(); }
+  if (!label) { err = 'Type what you call your child first.'; return redraw(); }
   if (!v('tlaKidCode') || !/^\d{4}$/.test(v('tlaKidPin'))) { err = 'Type your child’s code and 4-digit PIN.'; return redraw(); }
   const code = v('tlaKidCode'), pin = v('tlaKidPin');   // read before the redraw below clears the PIN box
   busy = true; err = ''; redraw();
@@ -1018,7 +1088,7 @@ document.addEventListener('click', async (e) => {
   if (!t) return;
   const a = t.dataset.tla;
   if (a === 'start') return show(A() && A().token() ? (recs.length ? 'account' : 'start') : 'signin');
-  if (a === 'children') { tgt = null; return show('children'); }
+  if (a === 'children') { tgt = null; show('children'); if (!requests) loadRequests().then(redraw); return; }
   if (a === 'dev-login') { closeSettings(); return C().open(); }
   if (a === 'dev-pull') { C().sync(); toast('Checking for new sessions'); return; }
   if (a === 'dev-teachers') { closeSettings(); return C().showView('teachers'); }
@@ -1037,7 +1107,14 @@ document.addEventListener('click', async (e) => {
     if (a === 'drop-gmail') { after = 'move'; return inPanel('move'); }
     if (a === 'drop-parent') { plink = null; return inPanel('addparent'); }
     if (a === 'drop-cout') return C().signOut();
+    if (a === 'drop-tout') { A().dropTeacher(); return toast('Signed out of teaching'); }
     return;
+  }
+  if (a === 'as-teacher') {
+    busy = true; err = ''; redraw();
+    const got = await A().pickUp({ force: true, role: after === 'move' || after === 'invite' ? 'learner' : after === 'parent-here' ? 'parent' : undefined });
+    if (!got) return fail(new Error('That didn’t work. Use the Google button below.'));
+    return afterSignIn();
   }
   if (a === 'ask-name') return show('name');
   if (a === 'give-back') return giveBack();
@@ -1066,6 +1143,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'do-parent') return afterSignIn();
   if (a === 'back') { after = null; combining = false; return back(); }
   if (a === 'adult-yes') { const f = confirmAdult; confirmAdult = null; busy = true; redraw(); if (f) f(); else show('signin'); return; }
+  if (a === 'adult-other') { confirmAdult = null; return show(after === 'parent' ? 'parent' : 'parenthere'); }
   if (a === 'create') return create();
   if (a === 'go-account') { tgt = null; show('account'); loadRequests().then(redraw); return; }
   if (a === 'export') return exportData();
@@ -1078,7 +1156,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'do-combine') { combining = true; return afterSignIn(); }
   if (a === 'other-google') {
     // Sign out of this Google account only; the code + PIN sign-in stays.
-    if (A()) A().signOut();
+    if (A()) A().signOut({ keepTeacher: true });   // whoever is chosen next replaces a teacher signed in here
     forgetLocal(); combining = false;
     return show(after || 'move');
   }
@@ -1111,7 +1189,7 @@ document.addEventListener('click', async (e) => {
   if (a === 'withdraw') {
     busy = true; redraw();
     try { requests = (await A().api('/api/account/requests/' + encodeURIComponent(t.dataset.rid) + '/withdraw', { method: 'POST' })).requests || [];
-          busy = false; redraw(); }
+          busy = false; redraw(); tellRecord(); }
     catch (x) { fail(x); }
   }
 });
@@ -1250,7 +1328,20 @@ function openSettingsOn(tab) {
 
 function boot() {
   settingsTabs();
-  if (A()) A().onChange((acct) => { if (!acct) forgetLocal(); else refreshPeople(); });
+  if (CN()) {
+    CN().init({ me: () => (A() && A().token() && A().me()) || null, kids: () => recs.filter((r) => r.kind !== 'self'), labels,
+      setLabel: (id, n) => setLabel(id, n, true), toast, changed: refreshPeople,
+      redraw: () => { if (step === 'children') redraw(); } });
+    // After the records are known; without a tap, so only while Google's permission still holds.
+    setTimeout(() => CN().run(), 2500);
+  }
+  // l14: someone else signed in, in another tab: start again as them (the claim panel watches the code).
+  let was = acctId();
+  if (A()) A().onChange((acct) => {
+    if (was && acct && acct.id !== was && recs.length) { location.reload(); return; }
+    was = acct ? acct.id : '';
+    if (!acct) forgetLocal(); else refreshPeople();
+  });
   // Refresh quietly: a teacher may have been linked since (map no longer editable).
   if (A() && A().token()) {
     A().refresh().then((acct) => { if (acct) return loadRecords(); }).catch(() => {});
@@ -1302,7 +1393,20 @@ st.textContent =
   '[data-tlaform] .tcl-input{font-family:inherit;font-size:15px;letter-spacing:normal;text-transform:none;text-align:left;}';
 document.head.appendChild(st);
 
-window.TehfizLearner = { version: VERSION, entryHtml, pairedHtml, html, mounted, canEditMap, saveMap, ownsCode: mine,
+/* l12: for the Today screen (student/today.js) */
+function current() { const r = cur(); return r && googleOn() ? { id: r.id, code: r.code, kind: r.kind, teachers: r.teachers, label: labelOf(r) } : null; }
+let asking = false;
+function askRequests() { if (asking) return; asking = true; loadRequests().then(() => { requests = requests || []; asking = false; tellRecord(); }); }
+function openFor(s, id) {
+  const r = recs.find((x) => x.id === id); if (!r) return;
+  host = 'panel'; tgt = r.kind === 'self' ? null : r; step = s; err = ''; busy = false; tcode = null;
+  C().showView('learner');
+  if (s === 'request' && !requests) loadRequests().then(redraw);
+}
+/* A parent looking at a child who signs in themselves. Not a record the parent
+   started: that one has no sign-in of its own, so the child uses it here. */
+function watching() { const r = current(); return !!r && r.kind === 'linked'; }
+window.TehfizLearner = { current, watching, requests: () => requests, loadRequests: askRequests, openFor, version: VERSION, entryHtml, pairedHtml, html, mounted, canEditMap, saveMap, ownsCode: mine,
   people, currentLabel,                                                            // l4
   openSettingsOn, goMine,                                                          // l5
   navClick, navLabel,                                                              // l7: the account button

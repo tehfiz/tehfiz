@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!--
-     Tehfiz privacy & terms — v0_16
+     Tehfiz privacy & terms — v0_17
+     (v0_17: a parent's names for their children can sync through their own Google Drive)
      (v0_16: "no names" lines say which students: those on a code and PIN, every child among them; adults with their own Google account are named)
      Deploys to privacy/index.html in the `tehfiz` repo.
      Two version strings, not three: filename and the line above. There is no
@@ -134,7 +135,8 @@ footer{margin-top:52px;padding-top:22px;border-top:1px solid var(--border);
   own Google Drive; that copy goes from their browser to their Drive, not through us.</p>
   <p>The only students whose names we hold are adults, 18 or over, who choose to sign in with their own
   Google account (see <a href="#accounts">Adults with their own account</a>). We never ask for a child's name,
-  and a parent's name for their child stays on the parent's device.</p>
+  and a parent's name for their child stays on the parent's device or, if they turn on name sync, in their
+  own Google Drive.</p>
 </div>
 
 <p>This is a deliberate design decision, not an oversight, and it shapes everything below.
@@ -198,15 +200,20 @@ you sign in on.</p>
     Drive copy at the same time. You can also remove Tehfīz's access at any time from your
     Google Account, under Security → Third-party apps &amp; services; Tehfīz can then no
     longer reach the folder.</li>
-  <li>It is off unless you turn it on. Our server remembers only a yes/no that name sync is
+  <li>It is off unless you turn it on. For a teacher, our server remembers only a yes/no that name sync is
     on for your account (never any names), so another device you sign in on can offer to
     connect with one tap. You can turn it off on one device or on all of them.</li>
 </ul>
 
+<p id="name-sync-parents"><strong>Parents</strong> can turn on the same thing for the names they give their
+children, under Your account &rarr; Your children. It works the same way, with a separate file that holds each
+child's code and the name you typed. For parents, our server is not told whether it is on. If you delete your
+Tehf&#299;z account, turn name sync off everywhere first if you also want that file deleted.</p>
+
 <p>Tehfīz's use and transfer of information received from Google APIs adheres to the
 <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>,
 including the Limited Use requirements. Data from your Drive is used only to show your own
-students' names back to you in Tehfīz; it is not used for advertising, not sold, not
+students' or children's names back to you in Tehfīz; it is not used for advertising, not sold, not
 transferred to anyone, and not read by people.</p>
 
 <h2 id="updates">If you ask for update emails</h2>
@@ -300,7 +307,8 @@ back to its code with a new PIN, and your account no longer holds it.</p>
 
 <p>A parent or guardian can follow a child's hifz from their own account. Children still do
 not get accounts, and <strong>we never receive a child's name</strong>: the name you give your
-child in the app is kept on your device only. A child's record is the same nameless record
+child in the app is kept on your device and, if you turn on
+<a href="#name-sync-parents">name sync</a>, in your own Google Drive. A child's record is the same nameless record
 any student has.</p>
 
 <ul>

@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   sessions-sent.js — TehfizSent — m9
+   sessions-sent.js — TehfizSent — m10
 
    m9: clock times follow Settings → Clock (12-hour unless 24-hour).
    Loaded by the teacher app only, from /app/teacher/sessions-sent.js?v=m9.
@@ -39,7 +39,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_SENT_VERSION = 'm9';
+const TEHFIZ_SENT_VERSION = 'm10';
 const KEY_STUDENT = 'tehfiz_sent_student';
 const PAGE = 100;
 
@@ -376,7 +376,7 @@ async function onClick(e) {
   if (act === 'ask-undo' || act === 'ask-move') { fix = { id: t.dataset.id, kind: act.slice(4), busy: false }; render(); return; }
   if (act === 'fix-cancel') { fix = null; render(); return; }
   if (act === 'do-undo' || act === 'do-move') { await doFix(act.slice(3), t.dataset.id); return; }
-  if (act === 'signin') { if (typeof closeSessions === 'function') closeSessions(); sync().open(); return; }
+  if (act === 'signin') { if (typeof closeSessions === 'function') closeSessions(); sync().signIn(() => openSessions()); return; }
   if (act === 'refresh') { load(true, student + '|' + Math.floor(Date.now() / 60000)); return; }
   if (act === 'more') { load(false); return; }
   if (act === 'grade') {

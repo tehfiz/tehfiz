@@ -1,5 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   lesson-store.js — TehfizStore — ls1 (17 Nov 2026)
+   lesson-store.js — TehfizStore — ls2 (23 Dec 2026)
+   ls2: a second teacher in the same browser has a database of their own (teacher-space.js)
 
    Where the lessons on this device are kept (A3, second half; stage 8,
    decided 17 Nov).
@@ -43,9 +44,9 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'ls1';
+const VERSION = 'ls2';
 const K_QUICK = 'qrt4_sessions', K_ORDER = 'qrt4_order', K_GONE = 'qrt4_gone';
-const DB_NAME = 'tehfiz', DB_STORE = 'lessons';
+const DB_NAME = (() => { try { return localStorage.getItem('qrt4_db') || 'tehfiz'; } catch { return 'tehfiz'; } })(), DB_STORE = 'lessons';
 
 const hooks = { openId: () => null, onReady: null };
 let mode = 'idb';                 // 'idb' | 'ls' (no IndexedDB)

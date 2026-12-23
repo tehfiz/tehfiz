@@ -1,6 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   profile.js — TehfizProfile — p32
-   Loaded by the teacher app only, from /app/teacher/profile.js?v=p32.
+   profile.js — TehfizProfile — p33
+   Loaded by the teacher app only, from /app/teacher/profile.js?v=p33.
+
+   p33: "Login" is now "Student and parents"; every invitation (student, parent,
+   an adult's own Google account) opens TehfizLearners.inviteSheet.
 
    p32 (parents, 0025): Login shows a child record kept in a parent's Google
    account (no PIN or code to change), and a Parents list for any child:
@@ -116,7 +119,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_PROFILE_VERSION = 'p32';
+const TEHFIZ_PROFILE_VERSION = 'p33';
 const K_TT = 'tehfiz_prof_tt';            // {sid: {days: {'1': {t:'17:00', len:45}, …}, lessons: [{at, len}]}}, 0 = Sunday — a cache
 const K_LSQ = 'tehfiz_prof_lsq';          // {sid: true} single lessons not yet on the server (p7)
 const K_MAPQ = 'tehfiz_prof_mapq';        // {sid: {pages, recent_auto, ayahs}} not yet on the server
@@ -149,8 +152,6 @@ const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const TABS = [['overview', 'Overview'], ['progress', 'Progress'], ['memorised', 'Memorisation'], ['practice', 'Practice'], ['timetable', 'Schedule'], ['billing', 'Billing']];
 
 let isOpen = false, sid = null, tab = 'overview', ask = null, busy = false;
-let invited = null;   // p31: {sid, link, expires_at} after Invite to their own account
-let pinvited = null;  // p32: {sid, link, expires_at} after Invite a parent
 let parentsOf = null; // p32: {sid, list|null, err}
 /* p5: folded lines — Login on the Overview, the rate and the monthly hours on Billing. */
 let loginOpen = false, rateOpen = false, monthsOpen = false;
@@ -660,7 +661,7 @@ function overviewHtml(s) {
   let login;
   if (ask === 'pin') {
     login = '<div class="tpf-warn"><strong>Reset the PIN for ' + esc(nameOf(s)) + '?</strong>' +
-      '<p>Their current PIN stops working and every device they are signed in on is signed out. Next time they log in they choose a new PIN themselves — so tell them to pick <em>“This is my first time”</em>.</p>' +
+      '<p>Their current PIN stops working and every device they are signed in on is signed out. Next time they log in they choose a new PIN themselves — so tell them to tap <em>“First time, or has your teacher reset your PIN?”</em>.</p>' +
       '<p>Their code stays the same, and none of their sessions are affected.</p>' +
       '<div class="tpf-row"><button class="tpf-btn danger pri" data-tpf="do-pin"' + (busy ? ' disabled' : '') + '>Reset PIN</button>' +
       '<button class="tpf-btn" data-tpf="ask-none">Back</button></div></div>';
@@ -670,16 +671,6 @@ function overviewHtml(s) {
       '<p>You will need to give them the new code, and they log in again as if for the first time. Their sessions are kept.</p>' +
       '<div class="tpf-row"><button class="tpf-btn danger pri" data-tpf="do-code"' + (busy ? ' disabled' : '') + '>Change code</button>' +
       '<button class="tpf-btn" data-tpf="ask-none">Back</button></div></div>';
-  } else if (ask === 'pinvite') {
-    const inv = pinvited && pinvited.sid === sid ? pinvited : null;
-    login = '<div class="tpf-warn" style="border-color:var(--border2);background:none"><strong>Invite a parent of ' + esc(nameOf(s)) + '</strong>' +
-      '<p>A parent or guardian opens the link and signs in with Google. ' + esc(nameOf(s)) + '’s record then shows in their account: lessons, next lesson and practice. ' +
-      'Nothing changes for ' + esc(nameOf(s)) + ': the code and PIN keep working, and you keep the record. Make one link per parent.</p>' +
-      (inv ? '<div class="tpf-row"><input class="tpf-in" readonly value="' + esc(inv.link) + '" style="flex:1;min-width:0" data-tpf="selectall">' +
-               '<button class="tpf-btn pri" data-tpf="copy-pinvite">Copy link</button></div>' +
-             '<span class="tpf-mut">Works once, until ' + esc(new Date(inv.expires_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })) + '.</span>'
-           : '<div class="tpf-row"><button class="tpf-btn pri" data-tpf="do-pinvite"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Making the link…' : 'Make the link') + '</button></div>') +
-      '<div class="tpf-row"><button class="tpf-btn" data-tpf="ask-none">Back</button></div></div>';
   } else if (loginOpen && s.parent_account) {
     login = '<div class="tpf-row"><button class="tpf-code" data-tpf="copy" title="Tap to copy">' + esc(s.code) + '</button>' +
         '<span class="tpf-ok">● parent’s Google account</span></div>' +
@@ -690,29 +681,20 @@ function overviewHtml(s) {
         '<span class="tpf-ok">● own Google account</span></div>' +
       '<span class="tpf-mut">' + esc(nameOf(s)) + ' signs in with their own Google account, so there is no PIN to reset or code to send. ' +
         'They can remove you as their teacher from their account.</span>';
-  } else if (ask === 'invite') {
-    const inv = invited && invited.sid === sid ? invited : null;
-    login = '<div class="tpf-warn" style="border-color:var(--border2);background:none"><strong>Invite ' + esc(nameOf(s)) + ' to their own account</strong>' +
-      '<p>For students who are 18 or over. They open the link, sign in with Google, and their record moves into their own account: lessons, map and practice included, and you stay their teacher. ' +
-      'After that they sign in with Google, and their code and PIN stop working.</p>' +
-      (inv ? '<div class="tpf-row"><input class="tpf-in" readonly value="' + esc(inv.link) + '" style="flex:1;min-width:0" data-tpf="selectall">' +
-               '<button class="tpf-btn pri" data-tpf="copy-invite">Copy link</button></div>' +
-             '<span class="tpf-mut">Works once, until ' + esc(new Date(inv.expires_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })) + '. A new link replaces this one.</span>'
-           : '<div class="tpf-row"><button class="tpf-btn pri" data-tpf="do-invite"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Making the link…' : 'Make the link') + '</button></div>') +
-      '<div class="tpf-row"><button class="tpf-btn" data-tpf="ask-none">Back</button></div></div>';
   } else if (loginOpen) {
     login = '<div class="tpf-row"><button class="tpf-code" data-tpf="copy" title="Tap to copy">' + esc(s.code) + '</button>' +
-        (s.claimed ? '<span class="tpf-ok">● claimed</span>' : '<span class="tpf-dim">○ not claimed yet</span>') + '</div>' +
+        (s.claimed ? '<span class="tpf-ok">● joined</span>' : '<span class="tpf-dim">○ not joined yet</span>') + '</div>' +
       '<div class="tpf-row"><button class="tpf-btn" data-tpf="ask-pin"' + (s.claimed ? '' : ' disabled title="No PIN set yet — nothing to reset"') + '>Reset PIN</button>' +
-        '<button class="tpf-btn" data-tpf="ask-code">Change code</button></div>' +
-      (window.TehfizLearners ? '<div class="tpf-row"><button class="tpf-btn" data-tpf="ask-invite">Invite to their own account</button>' +
+        '<button class="tpf-btn" data-tpf="ask-code">Change code</button>' +
+        (s.claimed || !window.TehfizLearners ? '' : '<button class="tpf-btn pri" data-tpf="invite" data-k="code">Invite the student</button>') + '</div>' +
+      (window.TehfizLearners ? '<div class="tpf-row"><button class="tpf-btn" data-tpf="invite" data-k="self">Invite to join with Google</button>' +
         '<span class="tpf-mut">Adults only: they sign in with Google instead.</span></div>' : '') + parentsHtml(s);
   }
   // p5: one line until it's needed; Reset PIN and Change code open from it.
   const loginCard = ask || loginOpen
-    ? '<div class="tpf-card"><button class="tpf-fold open" data-tpf="login" aria-expanded="true"><span class="tpf-h">Login</span><span class="tpf-chev" aria-hidden="true">›</span></button>' + login + '</div>'
-    : '<div class="tpf-card"><button class="tpf-fold" data-tpf="login" aria-expanded="false"><span class="tpf-h">Login</span>' +
-        '<span class="tpf-foldv"><span class="tpf-mono">' + esc(s.code) + '</span> · ' + (s.own_account ? 'own Google account' : s.parent_account ? 'parent’s Google account' : s.claimed ? 'claimed' : 'not claimed yet') + '</span>' +
+    ? '<div class="tpf-card"><button class="tpf-fold open" data-tpf="login" aria-expanded="true"><span class="tpf-h">Student and parents</span><span class="tpf-chev" aria-hidden="true">›</span></button>' + login + '</div>'
+    : '<div class="tpf-card"><button class="tpf-fold" data-tpf="login" aria-expanded="false"><span class="tpf-h">Student and parents</span>' +
+        '<span class="tpf-foldv"><span class="tpf-mono">' + esc(s.code) + '</span> · ' + (s.own_account ? 'own Google account' : s.parent_account ? 'parent’s Google account' : s.claimed ? 'joined' : 'not joined yet') + '</span>' +
         '<span class="tpf-chev" aria-hidden="true">›</span></button></div>';
   return next + mapCard + lastCard + tzCardHtml(s) + loginCard;
 }
@@ -734,7 +716,7 @@ function parentsHtml(s) {
           (p.name ? ' <span class="tpf-mut">' + esc(p.email) + '</span>' : '') + (p.keeps ? ' <span class="tpf-mut">· keeps the record</span>' : '') + '</span>' +
           (p.keeps ? '' : '<button class="tpf-btn" data-tpf="rm-parent" data-aid="' + esc(p.id) + '">Remove</button>') + '</div>').join('')
       : '<span class="tpf-mut">No parent follows this record yet.</span>') +
-    (s.own_account ? '' : '<div class="tpf-row"><button class="tpf-btn" data-tpf="ask-pinvite">Invite a parent</button></div>');
+    (s.own_account ? '' : '<div class="tpf-row"><button class="tpf-btn" data-tpf="invite" data-k="parent">Invite a parent</button></div>');
 }
 
 function memorisedHtml(s) {
@@ -993,38 +975,14 @@ async function onClick(e) {
   if (a === 'reload') { loadPlan(sid); return; }
   if (a === 'ask-pin') { ask = 'pin'; return render(); }
   if (a === 'ask-code') { ask = 'code'; return render(); }
-  if (a === 'ask-invite') { ask = 'invite'; return render(); }
-  if (a === 'ask-pinvite') { ask = 'pinvite'; return render(); }
-  if (a === 'do-pinvite') {
-    if (busy || !window.TehfizLearners) return;
-    busy = true; render();
-    try { const r = await window.TehfizLearners.parentInvite(sid); pinvited = { sid, link: r.link, expires_at: r.expires_at }; }
-    catch (err) { toast('Could not make the link: ' + ((err && err.message) || 'offline')); }
-    busy = false; return render();
-  }
-  if (a === 'copy-pinvite') {
-    const v = pinvited && pinvited.link; if (!v) return;
-    try { await navigator.clipboard.writeText(v); toast('Link copied. Send it to the parent'); } catch { toast(v); }
-    return;
-  }
+  // p33: the invitation is one window everywhere (TehfizLearners.inviteSheet).
+  if (a === 'invite') { if (window.TehfizLearners) window.TehfizLearners.inviteSheet(sid, t.dataset.k); return; }
   if (a === 'rm-parent') {
     if (busy || !window.TehfizLearners) return;
     busy = true;
     try { const l = await window.TehfizLearners.removeParent(sid, t.dataset.aid); parentsOf = { sid, list: l, err: '' }; toast('Removed'); }
     catch (err) { toast('Could not remove: ' + ((err && err.message) || 'offline')); }
     busy = false; return render();
-  }
-  if (a === 'do-invite') {
-    if (busy || !window.TehfizLearners) return;
-    busy = true; render();
-    try { const r = await window.TehfizLearners.invite(sid); invited = { sid, link: r.link, expires_at: r.expires_at }; }
-    catch (err) { toast('Could not make the link: ' + ((err && err.message) || 'offline')); }
-    busy = false; return render();
-  }
-  if (a === 'copy-invite') {
-    const v = invited && invited.link; if (!v) return;
-    try { await navigator.clipboard.writeText(v); toast('Link copied. Send it to them'); } catch { toast(v); }
-    return;
   }
   if (a === 'ask-none') { ask = null; if (parentsOf && parentsOf.sid === sid) parentsOf = null; return render(); }
   if (a === 'login') { loginOpen = !(loginOpen || ask); ask = null; return render(); }

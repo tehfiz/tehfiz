@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   name-sync.js — TehfizNameSync — n5
-   Loaded by the teacher app from /app/teacher/name-sync.js?v=n4, after the
+   name-sync.js — TehfizNameSync — n6
+   Loaded by the teacher app from /app/teacher/name-sync.js?v=n6, after the
    TehfizSync module.
 
    n4: when #tnsBox has the class tns-compact (the Students list, v4_349) it
@@ -31,8 +31,12 @@
    n3: each student's own time zone travels with the name ({n, z}), for the
    same reason: it is about the student and stays off the Tehfiz server.
 
-   Merge: each name carries the time it was last changed. Per student the
-   newer one wins, on both sides. A name cleared on purpose is a change too.
+   Merge (n6): the name and the time zone each carry the time they were last
+   changed. A blank never replaces a name. A rename made on one device since
+   they last agreed goes to the others. When a student has two different names
+   that were typed separately, nothing changes until the teacher picks one.
+   (Until n5 one time covered both, so a device with no name that set a time
+   zone could wipe the name everywhere.)
    Students removed from this device are left alone in the Drive copy.
 
    Self-contained:
@@ -46,7 +50,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_NAMESYNC_VERSION = 'n5';
+const TEHFIZ_NAMESYNC_VERSION = 'n6';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const FILE_NAME = 'tehfiz-student-names.json';
@@ -58,6 +62,8 @@ const K = {
   meta: 'tehfiz_names_meta',    // {studentId: lastChangedMs}
   snap: 'tehfiz_names_snap',    // {studentId: name} as last seen
   last: 'tehfiz_names_last',    // {at, n} last successful sync
+  base: 'tehfiz_names_base',    // {studentId: name} this device and the Drive last agreed on
+  asks: 'tehfiz_names_asks',    // {studentId: {mine, theirs, code}} waiting for the teacher
   dirty: 'tehfiz_names_dirty',  // '1' when local changes are waiting
   file: 'tehfiz_names_file',    // Drive file id
   onAt: 'tehfiz_names_on_at',   // when this device last turned it on/off (ms)
@@ -70,6 +76,7 @@ const $ = (id) => document.getElementById(id);
 const sync = () => window.TehfizSync || null;
 function get(k, fb) { try { const v = localStorage.getItem(k); return v === null ? fb : JSON.parse(v); } catch { return fb; } }
 function put(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function toast(m) { if (typeof window.showToast === 'function') window.showToast(m); }
 function isOn() { return get(K.on, null) === '1'; }
 function who() { const s = sync(); return s && s.who ? s.who() : null; }
@@ -178,7 +185,7 @@ async function drive(url, opts = {}) {
   if (!t) { const e = new Error('no token'); e.code = 'token'; throw e; }
   const res = await fetch(url, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + t } });
   if (res.status === 401) { put(K.tok, null); const e = new Error('expired'); e.code = 'token'; throw e; }
-  if (!res.ok) { const e = new Error('Drive ' + res.status); e.code = 'http'; throw e; }
+  if (!res.ok) { const e = new Error('Drive ' + res.status); e.code = 'http'; e.status = res.status; throw e; }
   return res;
 }
 
@@ -199,7 +206,7 @@ async function readRemote(id) {
     const j = await r.json();
     return j && j.type === 'tehfiz-names' && j.students ? j : null;
   } catch (e) {
-    if (e.code === 'http') { put(K.file, null); return null; }   // file gone: start a new one
+    if (e.status === 404) { put(K.file, null); return null; }   // file gone (any other failure: try again later)
     throw e;
   }
 }
@@ -226,8 +233,14 @@ async function writeRemote(id, doc) {
 }
 
 /* ── change tracking ────────────────────────────────────────────────── */
-/* Called on every roster save. Any name that differs from the last snapshot
-   gets "changed now"; that timestamp is what wins a merge. */
+/* n6: when the name and the time zone were last changed here, apart. n5 kept
+   one time for both, as a number: it is read as both. */
+function stamps(m) {
+  if (m && typeof m === 'object') return { n: m.n || 0, z: m.z || 0 };
+  return { n: Number(m) || 0, z: Number(m) || 0 };
+}
+/* Called on every roster save: what differs from the last snapshot was
+   "changed now". */
 function noteChanges() {
   const snap = get(K.snap, null);
   const meta = get(K.meta, {});
@@ -236,9 +249,14 @@ function noteChanges() {
   let changed = 0;
   rosterNow().forEach((s) => {
     next[s.id] = keyOf(s);
+    if (!snap) return;
     // A snapshot from n2 holds the name alone; read it as name + no zone.
-    const was = snap ? String(snap[s.id] || '') : null;
-    if (was !== null && (was.indexOf('\u0001') < 0 ? was + '\u0001' : was) !== keyOf(s)) { meta[s.id] = now; changed++; }
+    const [wn, wz] = String(snap[s.id] || '').split('\u0001');
+    const m = stamps(meta[s.id]);
+    let c = false;
+    if ((wn || '') !== (s.name || '')) { m.n = now; c = true; }
+    if ((wz || '') !== (s.tz || '')) { m.z = now; c = true; }
+    if (c) { meta[s.id] = m; changed++; }
   });
   put(K.snap, next);
   if (changed) { put(K.meta, meta); put(K.dirty, '1'); }
@@ -251,6 +269,36 @@ function resnap() {
   put(K.snap, next);
 }
 
+/* ── the merge ──────────────────────────────────────────────────────── */
+/* A Drive record: {n, z, c, at} from n5, plus {nt, zt} from n6 on. `at` is
+   still written, for devices on an older version. */
+function readRec(r) {
+  const at = r.at || 0;
+  return { n: r.n || '', z: r.z || '', c: r.c || '',
+    nt: r.nt != null ? r.nt : (r.n ? at : 0), zt: r.zt != null ? r.zt : (r.z ? at : 0) };
+}
+/* Which name to keep: {n, nt}, or {ask:true} when only the teacher can say.
+   base = the name this device and the Drive last agreed on. */
+function mergeName(L, R, base, old) {
+  if (L.n === R.n) return { n: L.n, nt: Math.max(L.nt, R.nt) };
+  if (!R.n) return L;                       // a blank never replaces a name
+  if (!L.n) return R;
+  if (L.auto && !R.auto) return R;          // here it is only the Google account's own name
+  if (R.auto && !L.auto) return L;
+  if (base !== undefined) {
+    if (base === R.n) return L;             // renamed here since
+    if (base === L.n) return R;             // renamed on another device since
+  } else if (old) {
+    return L.nt > R.nt ? L : R;             // synced by an older version: the newer one, as before
+  }
+  return { ask: true };                     // two names, typed separately
+}
+function mergeZone(L, R) {
+  if (L.z === R.z) return { z: L.z, zt: Math.max(L.zt, R.zt) };
+  if (L.zt !== R.zt) return L.zt > R.zt ? L : R;
+  return L.z ? L : R;
+}
+
 /* ── the sync ───────────────────────────────────────────────────────── */
 async function run() {
   if (!isOn() || busy) return;
@@ -258,39 +306,59 @@ async function run() {
   busy = true; setStatus('Syncing…', false);
   try {
     noteChanges();
-    const id = await findFile();
-    const remote = id ? await readRemote(id) : null;
+    let id = await findFile();
+    let remote = id ? await readRemote(id) : null;
+    // n6: the file this device remembered is gone: look for another, or start one.
+    if (id && !remote && !get(K.file, null)) { id = await findFile(); remote = id ? await readRemote(id) : null; }
     const rStu = (remote && remote.students) || {};
-    const meta = get(K.meta, {});
+    const meta = get(K.meta, {}), known = get(K.base, null), base = known || {};
+    // The first sync after an update from n5: it kept no agreed names, only times.
+    const old = !known && !!get(K.last, null), asks = {};
     const local = {};
-    rosterNow().forEach((s) => { local[s.id] = { n: s.name || '', z: s.tz || '', c: s.code || '', at: meta[s.id] || 0 }; });
+    rosterNow().forEach((s) => {
+      const m = stamps(meta[s.id]);
+      local[s.id] = { n: s.name || '', z: s.tz || '', c: s.code || '', nt: m.n, zt: m.z, acct: s.account_name || '' };
+    });
 
     const out = {};
     const apply = {}, applyZ = {};
     const ids = new Set([...Object.keys(rStu), ...Object.keys(local)]);
     ids.forEach((sid) => {
-      const L = local[sid], R = rStu[sid];
-      if (!R) { if (L.n || L.z || L.at) out[sid] = L; return; }
-      if (!L) { out[sid] = R; return; }               // not on this device: keep it in Drive
-      let w;
-      if (L.at > R.at) w = L;
-      else if (R.at > L.at) w = R;
-      else w = R.n ? R : L;                           // tie: keep whichever has a name
-      out[sid] = { n: w.n, c: L.c || R.c || '', at: w.at, ...((w.z || '') ? { z: w.z } : {}) };
-      if (w.n !== L.n) { apply[sid] = w.n; meta[sid] = w.at; }
-      if ((w.z || '') !== (L.z || '')) { applyZ[sid] = w.z || ''; meta[sid] = w.at; }
+      const L = local[sid];
+      if (!rStu[sid]) {
+        if (L.n || L.z || L.nt || L.zt) out[sid] = rec(L.n, L.z, L.c, L.nt, L.zt);
+        base[sid] = L.n;
+        return;
+      }
+      if (!L) { out[sid] = rStu[sid]; return; }       // not on this device: keep it in Drive
+      const R = readRec(rStu[sid]);
+      if (L.acct) { L.auto = L.n === L.acct && !L.nt; R.auto = R.n === L.acct; }
+      const z = mergeZone(L, R);
+      let n = mergeName(L, R, base[sid], old);
+      if (n.ask) {
+        // Neither side changes until the teacher has chosen.
+        asks[sid] = { mine: L.n, theirs: R.n, code: L.c };
+        n = R;
+      } else {
+        base[sid] = n.n;
+        if (n.n !== L.n) apply[sid] = n.n;
+        meta[sid] = { n: n.nt, z: z.zt };
+      }
+      if (n === R && asks[sid]) meta[sid] = { n: L.nt, z: z.zt };
+      out[sid] = rec(n.n, z.z, L.c || R.c, n.nt, z.zt);
+      if (z.z !== L.z) applyZ[sid] = z.z;
     });
 
     const changedLocal = Object.keys(apply).length;
     if (Object.keys(applyZ).length && sync().applyTz) sync().applyTz(applyZ);
-    if (changedLocal || Object.keys(applyZ).length) {
-      if (changedLocal) sync().applyNames(apply);
-      put(K.meta, meta);
-      resnap();                                       // these came from Drive: not new edits here
-    }
+    if (changedLocal) sync().applyNames(apply);
+    put(K.meta, meta);
+    if (changedLocal || Object.keys(applyZ).length) resnap();   // these came from Drive: not new edits here
     const doc = { type: 'tehfiz-names', version: 1, updated: Date.now(), students: out };
     const same = remote && JSON.stringify(remote.students) === JSON.stringify(out);
     if (!same) await writeRemote(id, doc);
+    put(K.base, base);
+    put(K.asks, Object.keys(asks).length ? asks : null);
     put(K.dirty, null);
     put(K.last, { at: Date.now(), n: Object.keys(out).length });
     setStatus('', false);
@@ -303,6 +371,54 @@ async function run() {
     render();
   }
 }
+function rec(n, z, c, nt, zt) {
+  return { n, c: c || '', at: Math.max(nt, zt), nt, zt, ...(z ? { z } : {}) };
+}
+
+/* ── n6: two names for one student: the teacher chooses ──────────────── */
+let askDlg = null;
+function asksNow() { return isOn() ? get(K.asks, null) || {} : {}; }
+function asksCount() { return Object.keys(asksNow()).length; }
+function openAsks() {
+  const a = asksNow(), ids = Object.keys(a); if (!ids.length) return;
+  if (!askDlg) {
+    askDlg = document.createElement('dialog');
+    askDlg.className = 'tns-dlg'; askDlg.setAttribute('aria-labelledby', 'tnsAskT');
+    askDlg.addEventListener('keydown', (e) => e.stopPropagation());   // not for the app's shortcuts
+    askDlg.addEventListener('submit', (e) => { e.preventDefault(); saveAsks(); });
+    document.body.appendChild(askDlg);
+  }
+  askDlg.innerHTML =
+    '<h2 id="tnsAskT">Which name should stay?</h2>' +
+    '<p class="tns-p">' + (ids.length === 1 ? 'This student has' : 'These students have') + ' one name on this device and another in your Google Drive. ' +
+      'The one you keep goes to all your devices.</p>' +
+    (ids.length > 1 ? '<div class="tns-row"><button type="button" class="tsy-btn" data-tns="ask-all" data-v="mine">All from this device</button>' +
+      '<button type="button" class="tsy-btn" data-tns="ask-all" data-v="theirs">All from Drive</button></div>' : '') +
+    '<form>' + ids.map((sid) =>
+      '<fieldset class="tns-ask"><legend>' + esc(a[sid].code) + '</legend>' +
+        ['mine', 'theirs'].map((v) => '<label><input type="radio" name="tnsA_' + esc(sid) + '" value="' + v + '" required>' +
+          '<span><b>' + esc(a[sid][v]) + '</b><small>' + (v === 'mine' ? 'On this device' : 'In your Google Drive') + '</small></span></label>').join('') +
+      '</fieldset>').join('') +
+    '<div class="tns-row"><button type="submit" class="tsy-btn tns-pri">Keep these names</button>' +
+      '<button type="button" class="tsy-chip-btn" data-tns="ask-close">Decide later</button></div></form>';
+  if (!askDlg.open) askDlg.showModal();
+}
+function saveAsks() {
+  const a = asksNow(), base = get(K.base, {}), meta = get(K.meta, {}), names = {};
+  Object.keys(a).forEach((sid) => {
+    const pick = askDlg.querySelector('input[name="tnsA_' + CSS.escape(sid) + '"]:checked');
+    if (!pick) return;
+    // The other name is now the one "last agreed on", so the kept one wins the next merge.
+    if (pick.value === 'mine') { base[sid] = a[sid].theirs; meta[sid] = { ...stamps(meta[sid]), n: Date.now() }; }
+    else { base[sid] = a[sid].theirs; names[sid] = a[sid].theirs; }
+    delete a[sid];
+  });
+  put(K.base, base); put(K.meta, meta); put(K.asks, Object.keys(a).length ? a : null); put(K.dirty, '1');
+  if (Object.keys(names).length) { sync().applyNames(names); resnap(); }
+  askDlg.close();
+  render();
+  if (token()) run(); else requestToken(run);
+}
 
 function schedulePush() {
   clearTimeout(pushTimer);
@@ -312,7 +428,7 @@ function schedulePush() {
 async function removeFromDrive() {
   const id = await findFile();
   if (id) await drive(`${DRIVE}/files/${encodeURIComponent(id)}`, { method: 'DELETE' });
-  put(K.file, null);
+  put(K.file, null); put(K.base, null); put(K.asks, null); put(K.last, null);
 }
 
 /* ── account flag (server yes/no, never names) ─────────────────────── */
@@ -368,11 +484,15 @@ function offerWanted() {
 function paintBar() {
   let bar = $('tnsBar');
   let later = false; try { later = sessionStorage.getItem(SS_LATER) === '1'; } catch {}
-  if (!offerWanted() || later) { if (bar) bar.remove(); return; }
-  if (bar) return;
+  const n = asksCount(), want = later ? '' : n ? 'ask' + n : offerWanted() ? 'offer' : '';
+  if (bar && bar.dataset.w !== want) { bar.remove(); bar = null; }
+  if (!want || bar) return;
   bar = document.createElement('div');
-  bar.id = 'tnsBar'; bar.className = 'tns-bar'; bar.setAttribute('role', 'status');
-  bar.innerHTML = '<span class="tns-bar-t">Name sync is on for your account. Connect this device to get your student names.</span>' +
+  bar.id = 'tnsBar'; bar.className = 'tns-bar'; bar.setAttribute('role', 'status'); bar.dataset.w = want;
+  bar.innerHTML = n ? '<span class="tns-bar-t">' + (n === 1 ? 'One student has' : n + ' students have') + ' a different name in your Google Drive. Which should stay?</span>' +
+    '<span class="tns-bar-b"><button type="button" class="tsy-btn tns-pri" data-tns="ask">Choose</button>' +
+    '<button type="button" class="tsy-chip-btn" data-tns="later">Not now</button></span>'
+    : '<span class="tns-bar-t">Name sync is on for your account. Connect this device to get your student names.</span>' +
     '<span class="tns-bar-b"><button type="button" class="tsy-btn tns-pri" data-tns="connect">Connect</button>' +
     '<button type="button" class="tsy-chip-btn" data-tns="later">Not now</button></span>';
   document.body.appendChild(bar);
@@ -453,8 +573,9 @@ function renderCompact(box) {
   const acctOn = !isOn() && acct && acct.on && acctFor === (who() || {}).email;
   const dot = isOn() ? 'ok' : acctOn ? 'mid' : '';
   const text = isOn() ? 'Names sync with your Google Drive' : acctOn ? 'Name sync is on for your account' : 'Names are on this device only';
+  const n = asksCount();
   const btn = isOn()
-    ? '<button type="button" class="tsy-btn" data-tns="now">\u21bb Sync now</button><button type="button" class="tsy-chip-btn" data-tns="off">Turn off</button>'
+    ? (n ? '<button type="button" class="tsy-btn tns-pri" data-tns="ask">Choose ' + (n === 1 ? 'a name' : n + ' names') + '</button>' : '') + '<button type="button" class="tsy-btn" data-tns="now">\u21bb Sync now</button><button type="button" class="tsy-chip-btn" data-tns="off">Turn off</button>'
     : acctOn ? '<button type="button" class="tsy-btn tns-pri" data-tns="connect">Connect this device</button>'
              : '<button type="button" class="tsy-btn tns-pri" data-tns="on">Turn on sync</button>';
   box.innerHTML =
@@ -475,6 +596,9 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-tns]');
   if (!b) return;
   const act = b.dataset.tns;
+  if (act === 'ask') { openAsks(); return; }
+  if (act === 'ask-close') { askDlg.close(); return; }
+  if (act === 'ask-all') { askDlg.querySelectorAll('input[value="' + b.dataset.v + '"]').forEach((i) => { i.checked = true; }); return; }
   if (act === 'why') { whyOpen = !whyOpen; render(); return; }
   if (act === 'on' || act === 'connect') {
     requestToken(() => { setLocal(true); put(K.snap, null); noteChanges(); pushFlag(true); render(); run(); });
@@ -557,6 +681,16 @@ css.textContent =
   '.tns-why{border:0;background:none;color:var(--amber);text-decoration:underline;font:13px var(--ui-font);cursor:pointer;padding:0 2px;}' +
   '.tns-btns{display:flex;gap:6px;margin-left:auto;}' +
   '.tns-whyp{margin:8px 2px 0;}' +
+  '.tns-dlg{border:0;border-radius:14px;padding:18px 20px;max-width:440px;width:calc(100vw - 24px);max-height:calc(100dvh - 24px);box-sizing:border-box;' +
+    'overflow:auto;overscroll-behavior:contain;background:var(--surface,#fff);color:var(--ink);font:14px/1.5 var(--ui-font);box-shadow:0 10px 40px rgba(0,0,0,.25);margin:auto;}' +
+  '.tns-dlg::backdrop{background:rgba(0,0,0,.45);overflow:hidden;overscroll-behavior:contain;}' +
+  '.tns-dlg h2{margin:0 0 4px;font-size:17px;font-weight:600;}' +
+  '.tns-dlg form{display:flex;flex-direction:column;gap:12px;margin-top:10px;}' +
+  '.tns-ask{border:1px solid var(--border2);border-radius:10px;padding:4px 12px 8px;margin:0;}' +
+  '.tns-ask legend{font:500 12px "IBM Plex Mono",monospace;color:var(--ink3);padding:0 4px;}' +
+  '.tns-ask label{display:flex;gap:10px;align-items:center;padding:8px 0;cursor:pointer;}' +
+  '.tns-ask label+label{border-top:1px solid var(--border);}' +
+  '.tns-ask span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere;}.tns-ask small{color:var(--ink3);font-size:12px;}' +
   '.tns-bar-b{display:flex;gap:8px;margin-left:auto;}';
 document.head.appendChild(css);
 

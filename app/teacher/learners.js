@@ -1,6 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   learners.js — TehfizLearners — lr4
-   Loaded by the teacher app only, from /app/teacher/learners.js?v=lr4.
+   learners.js — TehfizLearners — lr6
+   Loaded by the teacher app only, from /app/teacher/learners.js?v=lr6.
+   lr6: the parent's invitation says whose Google account to use, and that the
+   student still signs in with their own code.
+   lr5: newStudent() asks the name first, then makes the code; inviteSheet(id, kind)
+   is the message to send: the student's link, code and what to do; or a link to
+   join with Google (adults); or a link for a parent. Copy, WhatsApp or Share.
+   Links never carry a name; the message has the first name because the teacher
+   sends it themselves, like the lesson reminders (remind.js).
    lr4: Admin → Teacher requests moved to teacher/manage.js.
    lr2 (0025): parentInvite(id), parents(id), removeParent(id, accountId) for the Profile.
 
@@ -18,7 +25,7 @@
 (function () {
 'use strict';
 if (window.TehfizLearners) return;
-const VERSION = 'lr4';
+const VERSION = 'lr6';
 
 const $ = (id) => document.getElementById(id);
 function esc(x) {
@@ -51,14 +58,14 @@ function linkHtml() {
   return '<div class="tlr-box" role="dialog" aria-modal="true" aria-labelledby="tlrTitle">' +
     '<div class="tlr-head"><span id="tlrTitle">Add an existing student</span>' +
       '<button class="tlr-x" data-tlr="close" aria-label="Close">✕</button></div>' +
-    '<p>Adults who signed up with Google give you a code from <em>Your account → Your teachers → Add a teacher</em>. ' +
-      'Type it here and they join your Students list, with their lessons, map and practice.</p>' +
+    '<p>An adult with their own Google account, or a parent, makes this code in the student app: <em>Your account → Your teachers → Add a teacher</em> ' +
+      '(for a child: <em>Your children → Teacher</em>). Type it here and the student joins your list, with their lessons, map and practice.</p>' +
     (linkErr ? '<div class="tlr-err">' + esc(linkErr) + '</div>' : '') +
     '<form data-tlrform="link"><label for="tlrCode">Their code</label>' +
     '<input id="tlrCode" class="tlr-input" placeholder="7KQ2-M9XA" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12">' +
     '<div class="tlr-row"><button type="submit" class="tlr-btn pri"' + (linkBusy ? ' disabled' : '') + '>' + (linkBusy ? 'Adding…' : 'Add student') + '</button>' +
     '<button type="button" class="tlr-btn" data-tlr="close">Cancel</button></div></form>' +
-    '<p class="tlr-mut">They sign in with Google, so there’s no code or PIN for you to send them.</p></div>';
+    '<p class="tlr-mut">You don’t need to send them a code or PIN: they already have their own way in.</p></div>';
 }
 function openLink() {
   let o = $('tlrOverlay');
@@ -94,6 +101,157 @@ async function invite(id) {
   return api('/api/students/' + encodeURIComponent(id) + '/invite', { method: 'POST' });
 }
 
+/* ── lr5: a new student, then their invitation ────────────────────────── */
+const S = () => window.TehfizSync || null;
+let dlg = null, inv = null;   // inv: {sid, kind, links:{self,parent}, err, busy, text}
+function dialog() {
+  if (dlg) return dlg;
+  dlg = document.createElement('dialog');
+  dlg.className = 'tlr-dlg'; dlg.setAttribute('aria-labelledby', 'tlrDTitle'); dlg.setAttribute('closedby', 'any');
+  document.body.appendChild(dlg);
+  // The app's shortcuts listen on the document; keys pressed in here are not for them.
+  dlg.addEventListener('keydown', (e) => e.stopPropagation());
+  dlg.addEventListener('close', () => { dlg.innerHTML = ''; inv = null; });
+  dlg.addEventListener('click', onDialogClick);
+  dlg.addEventListener('submit', (e) => { e.preventDefault(); createNew(); });
+  dlg.addEventListener('input', (e) => { if (e.target.id === 'tlrMsg' && inv) inv.edited[inv.kind] = e.target.value; });
+  return dlg;
+}
+function openDialog(html) {
+  const d = dialog(); d.innerHTML = html;
+  if (!d.open) d.showModal();
+}
+const headHtml = (t) => '<div class="tlr-head"><h2 id="tlrDTitle">' + esc(t) + '</h2><button type="button" class="tlr-x" data-inv="close" aria-label="Close">✕</button></div>';
+
+function newHtml(name, err, busy) {
+  return headHtml('New student') +
+    '<form class="tlr-form"><label for="tlrNew">What do you call them?</label>' +
+    '<input id="tlrNew" class="tlr-input" maxlength="60" autocomplete="off" value="' + esc(name || '') + '" placeholder="e.g. Yusuf"' + (busy ? ' disabled' : ' autofocus') + '>' +
+    '<p class="tlr-mut">Only you see this name. It stays on this device and is never sent to Tehfīz.</p>' +
+    (err ? '<div class="tlr-err" role="alert">' + esc(err) + '</div>' : '') +
+    '<div class="tlr-row"><button type="submit" class="tlr-btn pri"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Creating…' : 'Create student') + '</button>' +
+    '<button type="button" class="tlr-btn" data-inv="close">Cancel</button></div></form>';
+}
+function newStudent() { openDialog(newHtml('')); const i = $('tlrNew'); if (i) i.focus(); }
+let creating = false;
+async function createNew() {
+  if (creating) return;
+  const name = (($('tlrNew') || {}).value || '').trim();
+  const fail = (m) => { if (dlg && dlg.open) { dlg.innerHTML = newHtml(name, m); const i = $('tlrNew'); if (i) i.focus(); } else toast(m); };
+  if (!name) return fail('Type a name first.');
+  creating = true; dlg.innerHTML = newHtml(name, '', true);
+  try {
+    const s = await S().createStudent(name);
+    if (S().render) S().render();
+    if (dlg.open) inviteSheet(s.id); else toast('Code ' + s.code + ' created for ' + name);
+  } catch (e) { fail('Could not create a code: ' + ((e && e.message) || 'offline')); }
+  finally { creating = false; }
+}
+
+/* kind: 'code' the student's code and PIN · 'self' an adult's own Google account · 'parent' */
+const first = (s) => String(s.name || '').trim().split(/\s+/)[0] || '';
+const joined = (s) => !!(s.claimed || s.own_account || s.parent_account);
+function kindsFor(s) {
+  if (s.own_account) return [];
+  if (s.parent_account) return ['parent'];
+  return joined(s) ? ['parent', 'self'] : ['code', 'parent', 'self'];
+}
+const KIND = { code: 'Code and PIN', parent: 'A parent', self: 'Adult, with Google' };
+const day = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
+function message(s, kind) {
+  const n = first(s);
+  if (kind === 'code') {
+    return 'Assalamu alaikum,\n\n' + (n ? 'Here is ' + n + '’s way into Tehfīz, to see each lesson and its mistakes on the page.' : 'Here is your way into Tehfīz, to see each lesson and its mistakes on the page.') +
+      '\n\n1. Open ' + location.origin + '/app/student/#code=' + s.code +
+      '\n2. The code is ' + s.code +
+      '\n3. Choose a 4-number PIN and remember it.\n\nKeep the code and PIN private.';
+  }
+  const l = inv && inv.links[kind];
+  if (!l) return '';
+  if (kind === 'self') {
+    return 'Assalamu alaikum' + (n ? ' ' + n : '') + ',\n\nPlease join me on Tehfīz to see your lessons and practise between them. ' +
+      'Open this link and sign in with your Google account (for adults, 18 or over):\n\n' + l.link +
+      '\n\nThe link works once, until ' + day(l.expires_at) + '.';
+  }
+  return 'Assalamu alaikum,\n\nYou can follow ' + (n ? n + '’s' : 'your child’s') + ' lessons on Tehfīz: what was recited, the next lesson and what to practise. ' +
+    'Open this link and sign in with your own Google account, not your child’s:\n\n' + l.link + '\n\nThe link works once, until ' + day(l.expires_at) + '.' +
+    (s.parent_account ? '' : '\n\n' + (n || 'Your child') + (s.claimed
+      ? ' still signs in on their own device, with the code ' + s.code + ' and their PIN.'
+      : ' signs in on their own device: open ' + location.origin + '/app/student/#code=' + s.code + ' there and choose a PIN.'));
+}
+const NOTE = {
+  code: 'They open the link, choose a PIN, and their lessons are there. You never see the PIN.',
+  parent: 'For the parent’s own Google account. The student still signs in with their code and PIN, and you keep the record. Make one link per parent.',
+  self: 'For students who are 18 or over. Their lessons, map and practice move into their own account, you stay their teacher, and the code and PIN stop working.',
+};
+function inviteHtml() {
+  const s = S() && S().student(inv.sid); if (!s) return headHtml('Invite') + '<p>This student is no longer in your list.</p>';
+  const kinds = kindsFor(s), k = inv.kind;
+  const who = s.name || s.code;
+  if (!kinds.length) return headHtml('Invite ' + who) + '<p>' + esc(who) + ' already signs in with their own Google account, so there is nothing to send.</p>';
+  const needsLink = k !== 'code' && !inv.links[k];
+  const text = inv.edited[k] != null ? inv.edited[k] : message(s, k);
+  return headHtml('Invite ' + who) +
+    (kinds.length > 1 ? '<div class="tlr-seg" role="group" aria-label="Who is it for?">' + kinds.map((x) =>
+      '<button type="button" data-inv="kind" data-k="' + x + '" aria-pressed="' + (x === k) + '">' + KIND[x] + '</button>').join('') + '</div>' : '') +
+    '<p>' + NOTE[k] + '</p>' +
+    (inv.err ? '<div class="tlr-err" role="alert">' + esc(inv.err) + '</div>' : '') +
+    (needsLink
+      ? '<div class="tlr-row"><button type="button" class="tlr-btn pri" data-inv="make"' + (inv.busy ? ' disabled' : '') + '>' + (inv.busy ? 'Making the link…' : 'Make the invitation') + '</button></div>'
+      : '<label class="tlr-lab" for="tlrMsg">Message</label><textarea id="tlrMsg" class="tlr-msg" rows="12">' + esc(text) + '</textarea>' +
+        '<div class="tlr-row"><button type="button" class="tlr-btn pri" data-inv="copy">Copy message</button>' +
+          '<button type="button" class="tlr-btn" data-inv="wa">Send on WhatsApp</button>' +
+          (navigator.share ? '<button type="button" class="tlr-btn" data-inv="share">Share…</button>' : '') + '</div>' +
+        '<p class="tlr-mut">Nothing is sent until you send it. ' + (k === 'code' ? 'You can find this again under Invite on their card.' : 'A link works once, for 14 days.') + '</p>');
+}
+function paintInvite(focus) {
+  if (!inv) return;
+  openDialog(inviteHtml());
+  const f = focus && dlg.querySelector(focus); if (f) f.focus();
+}
+function inviteSheet(sid, kind) {
+  const s = S() && S().student(sid); if (!s) return;
+  const kinds = kindsFor(s);
+  inv = { sid, kind: kinds.includes(kind) ? kind : kinds[0] || 'code', links: {}, edited: {}, err: '', busy: false };
+  paintInvite(kinds.length ? '[data-inv="copy"],[data-inv="make"]' : '[data-inv="close"]');
+}
+async function makeLink() {
+  const my = inv, k = my.kind; if (my.busy) return;
+  my.busy = true; my.err = ''; paintInvite();
+  try { my.links[k] = k === 'parent' ? await parentInvite(my.sid) : await invite(my.sid); }
+  catch (e) { my.err = 'Could not make the link: ' + ((e && e.message) || 'offline'); }
+  my.busy = false;
+  if (inv === my) paintInvite(my.links[k] ? '[data-inv="copy"]' : '[data-inv="make"]');
+}
+async function copyMsg(btn) {
+  const ta = $('tlrMsg'); if (!ta) return;
+  let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; }
+  catch { try { ta.focus(); ta.select(); ok = document.execCommand('copy'); } catch {} }
+  // Said on the button: a toast would sit under the dialog.
+  btn.textContent = ok ? 'Copied ✓' : 'Select the text and copy it';
+  clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = 'Copy message'; }, 2500);
+}
+function onDialogClick(e) {
+  const t = e.target.closest('[data-inv]');
+  if (!t) {   // closedby="any" is not in every browser yet: a press on the backdrop closes it
+    if (e.target === dlg && !('closedBy' in dlg)) {
+      const r = dlg.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+    }
+    return;
+  }
+  const a = t.dataset.inv;
+  if (a === 'close') return dlg.close();
+  if (!inv) return;
+  if (a === 'kind') { inv.kind = t.dataset.k; inv.err = ''; return paintInvite('[data-inv="kind"][aria-pressed="true"]'); }
+  if (a === 'make') return makeLink();
+  if (a === 'copy') return copyMsg(t);
+  const text = ($('tlrMsg') || {}).value || '';
+  if (a === 'wa') { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); return; }
+  if (a === 'share') navigator.share({ text }).catch(() => {});
+}
+
 /* ── events ───────────────────────────────────────────────────────────── */
 document.addEventListener('click', (e) => {
   const t = e.target.closest('[data-tlr]'); if (!t) {
@@ -127,8 +285,20 @@ st.textContent =
   '.tlr-btn.pri{background:var(--ink);color:var(--surface,#fff);border-color:var(--ink);}' +
   '.tlr-btn[disabled]{opacity:.6;cursor:default;}' +
   '.tlr-err{border:1px solid var(--red);color:var(--red);border-radius:8px;padding:8px 10px;font-size:13px;}' +
-  '.tlr-mut{font-size:12.5px;color:var(--ink3);}';
+  '.tlr-mut{font-size:12.5px;color:var(--ink3);}' +
+  '.tlr-dlg{border:0;border-radius:14px;padding:0;max-width:460px;width:calc(100vw - 24px);max-height:calc(100dvh - 24px);background:var(--surface,#fff);color:var(--ink);font:14px/1.55 var(--ui-font);box-shadow:0 10px 40px rgba(0,0,0,.25);margin:auto;}' +
+  '.tlr-dlg[open]{display:flex;flex-direction:column;gap:12px;padding:18px 20px;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;}' +
+  '.tlr-dlg::backdrop{background:rgba(0,0,0,.45);overflow:hidden;overscroll-behavior:contain;}' +
+  '.tlr-dlg p{margin:0;color:var(--ink2);}.tlr-dlg p.tlr-mut{color:var(--ink3);}' +
+  '.tlr-dlg h2{margin:0;font-size:17px;font-weight:600;min-width:0;overflow-wrap:anywhere;}' +
+  '.tlr-form{display:flex;flex-direction:column;gap:8px;}.tlr-form label,.tlr-lab{font-weight:600;font-size:13px;}' +
+  '.tlr-lab{margin-bottom:-6px;}' +
+  '.tlr-seg{display:flex;border:1px solid var(--border2);border-radius:9px;overflow:hidden;}' +
+  '.tlr-seg button{flex:1 1 auto;min-height:38px;padding:4px 8px;border:0;background:none;color:var(--ink2);font:500 13px/1.25 var(--ui-font);cursor:pointer;}' +
+  '.tlr-seg button+button{border-left:1px solid var(--border2);}' +
+  '.tlr-seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface,#fff);}' +
+  '.tlr-msg{width:100%;box-sizing:border-box;border:1px solid var(--border2);border-radius:10px;padding:10px 12px;background:var(--parchment,#fff);color:var(--ink);font:14px/1.5 var(--ui-font);resize:vertical;}';
 document.head.appendChild(st);
 
-window.TehfizLearners = { version: VERSION, openLink, invite, parentInvite, parents, removeParent };
+window.TehfizLearners = { version: VERSION, openLink, newStudent, inviteSheet, invite, parentInvite, parents, removeParent };
 })();

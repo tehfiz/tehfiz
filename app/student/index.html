@@ -8,7 +8,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v1_266"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v1_271"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -16,10 +16,10 @@
 if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
 if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
 <link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s27">
-<script src="/app/shared/tehfiz-shared.js?v=s34"></script>
+<script src="/app/shared/tehfiz-shared.js?v=s35"></script>
 <script src="/app/shared/tehfiz-report.js?v=rp10"></script>
 <script src="/app/shared/tehfiz-ornament.js?v=o2"></script>
-<script src="/app/shared/tehfiz-header.js?v=h16"></script>
+<script src="/app/shared/tehfiz-header.js?v=h17"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <script src="/app/shared/tehfiz-callink.js?v=cl2"></script>
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
@@ -1306,6 +1306,10 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
 <div class="topbar tzh-bar" id="topbar">
   <button class="tzh-btn tzh-menu-btn" id="tzhMenuBtn" type="button" aria-haspopup="true" aria-expanded="false"
     aria-label="Menu" onclick="TehfizHeader.toggleMenu()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="tzh-wide">Menu</span></button>
+  <!-- v1_268: Today (TehfizToday, /app/student/today.js). On the mushaf, the way
+       back to it; on Today, the switch between the two. -->
+  <button class="tzh-btn" id="tdyHome" type="button" data-tdy="today" aria-label="Today" title="Today: practice, your next lesson and your last one (t)" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span class="tzh-wide">Today</span></button>
+  <div id="tdySeg" role="group" aria-label="Today or the mushaf" hidden><button type="button" aria-pressed="true" data-tdy="today">Today</button><button type="button" aria-pressed="false" data-tdy="mushaf">Mushaf</button></div>
   <!-- v1_174: My journey (the left panel) opens from the left end of the bar,
        mirroring Sessions at the right end. Phones use the strip above the
        mushaf and the menu instead. -->
@@ -1328,6 +1332,26 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
   <button class="tzh-btn" id="tclSyncBtn" type="button" onclick="TehfizClaim.sync()" title="Check for new sessions from your teacher">&#8635;<span class="btn-t-label"> Sync</span></button>
   <button class="tzh-btn" id="tclNavBtn" type="button" onclick="window.TehfizLearner &amp;&amp; TehfizLearner.navClick ? TehfizLearner.navClick(this) : TehfizClaim.open()" title="Log in with your teacher's code">&#128100;<span class="btn-t-label"> Log in</span></button>
 </div>
+<style>
+/* v1_268: the bar while Today shows, and the mushaf behind it: laid out, but not seen, focused or read out. */
+#tdySeg{display:flex;flex:1 1 auto;max-width:260px;min-width:0;background:var(--chrome-input);border-radius:11px;padding:0 3px;}
+#tdySeg[hidden],.tzh-bar #tdyHome[hidden]{display:none;}
+#tdySeg button{flex:1;min-width:0;height:40px;border:3px solid var(--chrome-input);border-width:3px 0;border-radius:11px;background:transparent;color:var(--on-ink);
+  font:400 14px var(--ui-font);cursor:pointer;}
+#tdySeg button[aria-pressed="true"]{background:var(--on-ink);color:var(--chrome);font-weight:600;}
+body.compact-ui #tdySeg button{height:44px;}
+body.compact-ui .tzh-bar #tdyHome{width:44px;padding:0;flex:none;}
+body.tdy-on .main{visibility:hidden;}
+body.tdy-on #topbar>:not(#tzhMenuBtn):not(#tdySeg):not(#tclNavBtn):not(.tzh-spacer){display:none!important;}
+body.tdy-on.compact-ui #topbar>.tzh-spacer{display:none;}
+body.tdy-on .panel-fab,body.tdy-on #autoscrollFabWrap,body.tdy-on #hintBar,body.tdy-on .topbar-restore-btn{display:none!important;}
+body.tdy-on.topbar-hidden #topbar{display:flex!important;}
+/* A phone has room for four: Menu, Today, Go to, the person. Sync is in the Menu and under the person, Find in the Menu. */
+@media (max-width:480px){body.tdy-signed .tzh-bar #tclSyncBtn,body.tdy-signed .tzh-bar #tzhFind{display:none;}}
+</style>
+<script>/* v1_268: before first paint, so the mushaf doesn't flash first. Agrees with wanted() in today.js. */
+try{if(localStorage.getItem('tehfiz_claim_token')&&localStorage.getItem('tehfiz_open_on')!=='mushaf'&&!/[?&]review=/.test(location.search)){
+document.body.classList.add('tdy-on');document.getElementById('tdySeg').hidden=false;}}catch(e){}</script>
 <!-- View popover (wide screens): the existing zoom and auto-scroll controls. -->
 <div class="tzh-viewpop" id="tzhViewPop" hidden role="dialog" aria-label="View">
   <div class="view-controls" id="mushafControls" style="display:none;">
@@ -1489,6 +1513,12 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
       <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:6px;font-weight:600;">Line spacing</label>
       <div class="tz-theme-choice" id="lineSpacingChoice"></div>
       <div style="font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.5;">Compact sets the lines closer, so more of the page fits on screen. The words on each line never change. Printing always uses As printed.</div>
+    </div>
+
+    <div style="border-top:.5px solid var(--border);padding-top:10px;margin-top:10px;">
+      <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:6px;font-weight:600;">Opens on</label>
+      <div class="tz-theme-choice" id="openOnChoice" role="group" aria-label="Opens on"></div>
+      <div style="font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.5;">The first screen when you open the app signed in. The other is always one tap away at the top.</div>
     </div>
 
     <div style="border-top:.5px solid var(--border);padding-top:10px;margin-top:10px;">
@@ -1813,12 +1843,12 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v1_266';
+const APP_VERSION = 'v1_271';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz student viewer ' + APP_VERSION);
 
 // ── TOAST
-function showToast(msg){let t=document.getElementById('_t');if(!t){t=document.createElement('div');t.id='_t';t.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--chrome);color:var(--on-ink);padding:7px 18px;border-radius:999px;font-size:13px;font-family:var(--ui-font);z-index:9999;pointer-events:none;opacity:0;transition:opacity .2s;white-space:nowrap;max-width:80vw;text-align:center;';document.body.appendChild(t);}t.textContent=msg;t.style.opacity='1';clearTimeout(t._x);t._x=setTimeout(()=>t.style.opacity='0',2400);}
+function showToast(msg){let t=document.getElementById('_t');if(!t){t=document.createElement('div');t.id='_t';t.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--chrome);color:var(--on-ink);padding:7px 18px;border-radius:999px;font-size:13px;font-family:var(--ui-font);z-index:9999;pointer-events:none;opacity:0;transition:opacity .2s;width:max-content;max-width:min(88vw,460px);box-sizing:border-box;text-align:center;line-height:1.45;';t.setAttribute('role','status');document.body.appendChild(t);}msg=String(msg==null?'':msg);t.style.borderRadius=msg.length>48?'14px':'999px';t.textContent=msg;t.style.opacity='1';clearTimeout(t._x);t._x=setTimeout(()=>t.style.opacity='0',Math.min(8000,Math.max(2400,900+msg.length*55)));}  // v1_267: long messages wrap and stay up long enough to read
 
 if(AYAH_COUNTS.length!==114||AYAH_COUNTS.reduce((a,b)=>a+b,0)!==6236) console.error('AYAH_COUNTS corrupted');
 const JUZ_NAMES_LONG=["Juz 1 — Alif Lam Mim","Juz 2 — Sayaqul","Juz 3 — Tilka'r Rusul","Juz 4 — Lan Tana Lu","Juz 5 — Wal Muhsanat","Juz 6 — La Yuhibbullah","Juz 7 — Wa Idha Sami'u","Juz 8 — Wa Law Annana","Juz 9 — Qalal Mala","Juz 10 — Wa A'lamu","Juz 11 — Ya'tadhirun","Juz 12 — Wa Ma Min Dabbah","Juz 13 — Wa Ma Ubarri'u","Juz 14 — Rubama","Juz 15 — Subhanalladhi","Juz 16 — Qala Alam","Juz 17 — Iqtaraba","Juz 18 — Qad Aflaha","Juz 19 — Wa Qalallathina","Juz 20 — Amman Khalaq","Juz 21 — Utlu Ma Uhiya","Juz 22 — Wa Man Yaqnut","Juz 23 — Wa Mali","Juz 24 — Faman Azlamu","Juz 25 — Ilayhi Yuraddu","Juz 26 — Ha Mim","Juz 27 — Qala Fama Khatbukum","Juz 28 — Qad Sami'allah","Juz 29 — Tabarakalladhi","Juz 30 — Amma"];
@@ -3687,6 +3717,7 @@ function renderSessionsList(){
      and is waiting on their teacher — they have nothing to import and no way
      to get one. Ask the module which case this is. */
   if(!savedSessions.length){
+    if(window.TehfizToday) window.TehfizToday.refresh();
     const C = window.TehfizClaim;
     const linked = !!(C && typeof C.isPaired === 'function' && C.isPaired());
     el.innerHTML = linked
@@ -3719,6 +3750,7 @@ function renderSessionsList(){
      poll fires every 5 minutes and would otherwise wipe the tour's example
      card mid-tour. */
   if(window.TehfizTour) TehfizTour.decorate();
+  if(window.TehfizToday) window.TehfizToday.refresh();   // v1_268
 }
 
 // ── MISTAKE LIST: GROUPING, FILTERS, RENDERING ────────────────────
@@ -4780,13 +4812,14 @@ let lastPull = null;
  * Both are cheap to answer here, so they are answered.
  */
 function navState() {
+  if (window.TehfizToday) window.TehfizToday.refresh();   // v1_268: signed in or out
   const login = $('tclNavBtn');
   if (login) {
-    const who = paired() && window.TehfizLearner && TehfizLearner.navLabel ? TehfizLearner.navLabel() : '';   // v1_260
+    const who = window.TehfizLearner && TehfizLearner.navLabel && (paired() || TehfizLearner.googleOn()) ? TehfizLearner.navLabel() : '';   // v1_260; v1_270: Google with no record open is signed in too
     login.innerHTML = who ? '\u{1F464}<span class="tla-navl">' + esc(who) + '</span><span class="tla-navc">\u25BE</span>'
       : (paired() ? '\u{1F464}<span class="btn-t-label"> Account</span>'
                   : '\u{1F464}<span class="btn-t-label"> Log in</span>');
-    login.title = paired() ? ('Signed in as ' + (code || '')) : 'Log in with your teacher\u2019s code';
+    login.title = paired() ? ('Signed in as ' + (code || '')) : who ? 'Signed in with Google' : 'Log in with your teacher\u2019s code';
   }
   const sync = $('tclSyncBtn');
   if (sync) {
@@ -4825,7 +4858,7 @@ async function api(path, opts = {}) {
      for a code rather than silently failing forever. Cached sessions stay:
      losing access to new ones should not erase what the student already has. */
   if (res.status === 401 && !opts.noAuth) {
-    unpair(true);
+    if (headers.Authorization === 'Bearer ' + token) unpair(true);   // v1_270: not for an answer to an earlier sign-in
     throw new ApiError((data && data.error) || 'device unpaired', 401);
   }
   if (!res.ok) throw new ApiError((data && data.error) || ('http ' + res.status), res.status);
@@ -4983,6 +5016,37 @@ async function submitPin(pin, confirmPin, firstTime) {
   }
 }
 
+/* v1_267: the link in a teacher's invitation, /app/student/#code=HUDHUD-S6PX.
+   After the #, so the code never reaches a server log. A new code goes straight
+   to choosing a PIN; one that has a PIN already lands on sign-in, filled in. */
+async function openInvited() {
+  const m = /[#&]code=([^&]+)/.exec(location.hash);
+  if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  let c = ''; try { c = normaliseCodeInput(decodeURIComponent(m[1])); } catch {}
+  if (!/^[A-Z]{2,}-[0-9A-Z]{4}$/.test(c)) return;
+  if (paired()) {
+    if (c === code) return;
+    open(false); errorMsg = 'This device is signed in with ' + code + '. To use ' + c + ', sign out first, then open the invitation again.'; render();
+    return;
+  }
+  if (window.TehfizLearner && TehfizLearner.googleOn && TehfizLearner.googleOn()) {
+    toast('You’re signed in with Google here. To use the code ' + c + ', sign out of Google first, then open the invitation again.');
+    return;
+  }
+  pendingCode = c; open(false); busy = true; render();
+  try {
+    const d = await api('/api/student/claim', { method: 'POST', noAuth: true, body: { code: c, pin: '', setupConfirmed: false, deviceLabel: '' } });
+    busy = false;
+    if (d && d.needsSetup) { autoSetup = true; view = 'setup'; }
+  } catch (err) {
+    busy = false;
+    // 400: it has a PIN already, and none was typed. Anything else is worth saying.
+    errorMsg = err.status === 400 ? '' : err.status === 0 ? 'No connection. Check your internet and open the invitation again.' : err.message;
+  }
+  render();
+}
+
 async function changePin(currentPin, newPin, confirmPin) {
   errorMsg = '';
   if (newPin !== confirmPin) { errorMsg = 'The two new PINs are different.'; render(); return; }
@@ -5063,7 +5127,8 @@ async function pull(loud, reveal) {
        this overlay and nowhere else, turning a dead connection into silence. */
     if (reveal) {
       close();
-      if (typeof window.revealSessions === 'function') window.revealSessions();
+      // v1_268: Today shows the last lesson itself
+      if (!(window.TehfizToday && window.TehfizToday.wanted()) && typeof window.revealSessions === 'function') window.revealSessions();
     }
   } catch (err) {
     busy = false;
@@ -5158,6 +5223,7 @@ function render() {
       '</form>' +
       '<p class="tcl-note"><button class="tcl-linkbtn" data-tcl="go-setup">' +
       'First time, or has your teacher reset your PIN?</button></p>' +
+      '<p class="tcl-note">Forgotten your PIN? Ask your teacher to reset it. Your lessons stay.</p>' +
       (window.TehfizLearner ? window.TehfizLearner.entryHtml() : '') +
       /* Last, below the first-time link, and only on the CODE screen — never on
          the PIN setup screen. A child choosing their first PIN should not meet
@@ -5233,6 +5299,7 @@ function render() {
       pinField('tclNew2', 'new-password2', 'inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password"') +
       '<button type="submit" class="tcl-btn tcl-primary">Change PIN</button>' +
       '</form>' +
+      '<p class="tcl-note">Forgotten your current PIN? Ask your teacher to reset it.</p>' +
       '<button class="tcl-btn" data-tcl="back-paired">Cancel</button>';
     return;
   }
@@ -5487,6 +5554,8 @@ function mount() {
     if (e.target === e.currentTarget) close();
   });
 
+  wipeLeft();   // v1_270
+
   /* Stand down entirely in teacher review mode.
      Not just the polling: the CONTROLS go too. A teacher reviewing a student's
      history must not be able to claim an unclaimed code and set that student's
@@ -5505,6 +5574,8 @@ function mount() {
     return;
   }
   navState();
+  window.addEventListener('hashchange', openInvited);
+  setTimeout(openInvited, 0);
   if (paired()) {
     pull(false);
     setInterval(() => pull(false), POLL_MS);
@@ -5531,6 +5602,7 @@ function mount() {
   setTimeout(() => {
     try {
       if (paired() || sessionStorage.getItem('tehfiz_flash_signin')) return;
+      if ($('tclOverlay').classList.contains('tcl-on')) return;   // v1_267: an invitation is open
       if (window.TehfizTour && TehfizTour.active && TehfizTour.active()) return;
       if (window.TehfizHeader && TehfizHeader.flash && TehfizHeader.flash('Log in with the 👤 button at the top right, or set up your PIN with the code your teacher sent you. New here?',
             { ms: 10000, tour: window.TehfizTour ? () => TehfizTour.start() : null }))
@@ -5595,6 +5667,16 @@ function showView(v) {
   view = v; errorMsg = ''; render();
 }
 
+/* v1_270: signed out or in as someone else in another tab, or in Puzzles
+   (tehfiz-account.js leaves the note): never carry on with the old record. */
+window.addEventListener('storage', (e) => {
+  if (reviewing() || (e.key !== K.token && e.key !== null)) return;
+  if ((localStorage.getItem(K.token) || null) !== token) location.reload();
+});
+function wipeLeft() {
+  let w = null; try { w = localStorage.getItem('tehfiz_claim_wipe'); localStorage.removeItem('tehfiz_claim_wipe'); } catch {}
+  if (w && !paired()) signOut(true);
+}
 function embed(el, v) { if (reviewing()) return; hostEl = el; view = v || (paired() ? 'paired' : 'code'); errorMsg = ''; render(); }
 function unembed() { hostEl = null; }
 window.TehfizClaim = { open, sync, isSynced, isPaired: paired, code: () => code || '', practice: practiceSync,
@@ -5768,6 +5850,8 @@ function toast(m) { if (typeof window.showToast === 'function') window.showToast
 
 let token = localStorage.getItem(TEACHER_TOKEN_KEY) || null;
 let rows = [];               // server session rows, including hidden ones
+// v1_270: the teacher signed out, or someone else signed in, in another tab
+window.addEventListener('storage', (e) => { if (e.key === TEACHER_TOKEN_KEY && (localStorage.getItem(TEACHER_TOKEN_KEY) || null) !== token) location.reload(); });
 let byClientId = {};         // clientId -> row
 let label = 'this student'; // code, or name when the roster is on this device — never the raw id
 let confirming = null;       // session row awaiting delete confirmation
@@ -6245,15 +6329,26 @@ function clearDemo() {
 
 /* ── steps ──────────────────────────────────────────────────────────────── */
 
+/* v1_268: a parent looking at their child's record is told about the child's lessons */
+const forParent = () => !!(window.TehfizLearner && window.TehfizLearner.watching && window.TehfizLearner.watching());
 const STEPS = [
   { title: 'Welcome to Tehf\u012bz',
     body: 'This is where you read the feedback your teacher sends after each ' +
-          'lesson. It takes about a minute to show you around.' },
+          'lesson. It takes about a minute to show you around.',
+    parent: { body: 'This is where you follow your child’s lessons: what they recited, their teacher’s feedback ' +
+          'and what comes next. Your child signs in on their own device, with their code and PIN.' } },
+
+  { title: 'Today is where you start',
+    find: () => pick(['#tdyHome']),
+    body: 'What to practise today, your next lesson and your last one. The app opens on it, ' +
+          'and this button brings you back from the mushaf.',
+    parent: { body: 'Your child’s next lesson, their last one and what they have to practise. The app opens on it, ' +
+          'and this button brings you back from the mushaf.' } },
 
   { title: 'New lessons arrive here',
-    find: () => pick(['#tclSyncBtn']),
-    body: 'Your teacher sends a lesson from their side. Tap this to check for ' +
-          'anything new.' },
+    find: () => pick(['#tclSyncBtn', '#tzhMenuBtn']),
+    body: 'Your teacher sends a lesson from their side and it appears by itself. To check straight ' +
+          'away, use Sync, or Check for new sessions in the Menu.' },
 
   { title: 'Your lessons live here',
     find: () => pick(['#panelToggleBtn', '#panelFab']),
@@ -6289,6 +6384,13 @@ const STEPS = [
     body: 'Also in My journey: Get reminders in your calendar puts your lessons in your ' +
           'phone\u2019s calendar, with a reminder before each one. It follows any change your ' +
           'teacher makes to your lesson times.' },
+
+  { title: 'Practice and Puzzles',
+    find: () => pick(['.tzh-bar [data-tzh-bar="practice"]', '#tzhMenuBtn']),
+    body: 'Between lessons: Practice hides the words so you can recite and check yourself, and ' +
+          'Puzzles are short games on what you have memorised. Both are in this menu.',
+    parent: { title: 'Puzzles', body: 'Short games on what your child has memorised, to play together. They are in this menu. ' +
+          'Practice is on your child’s own sign-in.' } },
 
   { title: 'Every mistake, listed',
     before: () => reveal(),
@@ -6326,6 +6428,7 @@ function start(force) {
   // steps point at it.
   if (typeof window.setTopbarHidden === 'function') window.setTopbarHidden(false);
   running = true; i = 0;
+  if (window.TehfizToday) window.TehfizToday.tour(true);   // v1_268: it points at the mushaf's bar
   $('ttrRoot').classList.add('ttr-on');
   show();
 }
@@ -6335,6 +6438,7 @@ function end() {
   $('ttrRoot').classList.remove('ttr-on');
   clearDemo();
   markSeen();
+  if (window.TehfizToday) window.TehfizToday.tour(false);
 }
 
 /* Direction of travel, so a skipped step skips the way the student was going.
@@ -6413,8 +6517,9 @@ function paint(step, el, rect, alive) {
       $('ttrRoot').classList.add('ttr-centred');
     }
 
-    $('ttrTitle').textContent = step.title;
-    $('ttrBody').textContent  = step.body;
+    const say = forParent() && step.parent ? { ...step, ...step.parent } : step;
+    $('ttrTitle').textContent = say.title;
+    $('ttrBody').textContent  = say.body;
     $('ttrCount').textContent = (i + 1) + ' of ' + STEPS.length;
     $('ttrBack').style.visibility = i === 0 ? 'hidden' : 'visible';
     $('ttrNext').textContent = (i === STEPS.length - 1) ? 'Done' : 'Next';
@@ -6600,19 +6705,25 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/shared/tehfiz-map.js?v=mp10"></script>
 <script src="/app/shared/tehfiz-range.js?v=r6"></script>
 <script src="/app/shared/tehfiz-time.js?v=t5"></script>
-<script src="/app/shared/tehfiz-account.js?v=a3"></script>
-<script src="/app/student/account.js?v=l10"></script>
-<script src="/app/student/journey.js?v=j11"></script>
+<script src="/app/shared/tehfiz-account.js?v=a6"></script>
+<script src="/app/student/child-names.js?v=cn1"></script>
+<script src="/app/student/account.js?v=l14"></script>
+<script src="/app/student/journey.js?v=j12"></script>
 <!-- v1_222: Practice (hide and reveal) and the joins drill; the range picker is the teacher app's. -->
 <script src="/app/teacher/range-picker.js?v=rg6"></script>
-<script src="/app/shared/tehfiz-practice.js?v=pr20"></script>
+<script src="/app/shared/tehfiz-practice.js?v=pr21"></script>
 <script src="/app/shared/tehfiz-puzzles.js?v=pz22"></script>
+<!-- v1_268: Today, the screen the app opens on when signed in. If it doesn't load, the mushaf shows as before. -->
+<script src="/app/student/today.js?v=td1" onerror="document.body.classList.remove('tdy-on');document.getElementById('tdySeg').hidden=true"></script>
 
 <script>
 /* ═══ Header configuration (TehfizHeader, /app/shared/tehfiz-header.js) ═══ */
 (function () {
   'use strict';
   function claim() { return window.TehfizClaim || null; }
+  function childName() { const r = window.TehfizLearner && window.TehfizLearner.current ? window.TehfizLearner.current() : null; return r && r.kind !== 'self' ? r.label : ''; }
+  /* v1_268 (Emad): a parent looking at a child who signs in themselves: no Practice here */
+  function watching() { return !!(window.TehfizLearner && window.TehfizLearner.watching && window.TehfizLearner.watching()); }
   function review() { return !!(window.TehfizReview && window.TehfizReview.active()); }
   if (window.TehfizPWA) window.TehfizPWA.register('/app/student/sw.js', '/app/student/');
   TehfizHeader.init({
@@ -6620,15 +6731,17 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
     items: function () {
       const paired = !!(claim() && claim().isPaired());
       return [
-        { id: 'journey', label: review() ? 'Journey' : 'My journey', icon: 'journey', group: 'main',
+        { id: 'journey', label: review() ? 'Journey' : childName() ? childName() + '’s journey' : 'My journey', icon: 'journey', group: 'main',
           hidden: !window.TehfizJourney, run: () => window.TehfizJourney.open() },
-        { id: 'sessions', label: 'Sessions', icon: 'panel', group: 'main', run: () => togglePanel() },
-        { id: 'practice', label: 'Practice', icon: 'practice', group: 'main', hidden: !window.TehfizPractice,
+        { id: 'sessions', label: 'Sessions', icon: 'panel', group: 'main', run: () => window.TehfizToday && window.TehfizToday.isOn() ? window.TehfizToday.allLessons() : togglePanel() },
+        { id: 'practice', label: 'Practice', icon: 'practice', group: 'main', hidden: !window.TehfizPractice || watching(),
           kbd: (window.TehfizKeys && (TehfizKeys.list().find((x) => x.id === 'practice') || {}).key) || undefined,
           run: () => window.TehfizPractice.toggle() },
         { id: 'puzzles', label: 'Puzzles', icon: 'puzzles', group: 'main', hidden: !window.TehfizPuzzles,
           kbd: (window.TehfizKeys && (TehfizKeys.list().find((x) => x.id === 'puzzles') || {}).key) || undefined,
           run: () => window.TehfizPuzzles.toggle() },
+        { id: 'find', label: 'Find a verse by sound', icon: 'search', group: 'main', hidden: !window.TehfizVerseFind || !window.matchMedia('(max-width:480px)').matches,
+          run: () => window.TehfizVerseFind.open() },
         { id: 'account', label: paired ? 'Account' : 'Log in', icon: 'account', group: 'main',
           hidden: review(), run: () => claim() && claim().open() },
         { id: 'sync', label: 'Check for new sessions', icon: 'sync', group: 'main',
@@ -6652,6 +6765,10 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
         const who = window.TehfizLearner && TehfizLearner.currentLabel ? TehfizLearner.currentLabel(c.code()) : '';
         return { name: who || ('Student ' + (c.code() || '')), sub: who ? 'Signed in with Google' : 'Signed in', state: 'ok' };
       }
+      if (window.TehfizLearner && TehfizLearner.googleOn()) {   // v1_270: Google, with no record open
+        const m = TehfizAccount.me() || {};
+        return { name: m.name || m.email || 'Signed in', sub: 'Signed in with Google · ' + (m.email || ''), state: 'ok', action: { label: 'Account', run: () => c && c.open() } };
+      }
       return { name: 'Not signed in', sub: 'Log in with the code from your teacher', state: 'off',
                action: { label: 'Log in', run: () => c && c.open() } };
     },
@@ -6662,6 +6779,7 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
      range picker (TehfizRange, /app/teacher/range-picker.js). */
   if (window.TehfizPractice) {
     window.TehfizPractice.init({
+      off: watching,
       app: 'viewer',
       past: true,
       who: () => (claim() && claim().code && claim().code()) || null,
@@ -6760,8 +6878,9 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
           if (document.body.classList.contains('compact-ui') || !sel) { TehfizHeader.openGoto(); return; }
           sel.focus(); if (sel.showPicker) { try { sel.showPicker(); } catch (e) {} } } },
       { id: 'settings', key: ',', group: 'Anywhere', label: 'Settings', run: () => openSettings() },
+      { id: 'today', key: 't', group: 'Anywhere', label: 'Today, or back to the mushaf', run: () => window.TehfizToday && window.TehfizToday.toggle() },
       { id: 'journey', key: 'j', group: 'Anywhere', label: 'My journey',                    run: () => window.TehfizJourney && TehfizJourney.toggle() },
-      { id: 'practice', key: 'm', group: 'Anywhere', label: 'Practice', run: () => window.TehfizPractice && TehfizPractice.toggle() },
+      { id: 'practice', key: 'm', group: 'Anywhere', label: 'Practice', when: () => !watching(), run: () => window.TehfizPractice && TehfizPractice.toggle() },
       { id: 'puzzles', key: 'q', group: 'Anywhere', label: 'Puzzles', run: () => window.TehfizPuzzles && TehfizPuzzles.toggle() },
       { id: 'zoomIn',  key: '+', alias: '=', group: 'Page', repeat: true, label: 'Zoom in',  when: () => viewMode === 'mushaf', run: () => changeMushafZoom(1) },
       { id: 'zoomOut', key: '-',             group: 'Page', repeat: true, label: 'Zoom out', when: () => viewMode === 'mushaf', run: () => changeMushafZoom(-1) },

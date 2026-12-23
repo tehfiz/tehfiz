@@ -119,7 +119,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'pr20';
+const VERSION = 'pr21';
 const SPEED_MIN = 10, SPEED_MAX = 300, SPEED_STEP = 5;
 const LSPEED_MIN = 1, LSPEED_MAX = 30;
 const lineMode = () => prefs.unit === 'line';
@@ -660,7 +660,9 @@ function log(entry) {
    device's copy. Nothing sent stays queued here until a call goes through. */
 const K_SYNC = 'tehfiz_practice_sync';   // {since: server time of the last reply, spotT: newest spot change sent, sent: [run ids]}
 let syncing = false, syncT = 0, syncTimer = 0;
-function syncState() { try { const o = JSON.parse(localStorage.getItem(K_SYNC) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+const pulled = new Set();   // pr21: records whose spots were fetched since the app opened
+function changed() { try { window.dispatchEvent(new CustomEvent('tehfiz-practice')); } catch (e) { /* no listeners */ } }
+function syncState() { try { const o = JSON.parse(localStorage.getItem(keyFor_(K_SYNC)) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
 function syncSoon(now) {
   if (!cfg.sync) return;
   clearTimeout(syncTimer);
@@ -674,6 +676,7 @@ async function syncPractice(force) {
   if (!force && Date.now() - syncT < 20000) { clearTimeout(syncTimer); syncTimer = setTimeout(() => { syncPractice().catch(() => {}); }, 20000 - (Date.now() - syncT) + 200); return null; }
   syncing = true; syncT = Date.now();
   try {
+    const me = cfg.who ? cfg.who() : null;
     const S = syncState(), sent = new Set(S.sent || []);
     const runs = logEntries().filter((x) => (x.kind === 'practice' || x.kind === 'spot') && !sent.has(runId(x))).slice(-200).map((x) => ({
       id: runId(x), at: x.at, kind: x.kind === 'spot' ? 'spot' : 'recall', secs: Math.round(+x.secs || 0), label: x.label || '',
@@ -685,22 +688,38 @@ async function syncPractice(force) {
       spotNorm(x); maxT = Math.max(maxT, x.t || 0);
       return { ref, s: x.s, due: x.due, st: x.st || null, ts: x.ts, by: x.by, k: x.k || 0, n: x.n || 0, t: x.t || Date.now() };
     });
-    const res = await cfg.sync({ runs, spots, since: S.since || 0 });
+    /* pr21: once per record after the app opens, the spots other devices sent come back too, so what a
+       child practised on their own phone is not still due on their parent's. The newer change wins. */
+    const pull = !pulled.has(me);
+    const res = await cfg.sync({ runs, spots, since: S.since || 0, ...(pull ? { pull: 1 } : {}) });
     if (!res || !res.ok) return null;
+    if ((cfg.who ? cfg.who() : null) !== me) { syncT = 0; syncSoon(true); return null; }   // another record was opened meanwhile
     runs.forEach((r) => sent.add(r.id));
     // decisions: the teacher's clear / keep, newest last
-    let changed = false;
+    let news = false;
     const st2 = spotStats();
+    if (pull && Array.isArray(res.all)) {
+      pulled.add(me);
+      const day = new Date().toDateString();
+      res.all.forEach((r) => {
+        const x = st2[r.ref];
+        if (x && (x.t || 0) >= r.updated_at) return;
+        const on = new Date(r.updated_at).toDateString();
+        st2[r.ref] = { k: r.knew || 0, n: r.needed || 0, t: r.updated_at, s: r.step || 1, due: r.due, st: r.state || undefined,
+          ts: r.state_at || undefined, by: r.cleared_by || undefined, dec: r.decided_at || (x && x.dec) || undefined, d: on === day && !r.decided_at ? day : null };
+        news = true;
+      });
+    }
     (res.decisions || []).forEach((d) => {
       const x = spotNorm(st2[d.ref] || { k: 0, n: 0 });
       if ((x.dec || 0) >= d.decided_at) return;
       if (d.decision === 'clear') { x.st = 'cleared'; x.by = 'teacher'; x.ts = d.decided_at; x.due = null; }
       else { x.st = undefined; x.ts = undefined; x.by = undefined; x.s = 1; x.due = dayStart(Date.now()); x.d = null; }
-      x.dec = d.decided_at; st2[d.ref] = x; changed = true;
+      x.dec = d.decided_at; st2[d.ref] = x; news = true;
     });
-    if (changed) saveStats(st2);
-    try { localStorage.setItem(K_SYNC, JSON.stringify({ since: res.now || S.since || 0, spotT: maxT, sent: [...sent].slice(-400) })); } catch (e) { /* full */ }
-    if (changed) redrawHome();
+    if (news) saveStats(st2);
+    try { localStorage.setItem(keyFor_(K_SYNC), JSON.stringify({ since: res.now || S.since || 0, spotT: maxT, sent: [...sent].slice(-400) })); } catch (e) { /* full */ }
+    if (news) redrawHome();
     return res;
   } finally { syncing = false; }
 }
@@ -1076,12 +1095,23 @@ function findKey(key) {
   const pos = key % 1000;
   return document.querySelector(`.mushaf-page .qcf-word[data-s="${v.surah}"][data-a="${v.ayah}"][data-pos="${pos}"],.mushaf-page .qcf-word[data-surah="${v.surah}"][data-ayah="${v.ayah}"][data-pos="${pos}"]`);
 }
-function spotStats() { try { return JSON.parse(localStorage.getItem(K_SPOTS) || '{}'); } catch (e) { return {}; } }
+/* pr21: each record on this device has its own spots and its own sync state. They were one per device, so
+   a parent switching between children mixed the two schedules and sent one child's spots as the other's.
+   What was kept before belongs to the first record opened after the update. */
+function keyFor_(base) {
+  let me = null; try { me = cfg.who ? cfg.who() : null; } catch (e) { me = null; }
+  if (!me) return base;
+  const k = base + ':' + me;
+  try { const old = localStorage.getItem(base); if (old != null) { if (localStorage.getItem(k) == null) localStorage.setItem(k, old); localStorage.removeItem(base); } } catch (e) { /* full */ }
+  return k;
+}
+function spotStats() { try { return JSON.parse(localStorage.getItem(keyFor_(K_SPOTS)) || '{}'); } catch (e) { return {}; } }
 function saveStats(o) {
   try {
     const ks = Object.keys(o);
     if (ks.length > 600) ks.sort((x, y) => (o[x].t || 0) - (o[y].t || 0)).slice(0, ks.length - 600).forEach((k) => delete o[k]);
-    localStorage.setItem(K_SPOTS, JSON.stringify(o));
+    localStorage.setItem(keyFor_(K_SPOTS), JSON.stringify(o));
+    changed();
   } catch (e) { /* full */ }
 }
 /* pr16 (Emad, 15 Dec): the 1/3/7-day review schedule. A spot starts at step 1, due today. Knew it moves it
@@ -1593,11 +1623,21 @@ function reportLine(s, you) {
   if (s.ready) bits.push(s.ready + ' spot' + (s.ready === 1 ? '' : 's') + ' ready ' + (you ? 'for your teacher to check' : 'to check'));
   return bits.join(' · ');
 }
+/* pr21: for the student app's Today screen (student/today.js). due(): the weak spots due today, most needed
+   first, and when the next one comes; startDue(): the Spot drill over them. */
+const dueList = () => { const today = dayStart(Date.now()), all = weakTop(600); return { today: all.filter((c) => c.due <= today), later: all.filter((c) => c.due > today) }; };
+function due() {
+  const x = dueList();
+  return { n: x.today.length, next: x.later.length ? x.later[0].due : null,
+    list: x.today.map((c) => { const v = verseFromAbs(Math.floor(c.key / 1000)); return { s: v.surah, a: v.ayah, pos: c.key % 1000 || 1 }; }) };
+}
+function startDue() { if (cfg && cfg.off && cfg.off()) return false; const r = weakRange(dueList().today.slice(0, WEAK_N)); if (!r) return false; if (chooserOpen) closeChooser(); startSpot(r); return on; }
 window.TehfizPractice = {
+  due, startDue, syncNow: () => { syncT = 0; return syncPractice().catch(() => null); },
   summary, reportLine,
   init, open, close, start, startSpot, chooser,
   isOpen: () => on,
-  toggle: () => { if (chooserOpen) { closeChooser(); return; } if (window.TehfizPuzzles && TehfizPuzzles.closeHome) TehfizPuzzles.closeHome(); chooser(); },
+  toggle: () => { if (cfg && cfg.off && cfg.off()) return; if (chooserOpen) { closeChooser(); return; } if (window.TehfizPuzzles && TehfizPuzzles.closeHome) TehfizPuzzles.closeHome(); chooser(); },
   _sync: (f) => syncPractice(f !== false),   // pr17: tests
   home: chooser, closeHome: () => { if (chooserOpen) closeChooser(); }, homeOpen: () => chooserOpen,
   _weak: () => weakTop(WEAK_N).map((c) => [c.key, +c.score.toFixed(3), c.tags]),
