@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<!-- Tehfīz for professionals, v0_8 (larger logo), was v0_7 (the new logo), was v0_6 (24 Dec 2026). Takes the place of /dhor/, which now forwards here (see /_redirects). Shares /site/site.css and /site/site.js with the homepage. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keep your hifz alongside your job | Tehfīz</title>
+<meta name="description" content="For working adults who memorised some or all of the Quran: half an hour before work, reciting to someone who follows every word and keeps a record of what is slipping.">
+<meta name="theme-color" content="#17191c">
+<link rel="icon" type="image/png" sizes="32x32" href="/app/shared/icons/teacher-32.png?v=2">
+<link rel="apple-touch-icon" href="/app/shared/icons/teacher-180.png?v=2">
+<meta name="author" content="Qazi Emaduddin">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tehfiz.com/professionals/">
+<meta property="og:title" content="Keep your hifz alongside your job">
+<meta property="og:description" content="Half an hour before work, reciting to someone who follows every word of the mushaf and keeps a record of what is slipping. For adults who memorised some or all of the Quran.">
+<meta property="og:url" content="https://tehfiz.com/professionals/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tehfīz">
+<meta property="og:image" content="https://tehfiz.com/og-professionals-2.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Your hifz needs a listener. Your day has half an hour.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Keep your hifz alongside your job">
+<meta name="twitter:description" content="Half an hour before work, reciting to someone who follows every word of the mushaf and keeps a record of what is slipping. For adults who memorised some or all of the Quran.">
+<meta name="twitter:image" content="https://tehfiz.com/og-professionals-2.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Service",
+  "name": "Hifz revision with a listener",
+  "serviceType": "Quran revision listening (dhor)",
+  "url": "https://tehfiz.com/professionals/",
+  "description": "Half an hour before work, reciting to someone who follows every word of the mushaf and keeps a record of what is slipping. For adults who memorised some or all of the Quran.",
+  "provider": {
+    "@type": "Organization",
+    "name": "Tehfīz",
+    "url": "https://tehfiz.com/"
+  },
+  "audience": {
+    "@type": "Audience",
+    "audienceType": "Working adults who have memorised some or all of the Quran"
+  }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Markazi+Text:wght@500..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site/site.css?v=5">
+<style>
+/* Dawn. The sky lightens as the ayah is recited. */
+.dawn{position:relative;overflow:hidden;color:#fff;background:#14233d;isolation:isolate}
+.dawn .sky{position:absolute;inset:0;z-index:-2}
+.dawn .sky i{position:absolute;inset:0;background:linear-gradient(#101c33 0%,#1b3152 45%,#38557c 80%,#6d7f96 100%)}
+.dawn .sky i+i{background:linear-gradient(#1f3c66 0%,#3a6293 42%,#8d9db0 68%,#f3c08a 92%);opacity:0;transition:opacity 11s linear}
+.dawn.up .sky i+i{opacity:1}
+.dawn .wrap{padding-block:clamp(40px,6vw,84px) clamp(190px,24vw,330px);display:grid;gap:clamp(22px,3vw,36px)}
+.dawn .say{display:grid;gap:22px clamp(28px,5vw,80px);align-items:end}
+@media(min-width:900px){.dawn .say{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.dawn .q{--s:clamp(46px,5.9vw,86px)}
+.dawn .q .w.dim svg{opacity:.3}
+.dawn .mean{margin-top:18px;font-size:17px;max-width:none}
+.city{position:absolute;left:0;bottom:-1px;z-index:-1;width:100%;min-width:1100px;height:clamp(170px,21vw,300px)}
+@media(max-width:1100px){.city{left:-330px}}
+.city .lamp{fill:#ffd994}
+.city .on{opacity:0;transition:opacity 1s}.dawn.up .city .on{opacity:1}
+.city .on:nth-of-type(2n){transition-delay:4s}.city .on:nth-of-type(3n){transition-delay:7s}.city .on:nth-of-type(5n){transition-delay:9s}
+
+.fade{display:grid;gap:34px clamp(28px,5vw,80px);align-items:center}
+@media(min-width:900px){.fade{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.fade .txt{display:grid;gap:18px}
+.juz{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(4px,.7vw,9px);direction:rtl}
+.juz span{aspect-ratio:3/4;border-radius:6px;display:grid;place-items:center;font-weight:600;font-size:clamp(14px,1.5vw,19px);background:rgba(23,25,28,calc(.06 + var(--v)*.9));color:var(--c);transition:background-color .35s,color .35s}
+.range{display:grid;gap:8px;margin-top:22px}
+.range label{font-weight:600}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink);background:none;cursor:pointer}
+.range output{font-size:19px;line-height:1.5;min-height:4.5em;display:block}
+.hadith{margin-top:clamp(48px,7vw,90px);border-top:1px solid var(--line);padding-top:30px;font:500 clamp(28px,3.3vw,42px)/1.02 var(--disp);max-width:30ch}
+.hadith a{display:block;font:16px/1.5 var(--body);margin-top:14px;color:var(--soft)}
+
+#session{background:#dfe8f2}
+.cmp{background:var(--hint)}
+.cmp .two{display:grid;gap:34px clamp(28px,5vw,80px);align-items:center}
+@media(min-width:900px){.cmp .two{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}}
+.cmp .txt{display:grid;gap:18px}
+.wipe{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 24px 60px -26px rgba(0,0,0,.45);aspect-ratio:680/690;max-width:560px;width:100%;margin-inline:auto;--p:50%;background:#fff}
+.wipe div{position:absolute;inset:0;background-size:100% auto}
+.wipe .b{clip-path:inset(0 0 0 var(--p))}
+.wipe::after{content:"";position:absolute;top:0;bottom:0;left:var(--p);width:4px;margin-left:-2px;background:var(--ink)}
+.ends{display:flex;justify-content:space-between;font-weight:600;max-width:560px;margin:14px auto 0}
+.cmp input{max-width:560px;display:block;margin-inline:auto}
+
+.plan{background:var(--dawn);color:#fff}
+.plan .two{display:grid;gap:36px clamp(28px,5vw,80px)}
+@media(min-width:900px){.plan .two{grid-template-columns:minmax(0,6fr) minmax(0,6fr)}}
+.pick{border:0;padding:0;margin:0 0 24px}
+.pick legend{font-weight:600;padding:0;margin-bottom:10px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{position:relative}
+.opts input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.opts span{display:flex;align-items:center;min-height:48px;padding:8px 18px;border:1.5px solid #8296b3;border-radius:10px;font-weight:500}
+.opts :checked+span{background:#fff;color:var(--ink);border-color:#fff}
+.opts :focus-visible+span{outline:3px solid #9cc3ff;outline-offset:3px}
+.out{align-self:center;display:grid;gap:14px}
+.out strong{font:600 clamp(74px,11vw,150px)/.72 var(--disp);display:block;padding-bottom:.06em}
+.bar{height:26px;border-radius:8px;background:rgba(255,255,255,.16);overflow:hidden}
+.bar i{display:block;height:100%;background:#ffd994;width:0;transition:width .7s cubic-bezier(.3,0,.1,1)}
+
+.hear{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));margin-top:clamp(32px,4vw,52px)}
+.hear>div{border-radius:18px;padding:28px 26px;display:grid;gap:14px;align-content:start;grid-template-rows:auto auto 1fr auto;justify-items:start}
+.hear h3{font:600 36px/.86 var(--disp)}
+.hear ul{margin:0;padding-left:20px;font-size:16.5px;display:grid;gap:5px;align-content:start}
+.h1{background:var(--ink);color:#fff}.h2{background:var(--rep)}.h3{background:var(--ok)}
+.asks{display:grid;gap:30px clamp(28px,5vw,80px)}
+@media(min-width:900px){.asks{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}}
+.emad .wrap{display:grid;gap:36px clamp(28px,5vw,80px)}
+@media(min-width:900px){.emad .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.emad header{grid-column:1/-1}}
+.emad{background:#eceef0}.emad header{display:grid;gap:18px;max-width:900px}
+.emad table{width:100%;border-collapse:collapse;font-size:16.5px;margin-top:14px}
+.emad td{padding:12px 0;border-top:1px solid #c3c7cc;vertical-align:top}.emad td:last-child{text-align:right;font-weight:600;white-space:nowrap;padding-left:14px}
+.emad td small{display:block;font-size:15px;color:var(--soft)}
+.emad .fine{margin-top:14px}
+.close{background:linear-gradient(#f3c08a,#ffe9cf)}
+.close .wrap{display:grid;gap:20px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="/"><img class="mark" src="/app/shared/icons/mark-bar.png" width="68" height="48" alt="">Tehfīz</a>
+<nav aria-label="Main"><a href="/teachers/">Teachers</a><a href="/#students">Students</a><a href="/#parents">Parents</a><a href="/#organisations">Organisations</a><a href="/professionals/" aria-current="page">Professionals</a><a href="/#puzzles">Puzzles</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="https://patreon.com/tehfiz">Support us</a></nav>
+<button class="menu" type="button" aria-expanded="false">Menu</button>
+<details class="signin"><summary>Sign in</summary><div>
+<a href="/app/student/?start=learner">I’m learning or revising as an adult<span>Sign in with Google</span></a>
+<a href="/app/student/">I have a code from my teacher<span>Code and 4-number PIN</span></a>
+<a href="/app/teacher/">I teach or listen<span>Sign in with Google</span></a>
+</div></details>
+</div></header>
+
+<main id="main">
+<section class="dawn" id="dawn"><div class="sky"><i></i><i></i></div>
+<div class="wrap"><div class="say"><h1>Your hifz needs a listener. Your day has half an hour.</h1>
+<div style="display:grid;gap:20px"><p class="lead">For adults who memorised some or all of the Quran and feel it slipping. Recite to someone on a call before work. They follow the mushaf, mark what slips, and month by month the weak pages come back.</p>
+<div class="acts"><a class="btn white" href="#hear">Find your listener</a><a class="btn alt" href="#session">See a session</a></div></div></div>
+<div><div class="q" aria-label="Surah Al-Qamar, verse 17, in the script of the Madinah mushaf"></div>
+<p class="mean">“We have made the Quran easy to remember. Is there anyone who will be mindful?” Al-Qamar, verse 17</p></div></div>
+<svg class="city" viewBox="0 0 1440 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#263b5a" opacity=".75" d="M0 300V170h60v-40h80v60h70V90h50v80h90v-50h70v70h60V60h16V30h8v30h16v130h80v-70h90v50h60V80h70v100h80v-60h60v40h90V70h60v110h80v-50h90V90h60v80h180v130z"/><path fill="#0e1828" d="M0 300V210h90v-60h110v80h60V130h120v100h40v-54h130v-60h22V96h16v20h22v114h70v-70h120v90h30v-60c0-34 30-46 40-66 10 20 40 32 40 66v60h30v-110h14v-40l8-16 8 16v40h14v110h40V140h100v70h70v-80h90v100h66v-70h64v-40h70v90h90v90z"/>
+<rect class="lamp" x="296" y="156" width="20" height="26"/><rect class="lamp on" x="120" y="170" width="13" height="17"/><rect class="lamp on" x="160" y="196" width="13" height="17"/><rect class="lamp on" x="340" y="190" width="13" height="17"/><rect class="lamp on" x="450" y="196" width="13" height="17"/><rect class="lamp on" x="520" y="160" width="13" height="17"/><rect class="lamp on" x="690" y="184" width="13" height="17"/><rect class="lamp on" x="740" y="214" width="13" height="17"/><rect class="lamp on" x="1130" y="164" width="13" height="17"/><rect class="lamp on" x="1170" y="196" width="13" height="17"/><rect class="lamp on" x="1290" y="156" width="13" height="17"/></svg>
+</section>
+
+<section class="band"><div class="wrap">
+<div class="fade" id="fade">
+<div class="txt"><h2>Nobody decides to lose their hifz</h2>
+<p class="lead">School ends, work starts, and the person who used to listen every day is gone. The wish to keep it stays. The listening doesn’t.</p>
+<p>Watch ten years pass, or take the slider and move it yourself. It is a picture, not a measurement, but most people who memorised young will know the shape of it.</p></div>
+<div><div class="juz" role="img" aria-label="Thirty juz, darker where the memory is strong"></div>
+<div class="range"><label for="yrs">Years since someone last listened to you</label><input id="yrs" type="range" min="0" max="10" step="1" value="6"><output for="yrs" aria-live="polite"></output><button class="pause" id="yrPlay" type="button" style="justify-self:start;padding-left:0">Pause</button></div></div>
+</div>
+<p class="hadith">The Prophet ﷺ told us to stay with the Quran, because it slips away faster than camels from their ropes.<a href="https://sunnah.com/bukhari:5033">From the hadith of Abu Musa, Sahih al-Bukhari 5033</a></p>
+</div></section>
+
+<section class="band" id="session"><div class="wrap"><div class="story" id="pro">
+<header><h2>A quarter past six, before the emails</h2><p class="lead">A session is a video call. You recite from memory, and the other person listens with the page open in Tehfīz, a free app that lets them mark each slip on its word. You have the app too, so you see what they marked.</p></header>
+<div><ol class="steps">
+<li><button type="button"><b>You recite, they follow</b><span>Around half a juz in thirty minutes. They mark each slip on its word, and how much help it took.</span></button></li>
+<li><button type="button"><b>It is waiting when you hang up</b><span>Open the app: how long it took, how many slips, and the pages themselves with the words marked.</span></button></li>
+<li><button type="button"><b>Two minutes on the train</b><span>The app blanks the page and asks only for the spots you missed.</span></button></li>
+<li><button type="button"><b>You can see all thirty</b><span>Each juz with a strength out of 100 and when it was last heard, so nothing goes quiet without you noticing.</span></button></li>
+</ol><button class="pause" type="button">Pause</button></div>
+<div class="stagebox"><div class="phone"><div class="screen" id="os"></div></div></div>
+</div></div></section>
+
+<section class="band cmp" id="record"><div class="wrap two">
+<div class="txt"><h2>Slowly better, and you can point to it</h2>
+<p class="lead">After every session the app gives each juz a strength from 0 to 100, from how often you slipped and how much help you needed. Here is one sample hafiz’s report, six weeks apart. Look at juz 7: 47 in November, 94 in December. Juz 15 went from 51 to 96.</p>
+<p>Not everything climbs. Juz 11 dropped, and the report says so. That is the one to recite next, and without a record it would be easy to miss.</p></div>
+<div><div class="wipe" id="wipe"><div class="a" role="img" aria-label="Revision rotation on 13 November"></div><div class="b" role="img" aria-label="Revision rotation on 24 December"></div></div>
+<div class="ends"><span>13 November</span><span>24 December</span></div>
+<label class="skip" for="wp">Compare the two reports</label><input id="wp" type="range" min="0" max="100" value="50" aria-label="Compare the two reports"></div>
+</div></section>
+
+<section class="band plan" id="plan"><div class="wrap two">
+<div><h2 style="margin-bottom:28px">How long is one round?</h2>
+<fieldset class="pick"><legend>How much do you hold?</legend><div class="opts" id="hold"></div></fieldset>
+<fieldset class="pick"><legend>Minutes a day</legend><div class="opts" id="mins"></div></fieldset>
+<fieldset class="pick" style="margin:0"><legend>Days a week</legend><div class="opts" id="days"></div></fieldset></div>
+<div class="out" aria-live="polite"><p class="lead">You would recite all of it in</p><strong id="wk"></strong><div class="bar"><i id="wb"></i></div><p id="wt"></p><p style="font-size:15px;opacity:.85">Counted at half a juz in thirty minutes. Rebuilding pages you have lost takes longer.</p></div>
+</div></section>
+
+<section class="band" id="hear"><div class="wrap">
+<h2>Three ways to be heard</h2>
+<p class="lead" style="margin-top:18px">You need a person who can follow the mushaf while you recite. We call them your listener. They don’t have to be a teacher, or a hafiz.</p>
+<div class="hear">
+<div class="h1"><h3>Recite to Emad</h3><p>“I built Tehfīz, and I listen to working huffaz in English or Urdu. I am not a hafiz myself. My job is to hear you accurately and keep the record.” Qazi Emaduddin</p><ul><li>Adult men</li><li>Thirty minutes, five days a week, or fewer</li><li>From £65 a month at the founding rate</li><li>First session free</li></ul><a class="btn white" href="https://docs.google.com/forms/d/e/1FAIpQLSfEPMsZIkD4jW5QrepyKcof3ZB9Z-UDMgQMyt2cjfUANCQqvw/viewform">Book a free hifz check</a></div>
+<div class="h2"><h3>Be matched with a teacher</h3><p>Tell us your level, languages and the times that suit your work. We look for someone by hand and introduce you.</p><ul><li>Women and men; ask for a male or female teacher</li><li>Tajweed, or an ijazah (a formal licence to teach), if that is what you want</li><li>You agree the times and any fee with them</li></ul><a class="btn" href="/app/student/?start=learner">Ask for a teacher</a></div>
+<div class="h3"><h3>Bring your own listener</h3><p>A friend from the masjid, your old teacher, your husband or wife. They mark in the teacher app, you see it in yours.</p><ul><li>Free for both of you</li><li>In person or on a call</li><li>Swap places and listen to them too</li></ul><a class="btn" href="/app/teacher/">Set up as a listener</a></div>
+</div>
+<p style="margin-top:22px" class="fine">Prefer to start alone? The app is free to <a href="/app/student/?start=learner">use on your own</a>: map what you hold and practise with the page hidden.</p>
+<div class="tip"><p>The app itself is free and has no adverts. Patreon helps with the running costs.</p><a href="https://patreon.com/tehfiz">Support on Patreon</a></div>
+</div></section>
+
+<section class="band emad" id="emad"><div class="wrap">
+<header><h2>If you recite to Emad</h2><p class="lead">You are not being taught. You are being heard. I studied in a madrasah and I follow Arabic closely. I catch the word you softened and the ayah you slid past, and I am there again tomorrow.</p></header>
+<div id="times"><h3>Times, shown in your own time zone</h3><table>
+<tr><td>UK and Ireland<small>After fajr, before work</small></td><td>05:30 to 07:00</td></tr>
+<tr><td>US East, US Central and Toronto<small>After fajr</small></td><td>05:30 to 07:00</td></tr>
+<tr><td>US West<small>After fajr</small></td><td>06:00 to 07:30</td></tr>
+<tr><td>Gulf<small>After fajr</small></td><td>05:00 to 06:30</td></tr>
+<tr><td>Sydney and Melbourne<small>Evening, after isha</small></td><td>20:30 to 22:00</td></tr></table><p class="fine">Fajr moves through the year, and the slot moves with it.</p></div>
+<div id="cost"><h3>Cost each month, five sessions a week</h3><table>
+<tr><td>United Kingdom<small>Standard rate £130</small></td><td>£65</td></tr>
+<tr><td>US and Canada<small>Standard rate $175</small></td><td>$87</td></tr>
+<tr><td>Australia<small>Standard rate A$260</small></td><td>A$130</td></tr></table><p class="fine">This is the founding rate, half price while I am starting out. No joining fee, contract or notice period. Fewer days cost less. Pay monthly by bank transfer through Wise.</p></div>
+</div></section>
+
+<section class="band"><div class="wrap asks"><h2>What people ask first</h2><div>
+<details class="faq"><summary>I have forgotten most of it. Is it too late?</summary><p>No. It is the most common place to start from. You only need to know where to open the mushaf, and a free check will tell you what is still there.</p></details>
+<details class="faq"><summary>I never finished. Is this for me?</summary><p>Yes. Five juz kept well are worth keeping. Everything here works on the part you hold.</p></details>
+<details class="faq"><summary>My week is never the same twice</summary><p>Pick the days you can honestly keep, even if that is two. Lessons can be moved, and the calendar in the app moves with them, in your own time zone when you travel.</p></details>
+<details class="faq"><summary>Will anyone I know find out how much I have lost?</summary><p>Only you and the person listening see your record. You can download it or delete it yourself at any time.</p></details>
+<details class="faq" id="taraweeh"><summary>I am leading taraweeh this Ramadan</summary><p>Ramadan is expected around 8 February 2027. Half an hour, five days a week, covers about ten juz a month, so start with the ones you trust least. Say so when you book.</p></details>
+<details class="faq"><summary>What if I miss a session?</summary><p>With Emad, it is credited and you find another slot that week. With a matched teacher, agree this together at the start.</p></details>
+<details class="faq"><summary>Is tajweed corrected too?</summary><p>Mistakes in how letters are pronounced and held (makhraj, madd, ghunnah and qalqalah) are marked, so you can see what recurs. To be taught tajweed or work towards an ijazah you want a qari, a teacher of recitation, so ask to be matched with one.</p></details>
+</div></div></section>
+
+<section class="band close" id="start"><div class="wrap"><h2>Find out what you still hold</h2><p class="lead">Thirty minutes, free. You recite from pages picked at random, every slip is marked, and the report is yours whatever you decide next.</p><div class="acts"><a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSfEPMsZIkD4jW5QrepyKcof3ZB9Z-UDMgQMyt2cjfUANCQqvw/viewform">Book a free hifz check</a><a class="btn alt" href="mailto:contact@tehfiz.com?subject=Keeping%20my%20hifz">contact@tehfiz.com</a></div></div></section>
+</main>
+<footer class="end"><div class="wrap"><a class="brand" href="/"><img src="/site/img/icon.png?v=2" width="32" height="32" alt="">Tehfīz</a><a href="/">Homepage</a><a href="/teachers/">Teachers</a><a href="/puzzles/">Puzzles</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="https://www.instagram.com/tehfiz.hifz/">Instagram</a><a class="give" href="https://patreon.com/tehfiz">Support on Patreon</a><a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a><p class="fine" style="color:inherit;width:100%;max-width:none">The screens on this page are the real app, with a sample hafiz.</p></div></footer>
+
+<script src="/site/ayah-professionals.js?v=1"></script>
+<script src="/site/site.js?v=3"></script>
+<script>
+{
+const openHash=()=>{const d=location.hash.length>1&&document.getElementById(location.hash.slice(1));if(d&&d.tagName==='DETAILS')d.open=true};
+addEventListener('hashchange',openHash);openHash();
+/* Dawn: one recitation, once, on opening. */
+const dawn=document.getElementById('dawn'),dw=drawAyah(dawn.querySelector('.q'),'qamar17');
+if(CALM)dawn.classList.add('up');else{dw.forEach(e=>e.classList.add('dim'));setTimeout(()=>dawn.classList.add('up'),300);dw.forEach((e,k)=>setTimeout(()=>e.classList.remove('dim'),700+k*1050));}
+
+/* Hifz without a listener: an illustration. How many of ten years each juz lasts. */
+const LAST={30:40,29:15,28:9,1:16,2:8,3:6,18:9,19:7,15:8,16:7,17:6,26:6,27:7,4:5,5:4.4,25:4.6,24:4.2,23:4.5,20:5,21:4.6,22:4.4,14:5,13:4.4,12:5.4,11:3.6,10:3.4,9:3.2,8:3.4,7:3.2,6:3.6};
+const jz=document.querySelector('.juz'),yr=document.getElementById('yrs'),yo=document.querySelector('.range output');
+jz.innerHTML=Array.from({length:30},(_,i)=>`<span>${i+1}</span>`).join('');
+const SAY=['The year you finished. Someone hears you every day.','A year on. You can still feel all of it, and some pages need a second look.','Two years. The middle juz take a few tries now.','Three years. You have stopped volunteering to recite.','Four years. The middle has gone quiet.','Five years. You lead with what you are sure of.','Six years. Juz 30 is there, the start of Al-Baqarah is mostly there, and you avoid finding out about the rest.','Seven years. You open the mushaf where it feels safe.','Eight years. Whole surahs need the page in front of you.','Nine years. You tell people you used to know it.','Ten years. The last juz is still yours. The rest is not gone: pages you once knew usually come back faster than new ones.'];
+const fade=()=>{const y=+yr.value;[...jz.children].forEach((e,i)=>{const v=1/(1+Math.pow(y/LAST[i+1],2.6));e.style.setProperty('--v',v.toFixed(3));e.style.setProperty('--c',v>.42?'#fff':'#50565e')});const say=SAY[Math.round(y)];if(yo.textContent!==say)yo.textContent=say};
+yr.addEventListener('input',fade);fade();
+/* It moves by itself while on screen: ten years, a pause, then again. Touching the slider, a key on it, or the
+   button hands it over for good. Nothing moves by itself for visitors who asked for less motion. */
+const yb=document.getElementById('yrPlay');
+if(CALM)yb.hidden=true;
+else{let auto=true,seen=false,raf=0,t0=0,y0=0;const RUN=15000,HOLD=2200;
+ const tick=t=>{const e=t-t0;yr.value=Math.min(10,e/RUN*10);fade();if(e>RUN+HOLD)t0=t;raf=requestAnimationFrame(tick)};
+ const play=()=>{cancelAnimationFrame(raf);if(auto&&seen){t0=performance.now()-(+yr.value%10)/10*RUN;raf=requestAnimationFrame(tick)}};
+ const set=a=>{if(a===auto)return;auto=a;yr.step=a?'any':1;if(!a)yr.value=Math.round(yr.value);yo.setAttribute('aria-live',a?'off':'polite');yb.textContent=a?'Pause':'Play it again';fade();play()};
+ yr.step='any';yr.value=0;yo.setAttribute('aria-live','off');fade();
+ yr.addEventListener('pointerdown',()=>set(false));yr.addEventListener('keydown',e=>{if(e.key!=='Tab')set(false)});yb.addEventListener('click',()=>{if(!auto&&+yr.value>=10)yr.value=0;set(!auto)});
+ new IntersectionObserver(e=>{const n=e.at(-1).isIntersecting;if(n!==seen){seen=n;play()}},{threshold:.4}).observe(jz);}
+
+story(document.getElementById('pro'),screens(document.getElementById('os'),[
+ {img:'o-page',alt:'A page of Al-Isra with a marked word'},
+ {img:'o-last',alt:'Last lesson: today, 31 minutes, 3 mistakes',z:1.15,x:.5,y:.75},
+ {img:'s-hide',alt:'A hidden page with one spot asked for',tap:[.62,.955]},
+ {img:'o-now',alt:'All thirty juz with a strength and when each was last heard'}]));
+
+/* Two real reports, one wiped over the other */
+const wipe=document.getElementById('wipe');
+wipe.querySelector('.a').style.cssText='background-image:url(/site/img/o-nov-crop.webp)';
+wipe.querySelector('.b').style.cssText='background-image:url(/site/img/o-now-crop.webp)';
+const wp=document.getElementById('wp');wp.addEventListener('input',()=>wipe.style.setProperty('--p',(100-wp.value)+'%'));
+wipe.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){const r=wipe.getBoundingClientRect(),p=(e.clientX-r.left)/r.width*100;wipe.style.setProperty('--p',p+'%');wp.value=100-p}});
+
+/* One round: 30 minutes = half a juz */
+const F={hold:[['5 juz',5],['10 juz',10],['20 juz',20],['All 30',30]],mins:[['15',15],['30',30],['45',45],['60',60]],days:[['2',2],['3',3],['5',5],['7',7]]},V={hold:30,mins:30,days:5};
+const plan=()=>{const per=V.mins/60*V.days,w=Math.ceil(V.hold/per);document.getElementById('wk').textContent=w+(w===1?' week':' weeks');
+ document.getElementById('wb').style.width=Math.min(100,w/52*100)+'%';const r=Math.floor(52/w);
+ document.getElementById('wt').textContent=(r>1?`That is every page heard ${r} times in a year`:r===1?'That is every page heard once in a year':'That is a little over a year for one round')+`, about ${per%1?per.toFixed(1):per} juz a week.`};
+for(const k in F){const h=document.getElementById(k);h.innerHTML=F[k].map(([t,v])=>`<label><input type="radio" name="${k}" id="${k}-${v}" value="${v}" ${v===V[k]?'checked':''}><span>${t}</span></label>`).join('');h.addEventListener('change',e=>{V[k]=+e.target.value;plan()})}
+plan();
+}
+</script>
+</body>
+</html>

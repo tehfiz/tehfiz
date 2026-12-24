@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   name-sync.js — TehfizNameSync — n6
-   Loaded by the teacher app from /app/teacher/name-sync.js?v=n6, after the
+   name-sync.js — TehfizNameSync — n7
+   Loaded by the teacher app from /app/teacher/name-sync.js?v=n7, after the
    TehfizSync module.
 
    n4: when #tnsBox has the class tns-compact (the Students list, v4_349) it
@@ -39,6 +39,12 @@
    zone could wipe the name everywhere.)
    Students removed from this device are left alone in the Drive copy.
 
+   n7: bill-to names and payment details from Invoices go with the names, in a
+   file of their own in the same folder (tehfiz-invoice-names.json): they too
+   are other people's names, or the teacher's bank account, so not for the
+   Tehfiz server. What changed here since the two last agreed goes up; anything
+   else comes from the Drive.
+
    Self-contained:
      namespace      TehfizNameSync
      localStorage   tehfiz_names_*
@@ -50,7 +56,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_NAMESYNC_VERSION = 'n6';
+const TEHFIZ_NAMESYNC_VERSION = 'n7';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const FILE_NAME = 'tehfiz-student-names.json';
@@ -66,6 +72,7 @@ const K = {
   asks: 'tehfiz_names_asks',    // {studentId: {mine, theirs, code}} waiting for the teacher
   dirty: 'tehfiz_names_dirty',  // '1' when local changes are waiting
   file: 'tehfiz_names_file',    // Drive file id
+  inv: 'tehfiz_names_inv',      // n7: {file, b: {studentId: name}, p: payment details} last agreed for invoices
   onAt: 'tehfiz_names_on_at',   // when this device last turned it on/off (ms)
   optout: 'tehfiz_names_optout',// email: "not on this device", so no offer
 };
@@ -211,7 +218,7 @@ async function readRemote(id) {
   }
 }
 
-async function writeRemote(id, doc) {
+async function writeRemote(id, doc, name = FILE_NAME) {
   const body = JSON.stringify(doc);
   if (id) {
     await drive(`${UPLOAD}/files/${encodeURIComponent(id)}?uploadType=media`, {
@@ -222,13 +229,13 @@ async function writeRemote(id, doc) {
   const boundary = 'tns' + randomState();
   const multipart =
     `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n` +
-    JSON.stringify({ name: FILE_NAME, parents: ['appDataFolder'], mimeType: 'application/json' }) +
+    JSON.stringify({ name, parents: ['appDataFolder'], mimeType: 'application/json' }) +
     `\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${boundary}--`;
   const r = await drive(`${UPLOAD}/files?uploadType=multipart&fields=id`, {
     method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body: multipart,
   });
   const j = await r.json();
-  put(K.file, j.id);
+  if (name === FILE_NAME) put(K.file, j.id);
   return j.id;
 }
 
@@ -362,6 +369,7 @@ async function run() {
     put(K.dirty, null);
     put(K.last, { at: Date.now(), n: Object.keys(out).length });
     setStatus('', false);
+    await runInv();
     if (changedLocal) toast(changedLocal + ' name' + (changedLocal === 1 ? '' : 's') + ' updated from your Google Drive');
   } catch (e) {
     if (e.code === 'token') setStatus('Tap Sync now to reconnect to Google Drive.', false);
@@ -373,6 +381,37 @@ async function run() {
 }
 function rec(n, z, c, nt, zt) {
   return { n, c: c || '', at: Math.max(nt, zt), nt, zt, ...(z ? { z } : {}) };
+}
+
+/* ── n7: the names and payment details on invoices ──────────────────── */
+const INV_FILE = 'tehfiz-invoice-names.json', L_BILL = 'tehfiz_inv_billto', L_PAY = 'tehfiz_inv_payment';
+const plain = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? o : {});
+async function findInv() {
+  const q = encodeURIComponent(`name='${INV_FILE}' and trashed=false`);
+  const j = await (await drive(`${DRIVE}/files?spaces=appDataFolder&q=${q}&fields=files(id)&orderBy=modifiedTime desc`)).json();
+  return j.files && j.files[0] ? j.files[0].id : null;
+}
+async function runInv(again) {
+  const A = plain(get(K.inv, null)), bill = plain(get(L_BILL, null)), pay = plain(get(L_PAY, null)), eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const id = A.file || await findInv();
+  let R = null;
+  if (id) {
+    try { R = await (await drive(`${DRIVE}/files/${encodeURIComponent(id)}?alt=media`)).json(); }
+    catch (e) { if (e.status !== 404) throw e; put(K.inv, { ...A, file: null }); if (!again) await runInv(true); return; }   // the file is gone: another, or a new one
+  }
+  const base = R ? plain(A.b) : {};           // no file: nothing was agreed, so nothing here counts as deleted there
+  const rb = plain(R && R.billto), rp = plain(R && R.payment), out = {};
+  new Set([...Object.keys(rb), ...Object.keys(bill)]).forEach((sid) => {
+    const l = bill[sid] || '', r = rb[sid] || '', b = base[sid] || '';
+    const v = l === r ? l : (l !== b ? (l || (r === b ? '' : r)) : r);      // changed here since: ours, but a blank never replaces a newer name
+    if (v) out[sid] = v;
+  });
+  const p = eq(pay, rp) ? rp : !Object.keys(rp).length ? pay : (Object.keys(pay).length && A.p && !eq(pay, A.p)) ? pay : rp;
+  if (!eq(out, bill)) put(L_BILL, out);
+  if (!eq(p, pay)) put(L_PAY, p);
+  let file = id;
+  if ((!R || !eq(out, rb) || !eq(p, rp)) && (id || Object.keys(out).length || Object.keys(p).length)) file = await writeRemote(id, { type: 'tehfiz-invoice-names', version: 1, updated: Date.now(), billto: out, payment: p }, INV_FILE);
+  put(K.inv, { file, b: out, p });
 }
 
 /* ── n6: two names for one student: the teacher chooses ──────────────── */
@@ -426,8 +465,8 @@ function schedulePush() {
 }
 
 async function removeFromDrive() {
-  const id = await findFile();
-  if (id) await drive(`${DRIVE}/files/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  for (const id of [await findFile(), await findInv()]) if (id) await drive(`${DRIVE}/files/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  put(K.inv, null);
   put(K.file, null); put(K.base, null); put(K.asks, null); put(K.last, null);
 }
 
@@ -535,7 +574,7 @@ function render() {
       '<div class="tns-card">' +
         '<div class="tns-h">Keep names on all your devices</div>' +
         '<p class="tns-p">Names are stored on this device only. Turn on sync to also keep them in a private ' +
-        'Tehfīz folder in <strong>your own Google Drive</strong>, so they appear on any device you sign in on. ' +
+        'Tehfīz folder in <strong>your own Google Drive</strong>, so they appear on any device you sign in on, with the “bill to” names and payment details from Invoices. ' +
         'Tehfīz’s server still never receives them, and the folder can’t see anything else in your Drive.</p>' +
         '<div class="tns-row"><button type="button" class="tsy-btn tns-pri" data-tns="on">Turn on name sync</button>' +
         '<span class="tns-status" id="tnsStatus"></span></div>' +
@@ -631,6 +670,11 @@ document.addEventListener('click', (e) => {
 window.addEventListener('tehfiz:names-changed', () => {
   if (!isOn()) return;
   if (noteChanges()) { if (token()) schedulePush(); else setStatus('Changes waiting — tap Sync now.', false); }
+});
+
+window.addEventListener('tehfiz:invoice-names', () => {   // n7
+  if (!isOn()) return;
+  if (token()) schedulePush(); else setStatus('Changes waiting — tap Sync now.', false);
 });
 
 /* Fill the box whenever the Students panel re-renders it. */

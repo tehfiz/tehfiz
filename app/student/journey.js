@@ -1,6 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   journey.js — TehfizJourney — j12
-   Loaded by the student viewer only, from /app/student/journey.js?v=j12.
+   journey.js — TehfizJourney — j14
+   Loaded by the student viewer only, from /app/student/journey.js?v=j14.
+
+   j13: a parent reads it in their child's name; with no teacher it offers
+   Practice and Find a teacher in place of empty reminders and reports.
 
    j12: the saved plan remembers whose it is, so opening another child's
    record never shows the last one's lessons; next(), status(), firstTarget()
@@ -66,7 +69,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_JOURNEY_VERSION = 'j12';
+const TEHFIZ_JOURNEY_VERSION = 'j14';
 const KEY_PLAN = 'tehfiz_journey_plan';
 const REFRESH_MS = 5 * 60 * 1000;
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -149,6 +152,14 @@ function onMapEdit(pages, recentAuto, ayahs) {
 }
 function setSaveNote(t) { saveNote = t; const el = $('tjyMapSave'); if (el) el.textContent = t; }
 
+/* j13: whose record this is. n = the child's name when a parent has it open;
+   alone = nobody teaches this record yet. */
+function whose() {
+  const L = window.TehfizLearner, r = !review() && L && L.current ? L.current() : null;
+  return { r, n: r && r.kind !== 'self' ? r.label : '', alone: !!r && !r.teachers };
+}
+/* "Your teacher", or "Maryam’s teacher" */
+function teacherText() { const n = whose().n; return n ? n + '’s teacher' : 'Your teacher'; }
 function TT() { return window.TehfizTime || null; }
 /* Each teacher's next lesson (one under way still counts), soonest first. */
 function upcoming() {
@@ -228,16 +239,16 @@ function planRows(plan) {
 function lessonCard(l, many) {
   if (Array.isArray(l.plan) && l.plan.length) {
     return '<div class="tjy-card tjy-nl">' +
-      '<div class="tjy-who"><span>' + esc(l.teacher || 'Your teacher') + '</span><span>' + (l.len ? l.len + ' min' : '') + '</span></div>' +
+      '<div class="tjy-who"><span>' + esc(l.teacher || teacherText()) + '</span><span>' + (l.len ? l.len + ' min' : '') + '</span></div>' +
       '<div class="tjy-big">' + esc(dayText(l.at)) + ' \u00b7 ' + esc(timeText(l.at)) + '</div>' + planRows(l.plan) +
       (l.note ? '<div class="tjy-mut">' + esc(l.note) + '</div>' : '') + '</div>';
   }
   const rows = [['New', l.new], ['Recent', l.recent], ['Old', l.old]].filter(([, v]) => v && String(v).trim());
   return '<div class="tjy-card tjy-nl">' +
-    '<div class="tjy-who"><span>' + esc(l.teacher || 'Your teacher') + '</span><span>' + (l.len ? l.len + ' min' : '') + '</span></div>' +
+    '<div class="tjy-who"><span>' + esc(l.teacher || teacherText()) + '</span><span>' + (l.len ? l.len + ' min' : '') + '</span></div>' +
     '<div class="tjy-big">' + esc(dayText(l.at)) + ' · ' + esc(timeText(l.at)) + '</div>' +
     (rows.length ? '<div class="tjy-kv">' + rows.map(([k, v]) => '<span>' + k + '</span><span>' + goLink(v) + '</span>').join('') + '</div>'
-      : '<div class="tjy-mut">' + (l.set ? '' : 'From your lesson days. ') + 'Your teacher hasn’t said what it covers yet.</div>') +
+      : '<div class="tjy-mut">' + (l.set ? '' : 'From the lesson days. ') + esc(teacherText()) + ' hasn’t said what it covers yet.</div>') +
     (l.note ? '<div class="tjy-mut">' + esc(l.note) + '</div>' : '') +
   '</div>';
 }
@@ -272,19 +283,29 @@ function mapHtml() {
   const s = M.summary(pages);
   if (canEdit()) {
     return '<div class="tjy-h">Memorisation' + (s.memorised ? ' · ' + esc(s.text) : '') + '</div>' +
-      '<div class="tjy-card tjy-pad"><span class="tjy-mut">Mark what you have memorised: tap a juz, then its pages. ' +
-        'Your teacher takes this over if you join one.</span>' +
+      '<div class="tjy-card tjy-pad"><span class="tjy-mut">Mark what ' + (whose().n ? esc(whose().n) + ' has' : 'you have') + ' memorised: tap a juz, then its pages. ' +
+        'A teacher takes this over once ' + (whose().n ? 'there is' : 'you have') + ' one.</span>' +
         '<div id="tjyMap"></div><span class="tjy-mut" id="tjyMapSave" aria-live="polite">' + esc(saveNote) + '</span></div>';
   }
   if (!s.memorised) {
     return '<div class="tjy-h">Memorisation</div><div class="tjy-card tjy-pad"><span class="tjy-mut">' +
-      (review() ? 'Nothing marked on the map yet.' : 'Your teacher hasn’t marked what you’ve memorised yet.') + '</span></div>';
+      (review() ? 'Nothing marked on the map yet.' : esc(teacherText()) + ' hasn’t marked what ' + (whose().n ? 'they’ve' : 'you’ve') + ' memorised yet.') + '</span></div>';
   }
   const extra = [s.recentJuz.length ? 'Recent: Juz ' + s.recentJuz.join(', ') : '', s.newAt ? 'New lesson: ' + M.newText(s) : '']
     .filter(Boolean).join(' · ');
   return '<div class="tjy-h">Memorisation · ' + esc(s.text) + '</div>' +
     '<div class="tjy-card tjy-pad">' + (extra ? '<span class="tjy-mut">' + esc(extra) + '</span>' : '') +
       '<div id="tjyMap"></div><span class="tjy-mut" id="tjyMapHint">Tap a juz to see its pages, then a page to go to it.</span></div>';
+}
+/* No teacher: what there is to do meanwhile. */
+function aloneHtml(w) {
+  const reqs = window.TehfizLearner.requests ? window.TehfizLearner.requests() : null;
+  const q = reqs && reqs.find((x) => x.status === 'open' && x.student_id === w.r.id);
+  const row = (act, t, s) => '<button type="button" class="tjy-btn tjy-prog" data-tjy="' + act + '">' + t + '<small>' + s + '</small></button>';
+  return '<div class="tjy-h">What to do now</div>' +
+    (window.TehfizPractice ? row('practice', 'Practice', 'Hide the words, recite and check') : '') +
+    row('request', 'Find a teacher', q ? 'Request sent on ' + esc(new Date(q.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long' }))
+      : 'Someone to listen to ' + (w.n ? esc(w.n) : 'you') + ' regularly. Lessons then show here');
 }
 function bodyHtml() {
   if (state === 'signedout' && !plan) {
@@ -298,33 +319,34 @@ function bodyHtml() {
   }
   const up = upcoming();
   const many = (plan.timetables || []).length > 1;
+  const w = whose(), had = typeof savedSessions !== 'undefined' && savedSessions.length > 0;
   return '<div class="tjy-col">' +
+      (w.alone && !up.length ? aloneHtml(w) :
       '<div class="tjy-h">Next lesson</div>' +
       (up.length ? up.map((l) => lessonCard(l, many)).join('')
         : '<div class="tjy-card tjy-pad"><span class="tjy-mut">' + (review() ? 'No next lesson set yet.'
-            : canEdit() ? 'You’re practising on your own. Lessons show here once you have a teacher.'
-            : 'Your teacher hasn’t set your next lesson yet.') + '</span></div>') +
+            : esc(teacherText()) + ' hasn’t set ' + (w.n ? 'the' : 'your') + ' next lesson yet.') + '</span></div>')) +
       comingHtml() +
       daysHtml() +
-      (!review() && window.TehfizCalLink && state !== 'signedout'
+      (!review() && window.TehfizCalLink && state !== 'signedout' && !(w.alone && !(plan.timetables || []).length)
         ? '<div class="tjy-h">Reminders</div>' +
           (plan.calendar_reset
             ? '<div class="tjy-card tjy-pad tjy-calreset"><b>Your calendar link was reset</b>' +
-              '<span>Your teacher changed your code or reset your PIN, so the old calendar link stopped working. ' +
+              '<span>The code, the PIN or who can see this record changed, so the old calendar link stopped working. ' +
               'Lessons already in your calendar will stop updating. Add your calendar again to keep getting reminders.</span>' +
               '<button type="button" class="tjy-btn pri" data-tjy="callink">Add it again</button></div>'
             : '') +
-          '<button type="button" class="tjy-btn tjy-prog" data-tjy="callink">📅 Get reminders in your calendar<small>Your lessons in your phone’s calendar, with a reminder before each one</small></button>'
+          '<button type="button" class="tjy-btn tjy-prog" data-tjy="callink">📅 Get reminders in your calendar<small>' + (w.n ? esc(w.n) + '’s' : 'Your') + ' lessons in your phone’s calendar, with a reminder before each one</small></button>'
         : '') +
-      '<div class="tjy-h">Progress</div>' +
-      '<button type="button" class="tjy-btn tjy-prog" data-tjy="progress">📈 Progress report<small>Every mistake, how each part is holding up, and what to work on next</small></button>' +
+      (!had && !review() ? '' : '<div class="tjy-h">Progress</div>' +
+      '<button type="button" class="tjy-btn tjy-prog" data-tjy="progress">📈 Progress report<small>Every mistake, how each part is holding up, and what to work on next</small></button>') +
       (state === 'error' ? '<div class="tjy-mut tjy-stale">Offline — showing what was saved ' + esc(agoText(plan.at)) + '.</div>' : '') +
     '</div>' +
     '<div class="tjy-col tjy-colmap">' + mapHtml() + '</div>';
 }
 function rootHtml() {
   return '<div class="tjy-ov" role="dialog" aria-modal="true" aria-labelledby="tjyTitle">' +
-    '<div class="tjy-head"><b id="tjyTitle">' + (review() ? 'Journey' : 'My journey') + '</b>' +
+    '<div class="tjy-head"><b id="tjyTitle">' + (review() ? 'Journey' : whose().n ? esc(whose().n) + '’s journey' : 'My journey') + '</b>' +
       '<button type="button" class="tjy-x" data-tjy="close" aria-label="Close">✕</button></div>' +
     '<div class="tjy-body" id="tjyBody"><div class="tjy-grid">' + bodyHtml() + '</div></div></div>';
 }
@@ -335,11 +357,11 @@ function stripHtml() {
   const what = p0 ? (p0.mode === 'spot' ? 'Spot test ' : stageName(p0.type) + ' ') + (p0.label || p0.text || p0.start || '')
     : l.new ? 'New ' + l.new : l.recent ? 'Recent ' + l.recent : '';
   const t = p0 && p0.start ? { key: p0.start } : target(l.new || l.recent);
-  return '<button type="button" class="tjy-sopen" data-tjy="open" aria-label="Open My journey">' +
+  return '<button type="button" class="tjy-sopen" data-tjy="open" aria-label="Open the journey">' +
       '<b>Next lesson</b><span class="tjy-when">' + esc(dayText(l.at)) + ' ' + esc(timeText(l.at)) + '</span></button>' +
     (what ? (t ? '<button type="button" class="tjy-go tjy-swhat" data-tjy="go" ' + (t.key ? 'data-k="' + esc(t.key) + '"' : t.page ? 'data-p="' + t.page + '"' : 'data-j="' + t.juz + '"') + ' title="Go to it in the mushaf">' + esc(what) + '</button>'
               : '<span class="tjy-swhat">' + esc(what) + '</span>') : '') +
-    '<button type="button" class="tjy-schev" data-tjy="open" aria-label="Open My journey">›</button>';
+    '<button type="button" class="tjy-schev" data-tjy="open" aria-label="Open the journey">›</button>';
 }
 function renderStrip() {
   const s = $('tjyStrip');
@@ -416,6 +438,8 @@ function onClick(e) {
     if (a === 'go') { e.stopPropagation(); return go(t); }
     if (a === 'retry') return fetchPlan();
     if (a === 'login') { close(); if (window.TehfizClaim) window.TehfizClaim.open(); return; }
+    if (a === 'practice') { close(true); window.TehfizPractice.home(); return; }
+    if (a === 'request') { const r = whose().r; close(); if (r) window.TehfizLearner.openFor('request', r.id); return; }
     if (a === 'callink') { openCalLink(); return; }
     if (a === 'progress') { close(true); if (typeof window.openReview === 'function') window.openReview(); return; }
     return;
@@ -436,11 +460,11 @@ function openCalLink() {
     // j8: a new link (or none at all) settles the "link was reset" notice.
     onLink: () => { if (plan && plan.calendar_reset) { plan.calendar_reset = false; render(); } },
     title: 'Get reminders in your calendar',
-    intro: 'Your lesson times show in your phone’s calendar, and it reminds you before each one.',
+    intro: (whose().n ? whose().n + '’s' : 'Your') + ' lesson times show in your phone’s calendar, and it reminds you before each one.',
     file: {
       label: 'Just add my weekly lessons', button: 'Add weekly lessons',
       note: 'Adds your regular weekly times once, with the reminder above. It won’t follow later changes.',
-      empty: 'Your teacher hasn’t set weekly lesson days yet.',
+      empty: teacherText() + ' hasn’t set weekly lesson days yet.',
       build: (alarm) => ({ name: 'quran-lessons.ics',
         text: window.TehfizCalLink.weeklyIcs({ name: 'Quran lessons', timetables: (plan && plan.timetables) || [], alarm }) }),
     },

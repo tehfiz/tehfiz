@@ -1,309 +1,199 @@
 <!DOCTYPE html>
-<!-- Tehfīz help page — v0_5 (17 Nov 2026; sign-in line 23 Dec). Generated once; edit by hand from here.
-     v0_5: a search box; past mistakes, weak-place spots, editing a sent lesson, tour topics. -->
+<!-- Tehfīz help page, v0_15 (larger logo), was v0_14 (the new logo), was v0_13 (24 Dec 2026: what is on all your devices. v0_12: the basics first, then each section in the order things are needed; what Tehfīz is and what its words mean; step-by-step start guides, and moving from a code to Google. Before: split into teachers, students, parents, organisations and everyone; new answers for adults on their own, practice, puzzles and parents; the look of the new homepage). Edit by hand from here. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Help and FAQ — Tehfīz</title>
-<link rel="icon" type="image/png" sizes="32x32" href="/app/shared/icons/teacher-32.png">
-<meta name="description" content="How to use Tehfīz: getting started, marking a hifz lesson, sending it to a student, the memorisation map, calendar, invoices, privacy and installing the app.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help for teachers, students and parents | Tehfīz</title>
+<meta name="description" content="Help for Tehfīz: teachers marking hifz lessons, students and adults memorising on their own, parents following a child, and schools. Signing in, practice, reports, privacy and more.">
+<meta name="theme-color" content="#17191c">
+<link rel="icon" type="image/png" sizes="32x32" href="/app/shared/icons/teacher-32.png?v=2">
+<link rel="apple-touch-icon" href="/app/shared/icons/teacher-180.png?v=2">
 <link rel="canonical" href="https://tehfiz.com/help/">
 <meta property="og:type" content="article">
 <meta property="og:site_name" content="Tehfīz">
 <meta property="og:url" content="https://tehfiz.com/help/">
-<meta property="og:title" content="Help and FAQ — Tehfīz">
-<meta property="og:description" content="Getting started, marking a lesson, sending it, the memorisation map, calendar, invoices, privacy and installing the app.">
-<meta property="og:image" content="https://tehfiz.com/og-home-3.jpg">
+<meta property="og:title" content="Help for teachers, students and parents | Tehfīz">
+<meta property="og:description" content="Help for Tehfīz: teachers marking hifz lessons, students and adults memorising on their own, parents following a child, and schools. Signing in, practice, reports, privacy and more.">
+<meta property="og:image" content="https://tehfiz.com/og-home-5.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Tehfīz — mark a hifz lesson on the mushaf itself.">
-<meta name="twitter:image" content="https://tehfiz.com/og-home-3.jpg">
+<meta property="og:image:alt" content="Tehfīz. Hifz is kept by being heard.">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://tehfiz.com/og-home-5.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Amiri&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Markazi+Text:wght@500..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site/site.css?v=5">
 <style>
-*,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:#f5f5f3;color:#17191c;font:400 17px/1.6 'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif}
-a{color:#17191c}a:hover{color:#3f444b}
-:focus-visible{outline:2px solid #6ea8fe;outline-offset:2px}
-header{background:#17191c;color:#e8e9ea}
-header nav{max-width:860px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;gap:12px 24px}
-header a{color:#d6d8dc;text-decoration:none;font-size:15px;padding:10px 0}
-header a:hover,footer a:hover{color:#fff}
-header .brand{color:#fff;font-size:20px;font-weight:600;margin-right:auto}
-header .brand span{font-family:'Amiri',serif;font-weight:400;color:#b6bac1}
-header .cta{background:#fff;color:#17191c;font-weight:600;padding:10px 18px;border-radius:8px}
-header .cta:hover{color:#17191c;background:#ecece8}
-main{max-width:860px;margin:0 auto;padding:clamp(32px,6vw,56px) 24px 80px}
-.eyebrow{font:400 12px 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#626973;margin:0 0 10px}
-h1{font-size:clamp(30px,6vw,44px);line-height:1.12;font-weight:600;margin:0 0 14px}
-.lede{color:#3f444b;margin:0 0 28px;max-width:640px}
-.toc{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.toc a{display:block;padding:9px 14px;border:1px solid #dcdcd7;border-radius:8px;background:#fff;text-decoration:none;font-size:15px;font-weight:500}
-.toc a:hover{border-color:#17191c;color:#17191c}
-section{padding-top:44px;scroll-margin-top:8px}
-h2{font-size:clamp(22px,4vw,26px);line-height:1.2;font-weight:600;margin:0 0 14px}
-details{background:#fff;border:1px solid #dcdcd7;border-radius:10px;margin:0 0 8px}
-summary{cursor:pointer;padding:14px 44px 14px 18px;font-weight:600;list-style:none;position:relative;min-height:48px}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"+";position:absolute;right:18px;top:12px;font:400 22px/1.2 'IBM Plex Mono',monospace;color:#626973}
-details[open] summary::after{content:"\2212"}
-.a{padding:0 18px 16px;color:#3f444b}
-.a p{margin:0 0 10px}.a>*:last-child{margin-bottom:0}
-.a ol,.a ul{margin:0 0 10px;padding-left:22px}.a li{margin:0 0 6px}
-.a b{color:#17191c;font-weight:600}
-code,kbd{font:500 .88em 'IBM Plex Mono',monospace;background:#ecece8;border:1px solid #dcdcd7;border-radius:5px;padding:1px 6px;color:#17191c}
-table{border-collapse:collapse;width:100%;margin:0 0 10px;font-size:16px}
-th,td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid #dcdcd7}
-th{font-weight:600;color:#17191c}
-.still{margin-top:48px;padding:24px;background:#17191c;color:#e8e9ea;border-radius:14px}
-.still h2{color:#fff;margin-bottom:6px}.still p{margin:0;color:#b6bac1}.still a{color:#fff}
-footer{background:#17191c;color:#b6bac1}
-footer div{max-width:860px;margin:0 auto;padding:28px 24px;display:flex;flex-wrap:wrap;gap:6px 24px;font-size:15px}
-footer a{color:#e8e9ea;padding:8px 0}
-@media (max-width:520px){header .nv{display:none}}
-.hs{margin:0 0 18px}
-.hs-l{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-#helpQ{width:100%;min-height:48px;padding:12px 16px;border:1px solid #c9c9c3;border-radius:10px;background:#fff;color:#17191c;font:400 17px 'IBM Plex Sans',system-ui,sans-serif}
-#helpQ:focus{border-color:#17191c;outline:none;box-shadow:0 0 0 3px rgba(23,25,28,.12)}
-.hs-n{margin:8px 2px 0;font-size:15px;color:#626973;min-height:1em}
-.hs-n:empty{display:none}
-mark{background:#fdf3d4;color:inherit;border-radius:3px;padding:0 1px}
-.searching .toc{display:none}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.find{padding-block:clamp(40px,6vw,80px) clamp(28px,4vw,48px)}.find .wrap{display:grid;gap:22px}
+.find h1{font-size:clamp(56px,8vw,104px)}
+#helpQ{width:100%;max-width:760px;min-height:58px;padding:12px 20px;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink);font:18px var(--body)}
+#helpN{color:var(--soft)}.new{max-width:760px}.new a{font-weight:600}.searching .new{display:none}.qs ol>li{padding-left:4px}#helpN:empty{display:none}
+.pickrole{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.pickrole a{padding:26px var(--gut) 30px;text-decoration:none;font:600 clamp(30px,3vw,42px)/.86 var(--disp)}
+.pickrole a:hover{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+@media(max-width:820px){.pickrole{grid-template-columns:repeat(2,minmax(0,1fr))}.pickrole a{padding:20px 18px 24px}}
+.role{padding-block:clamp(40px,6vw,80px)}
+.role .wrap{display:grid;gap:26px clamp(28px,5vw,72px);align-items:start}
+.role header{background:var(--c);border-radius:18px;padding:28px 26px;display:grid;gap:14px}
+.role[data-dark] header{color:#fff}
+.role header h2{font-size:clamp(40px,4vw,54px)}
+.role header ul{list-style:none;padding:0;display:grid}.role header li a{display:block;padding:9px 0;font-weight:600}
+@media(min-width:900px){.role .wrap{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}.role header{position:sticky;top:82px}}
+.role+.role{padding-top:0}
+.grp+.grp{margin-top:44px}.grp h3{font:600 34px/.9 var(--disp);margin-bottom:16px}
+.qs .a{padding-bottom:20px}.qs .a p{padding:0 0 10px}.qs .a ul,.qs .a ol{padding-left:22px;margin:0 0 10px}.qs .a li{margin-bottom:6px;max-width:62ch}
+.qs table{width:100%;border-collapse:collapse;margin:4px 0 12px;font-size:16px}.qs th,.qs td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+code,kbd{font:600 .92em var(--body);background:#eceef0;border-radius:5px;padding:2px 7px}
+mark{background:var(--rep);color:inherit;border-radius:3px}
+[hidden]{display:none!important}.searching .pickrole,.searching .role header ul{display:none}
+.stuck{background:var(--ink);color:#fff}.stuck .wrap{display:grid;gap:16px;justify-items:start}
+.stuck.band{padding-block:clamp(44px,6vw,72px)}.stuck+.end{border-top:1px solid #34383e}
+@media(min-width:900px){.pickrole{grid-template-columns:repeat(5,minmax(0,1fr))!important}}@media(max-width:899px){.pickrole a:first-child{grid-column:1/-1}}
 </style>
 </head>
 <body>
-<header>
-<nav aria-label="Main">
-<a class="brand" href="/">Tehfīz <span lang="ar">تحفيظ</span></a>
-<a class="nv" href="/">Home</a>
-<a class="nv" href="/privacy/">Privacy</a>
-<a class="cta" href="/app/teacher/">Sign in</a>
-</nav>
-</header>
-<main>
-<p class="eyebrow">Help and FAQ</p>
-<h1>How to use Tehfīz</h1>
-<p class="lede">Short answers for teachers, students and parents. Tap a question to open it. Prefer to watch? <a href="https://www.youtube.com/watch?v=3KipPz4yiUc" target="_blank" rel="noopener">See the walkthrough video</a>.</p>
-<div class="hs" role="search">
-<label for="helpQ" class="hs-l">Search the answers</label>
-<input id="helpQ" type="search" placeholder="Search, e.g. spot test, PIN, invoice" autocomplete="off" spellcheck="false">
-<p id="helpN" class="hs-n" aria-live="polite"></p>
-</div>
-<nav aria-label="On this page"><ul class="toc"><li><a href="#start">Getting started</a></li><li><a href="#marking">Marking a lesson</a></li><li><a href="#sending">Finishing and sending</a></li><li><a href="#viewer">What the student sees</a></li><li><a href="#between">Map, next lesson and calendar</a></li><li><a href="#privacy">Names and privacy</a></li><li><a href="#install">Installing and working offline</a></li><li><a href="#more">Organisations and contact</a></li></ul></nav>
-<section id="start">
-<h2>Getting started</h2>
-<details>
-<summary>What is Tehfīz, and who is it for?</summary>
-<div class="a"><p>Tehfīz is a free web app for Quran teachers. You use it while you listen to a student recite, online or in person: you tap the word they stumbled on, record how much help you gave, and send them the lesson when you finish. It suits teachers of hifz, tajweed and revision, with one student or many.</p></div>
-</details>
-<details>
-<summary>What do I need?</summary>
-<div class="a"><p>A phone, tablet or computer with a browser. There is nothing to download. Teachers sign in with a Google account. Students never need an account: they use a code you give them and a PIN they choose.</p></div>
-</details>
-<details>
-<summary>How do I get a teacher account?</summary>
-<div class="a"><ol><li>Open the <a href="/app/teacher/">teacher app</a>.</li><li>Open <b>Settings</b>, then <b>Account</b>, and sign in with Google.</li><li>A new account may wait for approval, which we do by hand; we email you when it is done. Marking lessons and saving them on your device works while you wait. Only sending to students is held back.</li></ol></div>
-</details>
-<details>
-<summary>How do I add a student?</summary>
-<div class="a"><p>Type the student's name in the session panel and choose <b>create code</b>, or use <b>New student</b> in the Students panel. Each student gets a code like <code>HUDHUD-S6PX</code>. The code is their identity on Tehfīz. Nothing else needs setting up.</p></div>
-</details>
-<details>
-<summary>How does my student log in?</summary>
-<div class="a"><ol><li>In the Students panel, tap <b>Invite</b> on their card. It makes a message with a link, their code and what to do.</li><li>Copy it, or send it on WhatsApp, to the student or a parent.</li><li>They open the link, pick a 4-number PIN and type it twice.</li></ol><p>The PIN is theirs. You never see it. If they open the <a href="/app/student/">student viewer</a> without the link, they tap <b>Log in</b>, then <b>First time, or has your teacher reset your PIN?</b></p><p>An adult student can be invited to use their own Google account instead.</p></div>
-</details>
-<details>
-<summary>Is there a tour inside the app?</summary>
-<div class="a"><p>Yes. Open <b>Menu</b> and choose <b>Take the tour</b>, then pick a topic: the basics, students, spot tests, planning, invoices, or reports and sessions. Each takes a minute or two. Press <kbd>?</kbd> at any time for the built-in help and the keyboard shortcuts. There is also a <a href="https://www.youtube.com/watch?v=3KipPz4yiUc" target="_blank" rel="noopener">walkthrough video on YouTube</a>.</p></div>
-</details>
-</section>
-<section id="marking">
-<h2>Marking a lesson</h2>
-<details>
-<summary>How do I mark a mistake?</summary>
-<div class="a"><ol><li>Tap the Arabic word on the mushaf.</li><li>Pick the kind of mistake.</li><li>Pick how much help you gave.</li><li>Add a note if it is useful, then press <b>Add</b> or <kbd>Enter</kbd>.</li></ol><p>For tajweed mistakes you can also name the exact rule.</p></div>
-</details>
-<details>
-<summary>What do the four levels of help mean?</summary>
-<div class="a"><table><tr><th>Level</th><th>Name</th><th>What happened</th></tr><tr><td>0</td><td>None</td><td>No help was given. The student corrected themselves or moved past it.</td></tr><tr><td>1</td><td>Repeat</td><td>You asked the student to stop and redo it, without giving any words.</td></tr><tr><td>2</td><td>Hint</td><td>You gave the next word or a short prompt.</td></tr><tr><td>3</td><td>Taught</td><td>You recited a verse, or a large part of one, for the student to follow.</td></tr></table></div>
-</details>
-<details>
-<summary>How do I mark a skipped phrase or a whole verse?</summary>
-<div class="a"><ul><li><b>Computer:</b> Shift-click the first word, then click the last.</li><li><b>Phone or tablet:</b> long-press the first word until it pulses, then tap the last.</li><li><b>Whole verse:</b> tap the circle at the end of the verse.</li></ul><p>The first and last word must be in the same verse.</p></div>
-</details>
-<details>
-<summary>How do I change or remove a mistake?</summary>
-<div class="a"><p>Every mistake appears in the list beside the mushaf. Tap the pencil to change its type, level or note. Tap ✕ to delete it. Tap the card itself to jump to that word.</p></div>
-</details>
-<details>
-<summary>What is a segment?</summary>
-<div class="a"><p>A segment is one passage covered in a lesson. A sitting usually holds several, for example a new lesson and an older revision, and they are recorded separately because they should not be judged by the same standard. One segment is active at a time, and new mistakes are logged against it. Tap another segment to switch.</p></div>
-</details>
-<details>
-<summary>What is the difference between Recite and Spot test?</summary>
-<div class="a"><ul><li><b>Recite:</b> the student reads the whole passage. The app fills in the range as you go. These passages earn a strength score.</li><li><b>Spot test:</b> you sample a range. Set the range, then <b>Choose spots</b>: how many, and whether they go at random, at the student's weak places, or a mix. The measure is the pass rate.</li></ul></div>
-</details>
-<details>
-<summary>How do I see a student's past mistakes?</summary>
-<div class="a"><p>Choose the student for the lesson, then turn on <b>Past mistakes</b> in <b>View</b> or in <b>Settings → Display</b>, or press <kbd>P</kbd>. Words they got wrong before are outlined, with a number for how many lessons each went wrong in.</p><p><b>Tap the number</b> to see what happened there and when. <b>Tap the word itself</b> to mark a mistake, as usual.</p><p>Past mistakes never count in today's lesson and are never sent.</p></div>
-</details>
-<details>
-<summary>How do I aim spot tests at weak places?</summary>
-<div class="a"><p>On a spot test segment, press <b>Choose spots</b> and pick <b>Weak places</b> or <b>Mixed</b>. Weak places come from the student's mistakes in the last three times each page was recited, most needed first. Tick, untick or pin them, or pick a place on the page. Each spot starts two verses before its weak place.</p><p>While you test, a spot can be swapped or removed until it is marked. The progress report shows random spots and weak places apart.</p></div>
-</details>
-<details>
-<summary>How do I set a range?</summary>
-<div class="a"><p>Tap a range chip to open the picker and choose Juz, Page, Surah or Ayah. You can type a number, a span such as <code>2-3</code>, or a surah name. Or choose <b>Tap words instead</b> and tap the first and last word on the mushaf.</p></div>
-</details>
-<details>
-<summary>I prefer sabaq, sabqi and manzil. Can I use those words?</summary>
-<div class="a"><p>Yes. The labels for new, recent and old can be switched, and your past sessions keep their meaning.</p></div>
-</details>
-<details>
-<summary>Are there keyboard shortcuts?</summary>
-<div class="a"><p>Yes. While marking, <kbd>1</kbd> to <kbd>6</kbd> pick the mistake type and <kbd>q</kbd> <kbd>w</kbd> <kbd>e</kbd> <kbd>r</kbd> pick the level. Press <kbd>?</kbd> in the app for the full list. You can change the keys there too.</p></div>
-</details>
-<details>
-<summary>What is the strength score?</summary>
-<div class="a"><p>A single figure from 0 to 100 for how solid a passage was. It combines how often the student slipped with how much help each slip needed, measured per verse recited.</p><table><tr><th>Score</th><th>Band</th></tr><tr><td>90 and above</td><td>Very strong</td></tr><tr><td>75 and above</td><td>Strong</td></tr><tr><td>55 and above</td><td>Steady</td></tr><tr><td>35 and above</td><td>Shaky</td></tr><tr><td>Below 35</td><td>Needs work</td></tr></table><p>It shows a dash when it cannot be measured fairly: spot tests, and passages under 10 verses. Compare like with like, new with new and old with old.</p></div>
-</details>
-</section>
-<section id="sending">
-<h2>Finishing and sending</h2>
-<details>
-<summary>How do I send a lesson to my student?</summary>
-<div class="a"><ol><li>Tap <b>Finish session</b> at the bottom of the session panel.</li><li>Check the student and the time.</li><li>Tap <b>Send</b>.</li></ol><p>You can also use <b>Send</b> on any saved session in <b>Sessions</b>. Nothing is sent by itself. You decide when a lesson becomes visible.</p></div>
-</details>
-<details>
-<summary>What if I have no signal?</summary>
-<div class="a"><p>Sending still works. The lesson is queued and goes out by itself once you are back online. Sessions shows it as <b>Queued</b> until then.</p></div>
-</details>
-<details>
-<summary>Can I hide or delete a lesson I sent?</summary>
-<div class="a"><p>Yes. In the Students panel, <b>Open in viewer</b> loads that student's history. There you can <b>Hide</b> a session, which can be reversed, or <b>Delete</b> it, which erases it for good. For a lesson logged by mistake, hide it first.</p></div>
-</details>
-<details>
-<summary>I sent a lesson to the wrong student, or too soon.</summary>
-<div class="a"><p>On the screen that says it was sent, choose <b>Send to a different student…</b> or <b>Undo send</b>. Undo takes it back off the student's viewer and map and returns you to Finish session, so you can change it and send it again. For an older lesson, open <b>Sessions</b>, then <b>Sent to students</b>, and use the <b>⋯</b> menu on it.</p></div>
-</details>
-<details>
-<summary>Can I change a lesson after sending it?</summary>
-<div class="a"><p>Yes. In <b>Sessions</b>, press <b>Edit</b> on the lesson, make the change, then <b>Finish</b>: <b>Send again</b> replaces the copy your student sees.</p></div>
-</details>
-<details>
-<summary>Can I keep lessons as files instead?</summary>
-<div class="a"><p>Yes. A lesson can be saved as a <code>.qrs</code> file and passed on by hand. Sending is an extra route, not a replacement.</p></div>
-</details>
-<details>
-<summary>My student forgot their PIN, or their code was seen by someone else.</summary>
-<div class="a"><p>Open their profile from the Students panel and tap <b>Student and parents</b>.</p><ul><li><b>Reset PIN:</b> the code stays the same and they pick a new PIN.</li><li><b>Change code:</b> issues a new code and clears the PIN.</li></ul><p>Both sign the student out on every device and stop their calendar link; the viewer asks them to add their calendar again. Afterwards they type the code again and choose a new PIN, from <b>First time, or has your teacher reset your PIN?</b> Their lessons are not affected. A student who mistypes a PIN five times waits fifteen minutes.</p></div>
-</details>
-</section>
-<section id="viewer">
-<h2>What the student sees</h2>
-<details>
-<summary>What is in the student viewer?</summary>
-<div class="a"><p>Every mistake highlighted on the mushaf where it happened, with the level of help and your note. The viewer also holds their progress report, their memorised portions and their next lesson.</p></div>
-</details>
-<details>
-<summary>What does the progress report show?</summary>
-<div class="a"><ul><li><b>Condition over time</b>, with separate lines for new, recent and old.</li><li><b>What keeps coming back:</b> words missed again in later lessons.</li><li><b>What to work on next</b>, ranked.</li><li><b>Spot test results</b> over time.</li></ul><p>The teacher sees the same report.</p></div>
-</details>
-<details>
-<summary>Can a parent follow along?</summary>
-<div class="a"><p>Yes. On the student's card in the Students panel, open <b>⋯</b>, choose <b>Invite</b>, then <b>A parent</b>. They sign in with their own Google account and see the lessons, the next lesson and what is due for practice. The student still signs in with their own code and PIN, and practises there. The names a parent gives their children stay on the parent's phone. To have them on every device, they open <b>Your children</b> in their account and turn on <b>name sync</b>, which uses their own Google Drive.</p></div>
-</details>
-</section>
-<section id="between">
-<h2>Map, next lesson and calendar</h2>
-<details>
-<summary>What is the memorisation map?</summary>
-<div class="a"><p>A page-by-page, juz-by-juz picture of what a student has memorised, marked old, recent and new. It is in the student's profile. Each new lesson is added to the map when you finish the session.</p></div>
-</details>
-<details>
-<summary>How is the next lesson planned?</summary>
-<div class="a"><p>Set the student's weekly days and times once, in their time zone and yours. After each lesson the next one fills itself in with what to prepare, and the next old portion is suggested by rotation. You can change any of it. The student sees the next lesson in their viewer.</p></div>
-</details>
-<details>
-<summary>Where is the calendar?</summary>
-<div class="a"><p>Open <b>Menu</b> and choose <b>Calendar</b>, or press <kbd>c</kbd>. It shows the week for all your students.</p></div>
-</details>
-<details>
-<summary>Can I see lessons in Google Calendar or my phone's calendar?</summary>
-<div class="a"><p>Yes. The calendar gives you a private link that puts your lessons in your own calendar app. Students can get a link for theirs. Calendar apps fetch the link on their own schedule, so a change can take some hours to show, and Google Calendar is often the slowest.</p></div>
-</details>
-<details>
-<summary>How do reminders work?</summary>
-<div class="a"><p>Tehfīz writes the message for you: a reminder, running late, or cancelled. Copy it, or open it in WhatsApp. Tehfīz does not send messages itself.</p></div>
-</details>
-<details>
-<summary>How do invoices work?</summary>
-<div class="a"><p>Lessons are timed and totalled per student, by month or for any dates you choose. Open <b>Menu</b> and choose <b>Invoices</b> to print an invoice or mark it paid.</p></div>
-</details>
-</section>
-<section id="privacy">
-<h2>Names and privacy</h2>
-<details>
-<summary>Does Tehfīz know my students' names?</summary>
-<div class="a"><p>No. There is no name field in our database. A student is a code. The name beside it stays on your device.</p></div>
-</details>
-<details>
-<summary>I changed device and the names are gone.</summary>
-<div class="a"><p>Names live on the device where you typed them, so a new device or cleared browser data shows codes without names. To avoid this, turn on <b>name sync</b> in the Students panel, which keeps a copy in your own Google Drive, or export the roster and keep it somewhere safe.</p></div>
-</details>
-<details>
-<summary>What do you keep, and for how long?</summary>
-<div class="a"><p>The <a href="/privacy/">privacy page</a> lists everything we store, why, and how to have it deleted.</p></div>
-</details>
-</section>
-<section id="install">
-<h2>Installing and working offline</h2>
-<details>
-<summary>How do I install Tehfīz like an app?</summary>
-<div class="a"><ul><li><b>Android or computer:</b> open <b>Menu</b> and choose <b>Install the app</b>.</li><li><b>iPhone or iPad:</b> open the page in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li></ul><p>The teacher app and the student viewer install separately.</p></div>
-</details>
-<details>
-<summary>Does it work offline?</summary>
-<div class="a"><p>Yes, once it has been opened online at least once on that device. You can mark a lesson with no signal, and sending waits until you are back online.</p></div>
-</details>
-<details>
-<summary>Can I change how it looks?</summary>
-<div class="a"><p>Yes. Open <b>Settings</b> and look under <b>Display</b> to pick a colour theme: Graphite, Lapis, Mulberry or Gold. You can also choose light, dark, or follow your device. This works in both the teacher app and the student viewer.</p></div>
-</details>
-</section>
-<section id="more">
-<h2>Organisations and contact</h2>
-<details>
-<summary>We are a school or academy. Can Tehfīz work for us?</summary>
-<div class="a"><p>Write to <a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a> and tell us how your institution works. We build features for organisations on request, such as an organisation account that adds and removes teachers, assigns students to several teachers, and sees the organisation's data together.</p></div>
-</details>
-<details>
-<summary>Is it really free?</summary>
-<div class="a"><p>Yes, for every teacher and every student, with no adverts. If you would like to help with the running costs, you can <a href="https://patreon.com/tehfiz" target="_blank" rel="noopener">support Tehfīz on Patreon</a>.</p></div>
-</details>
-<details>
-<summary>I have room for more students. Can you send families my way?</summary>
-<div class="a"><p>Yes. In the teacher app, open your <b>teaching profile</b> from Settings, fill it in, and tick <b>Recommend students to me when available</b>.</p></div>
-</details>
-<details>
-<summary>How do I hear about new features?</summary>
-<div class="a"><p>Use the <b>Get updates</b> box on the <a href="/#updates">homepage</a>. We send a confirmation email first, and every update has an unsubscribe link. Tehfīz is also on <a href="https://www.instagram.com/tehfiz.hifz/" target="_blank" rel="noopener">Instagram</a>.</p></div>
-</details>
-<details>
-<summary>Something is not working. Who do I tell?</summary>
-<div class="a"><p>Email <a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a>. It helps to say which device and browser you use, and what you were doing when it happened.</p></div>
-</details>
-</section>
-<div class="still">
-<h2>Still stuck?</h2>
-<p>Email <a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a> and we will help.</p>
-</div>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="/"><img class="mark" src="/app/shared/icons/mark-bar.png" width="68" height="48" alt="">Tehfīz</a>
+<nav aria-label="Main"><a href="/teachers/">Teachers</a><a href="/#students">Students</a><a href="/#parents">Parents</a><a href="/#organisations">Organisations</a><a href="/professionals/">Professionals</a><a href="/#puzzles">Puzzles</a><a href="/help/" aria-current="page">Help</a><a href="/privacy/">Privacy</a><a href="https://patreon.com/tehfiz">Support us</a></nav>
+<button class="menu" type="button" aria-expanded="false">Menu</button>
+<details class="signin"><summary>Sign in</summary><div>
+<a href="/app/teacher/">I teach<span>Sign in with Google</span></a>
+<a href="/app/student/">I have a code from my teacher<span>Code and 4-number PIN</span></a>
+<a href="/app/student/?start=learner">I’m a parent, or learning as an adult<span>Sign in with Google</span></a>
+</div></details>
+</div></header>
+<main id="main">
+<section class="find"><div class="wrap"><h1>How can we help?</h1>
+<p class="lead">Search, or choose who you are. Teachers can also <a href="https://www.youtube.com/watch?v=3KipPz4yiUc">watch the walkthrough</a>.</p>
+<div role="search"><label class="skip" for="helpQ">Search the answers</label><input id="helpQ" type="search" placeholder="Try: PIN, spot test, invoice" autocomplete="off" spellcheck="false"></div>
+<p id="helpN" aria-live="polite"></p>
+<p class="new">New here? Start with <a href="#what">what Tehfīz is</a> and <a href="#words">what the words mean</a>. Then step by step: <a href="#guide-teachers">your first lesson as a teacher</a>, <a href="#guide-students">starting with a teacher’s code</a>, <a href="#guide-own">starting on your own</a>, <a href="#guide-move">moving from a code to Google</a>.</p></div></section>
+<nav class="pickrole" aria-label="Who are you?"><a href="#basics" style="background:#eceef0">The basics</a><a href="#teachers" style="background:var(--hint)">I teach</a><a href="#students" style="background:var(--rep)">I’m memorising</a><a href="#parents" style="background:var(--ok)">I’m a parent</a><a href="#organisations" style="background:var(--ink);color:#fff">We’re a school</a></nav>
+<section class="role" id="basics" style="--c:#eceef0"><div class="wrap">
+<header><h2>The basics</h2><p>New to Tehfīz? Read these first, whoever you are.</p><ul><li><a href="#begin">What it is</a></li><li><a href="#install">Putting it on your device</a></li></ul></header>
+<div class="qs"><div class="grp" id="begin"><h3>What it is</h3>
+<details class="faq" id="what"><summary>What is Tehfīz, and how does a lesson work?</summary><div class="a"><p>A free app for memorising the Quran with a teacher. The lesson itself happens as usual, in the same room or on a call you make yourselves.</p><ol><li>The student recites from memory. The teacher follows the page in the <b>teacher app</b> and taps any word that goes wrong.</li><li>The teacher presses <b>Send</b>. The student sees the same words marked in the <b>student app</b>, and practises them.</li><li>A parent can follow from their own phone, in the student app.</li><li>Every lesson is added to the student’s record, which shows what is strong and what is slipping.</li></ol><p>Tehfīz does not listen to or record anyone. The teacher decides what was a mistake. Adults can also use it on their own, without a teacher.</p></div></details>
+<details class="faq"><summary>Which app do I open, and how do I sign in?</summary><div class="a"><ul><li><b>I teach:</b> the <a href="/app/teacher/">teacher app</a>, with a Google account. New accounts are approved by hand.</li><li><b>My teacher gave me a code:</b> the <a href="/app/student/">student app</a>, with the code and a 4-number PIN you choose. No email needed.</li><li><b>I’m a parent, or an adult learning on my own:</b> <a href="/app/student/?start=learner">the student app</a>, with a Google account.</li></ul><p>Both apps open in the browser on a phone, tablet or computer.</p></div></details>
+<details class="faq"><summary>Is it really free?</summary><div class="a"><p>Yes, for teachers, students and parents, with no adverts. The only things that cost money are optional: an organisation subscription, and <a href="/professionals/">sessions with a listener</a>. If you would like to help with the running costs, you can <a href="https://patreon.com/tehfiz">support Tehfīz on Patreon</a>.</p></div></details>
+<details class="faq" id="words"><summary>What do the words mean?</summary><div class="a"><table><tr><th scope="row">Hifz</th><td>Memorising the Quran. A hafiz is someone who has memorised all of it.</td></tr><tr><th scope="row">Mushaf and juz</th><td>The mushaf is the printed Quran. It has thirty parts of about equal length, and each is a juz.</td></tr><tr><th scope="row">New, recent, old</th><td>What was just memorised, what is still settling, and everything before that. Many teachers say sabaq, sabqi and manzil, and the app can too.</td></tr><tr><th scope="row">Mark</th><td>A mistake noted on its word, with what went wrong and how much help it took.</td></tr><tr><th scope="row">Session, or lesson</th><td>One sitting with a student. It can cover several passages, and each passage is a segment.</td></tr><tr><th scope="row">Recite</th><td>The student recites a whole passage from start to finish.</td></tr><tr><th scope="row">Spot test</th><td>In a lesson, the teacher tests a few places in a large range instead of hearing all of it. Each place is a spot.</td></tr><tr><th scope="row">Spot drill</th><td>Practice on your own. The app shows a line you found hard and you carry on from there.</td></tr><tr><th scope="row">Strength score</th><td>A number from 0 to 100 for how well a passage held.</td></tr><tr><th scope="row">Memorisation map</th><td>A picture of which pages and juz have been memorised.</td></tr><tr><th scope="row">Rotation</th><td>Which old juz is due to be heard next.</td></tr><tr><th scope="row">Code and PIN</th><td>How a student signs in without an email. The teacher gives the code, and the student chooses the PIN.</td></tr></table></div></details></div>
+<div class="grp" id="install"><h3>Putting it on your device</h3>
+<details class="faq"><summary>How do I install Tehfīz like an app?</summary><div class="a"><ul><li><b>Android or computer:</b> open <b>Menu</b> and choose <b>Install the app</b>.</li><li><b>iPhone or iPad:</b> open the page in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</li></ul><p>The teacher app and the student app install separately.</p></div></details>
+<details class="faq"><summary>Does it work offline?</summary><div class="a"><p>Yes, once it has been opened online at least once on that device. You can mark a lesson with no signal, and sending waits until you are back online.</p></div></details>
+<details class="faq"><summary>Can I change how it looks?</summary><div class="a"><p>Yes. Open <b>Settings</b> and look under <b>Display</b> to pick a colour theme: Graphite, Lapis, Mulberry or Gold. You can also choose light, dark, or follow your device. This works in both the teacher app and the student app.</p></div></details>
+<details class="faq"><summary>Is everything the same on my other devices?</summary><div class="a"><p>Yes, once you sign in there: your lessons, settings, practice, and puzzle scores and streaks. It takes a moment after you open the app, and a change made on one device shows on the other within a few minutes.</p><p>Students’ names are the exception. They never come to us, so a teacher or parent turns on <b>name sync</b> to carry them through their own Google Drive.</p></div></details></div></div>
+</div></section>
+<section class="role" id="teachers" style="--c:var(--hint)"><div class="wrap">
+<header><h2>For teachers</h2><p>In the order you will need it, from signing in to the month’s invoices. <a href="/teachers/">See everything the teacher app does</a>.</p><ul><li><a href="#start">Getting started</a></li><li><a href="#people">Your students</a></li><li><a href="#marking">During the lesson</a></li><li><a href="#sending">Finishing and sending</a></li><li><a href="#between">Between lessons</a></li></ul></header>
+<div class="qs"><div class="grp" id="start"><h3>Getting started</h3>
+<details class="faq"><summary>What do I need to teach with Tehfīz?</summary><div class="a"><p>A phone, tablet or computer with a browser, and a Google account to sign in with. There is nothing to download. Use it while you listen to a student recite, online or in the same room.</p></div></details>
+<details class="faq"><summary>How do I get a teacher account?</summary><div class="a"><ol><li>Open the <a href="/app/teacher/">teacher app</a>.</li><li>Open <b>Settings</b>, then <b>Account</b>, and sign in with Google.</li><li>A new account may wait for approval, which we do by hand; we email you when it is done. While you wait you can mark lessons and save them on your device. You can’t add students or send to them yet.</li></ol></div></details>
+<details class="faq" id="guide-teachers"><summary>Your first lesson, step by step</summary><div class="a"><ol><li><b>Sign in.</b> Open the <a href="/app/teacher/">teacher app</a>, go to <b>Settings</b>, then <b>Account</b>, and sign in with Google. New accounts are approved by hand, usually within a day, and we email you.</li><li><b>Look round while you wait.</b> Open <b>Menu</b>, choose <b>Take the tour</b> and pick <b>The basics</b>. You can already mark a lesson and save it on your device.</li><li><b>Add your student.</b> Once you are approved, open <b>Students</b> and choose <b>New student ▾</b>, then <b>Create a new student</b>. Type a name, and Tehfīz makes their code.</li><li><b>Invite them.</b> The invitation is already written. Copy it or send it on WhatsApp. They choose their own PIN.</li><li><b>Say what they will recite.</b> Press <b>Start</b> on their card. In the session panel add a <b>Recite</b> passage, for new, recent or old, and set its range.</li><li><b>Listen and tap.</b> Start the timer. When a word slips, tap it, pick what went wrong and how much help you gave, then <b>Add</b>.</li><li><b>Finish and send.</b> Tap <b>Finish session</b>, check the student and the time, then <b>Send</b>. The lesson is now in their app.</li><li><b>Set their weekly times.</b> Open their <b>Profile</b> and add the days and times. From then on the next lesson plans itself.</li></ol></div></details>
+<details class="faq"><summary>Is there a tour inside the app?</summary><div class="a"><p>Yes. Open <b>Menu</b> and choose <b>Take the tour</b>, then pick a topic: the basics, students, spot tests, planning, invoices, or reports and sessions. Each takes a minute or two. Press <kbd>?</kbd> at any time for the built-in help and the keyboard shortcuts. There is also a <a href="https://www.youtube.com/watch?v=3KipPz4yiUc">walkthrough video on YouTube</a>.</p></div></details></div>
+<div class="grp" id="people"><h3>Your students</h3>
+<details class="faq"><summary>How do I add a student?</summary><div class="a"><p>Type the student's name in the session panel and choose <b>create code</b>, or use <b>New student</b> in the Students panel. Each student gets a code like <code>HUDHUD-S6PX</code>. The code is their identity on Tehfīz. Nothing else needs setting up. The name you type stays with you and is not sent to us.</p></div></details>
+<details class="faq"><summary>My student already uses Tehfīz. How do I add them?</summary><div class="a"><p>Ask them for a teacher code. An adult makes one in the student app under <b>Your account → Your teachers → Add a teacher</b>. A parent makes one under <b>Your children → Teachers</b>. In the Students panel, open <b>New student ▾</b>, choose <b>Add an existing student</b> and type it. Their earlier lessons and map come with them.</p></div></details>
+<details class="faq"><summary>How does my student log in?</summary><div class="a"><ol><li>In the Students panel, tap <b>Invite</b> on their card. It makes a message with a link, their code and what to do.</li><li>Copy it, or send it on WhatsApp, to the student or a parent.</li><li>They open the link, pick a 4-number PIN and type it twice.</li></ol><p>The PIN is theirs. You never see it. If they open the <a href="/app/student/">student app</a> without the link, they tap <b>Log in</b>, then <b>First time, or has your teacher reset your PIN?</b></p><p>An adult student can be invited to use their own Google account instead. For a child, you can also <a href="#parents">invite a parent</a> to follow along.</p></div></details>
+<details class="faq"><summary>My student forgot their PIN, or their code was seen by someone else.</summary><div class="a"><p>Open their profile from the Students panel and tap <b>Student and parents</b>.</p><ul><li><b>Reset PIN:</b> the code stays the same and they pick a new PIN.</li><li><b>Change code:</b> issues a new code and clears the PIN.</li></ul><p>Both sign the student out on every device and stop their calendar link; the app asks them to add their calendar again. Afterwards they type the code again and choose a new PIN, from <b>First time, or has your teacher reset your PIN?</b> Their lessons are not affected. A student who mistypes a PIN five times waits fifteen minutes.</p></div></details>
+<details class="faq"><summary>I changed device and the names are gone.</summary><div class="a"><p>Names live on the device where you typed them, so a new device or cleared browser data shows codes without names. To avoid this, turn on <b>name sync</b> in the Students panel, which keeps a copy in your own Google Drive, or export the roster and keep it somewhere safe. Name sync also carries the “bill to” names and payment details from Invoices.</p></div></details>
+<details class="faq"><summary>I have room for more students. Can you send families my way?</summary><div class="a"><p>Yes. In the teacher app, open your <b>teaching profile</b> from Settings, fill it in, and tick <b>Recommend students to me when available</b>.</p></div></details></div>
+<div class="grp" id="marking"><h3>During the lesson</h3>
+<details class="faq"><summary>What is a segment?</summary><div class="a"><p>A segment is one passage covered in a lesson. A sitting usually holds several, for example a new lesson and an older revision, and they are recorded separately because they should not be judged by the same standard. One segment is active at a time, and new mistakes are logged against it. Tap another segment to switch.</p></div></details>
+<details class="faq"><summary>What is the difference between Recite and Spot test?</summary><div class="a"><ul><li><b>Recite:</b> the student reads the whole passage. The app fills in the range as you go. These passages earn a strength score.</li><li><b>Spot test:</b> you test a few places in a large range, because hearing all of it would take too long. You read out a verse at each place, called a spot, and the student carries on. Set the range, then <b>Choose spots</b>: how many, and whether they go at random, at the student's weak places, or a mix. The measure is the pass rate.</li></ul></div></details>
+<details class="faq"><summary>How do I set a range?</summary><div class="a"><p>Tap a range chip to open the picker and choose Juz, Page, Surah or Ayah. You can type a number, a span such as <code>2-3</code>, or a surah name. Or choose <b>Tap words instead</b> and tap the first and last word on the mushaf.</p></div></details>
+<details class="faq"><summary>I prefer sabaq, sabqi and manzil. Can I use those words?</summary><div class="a"><p>Yes. The labels for new, recent and old can be switched, and your past sessions keep their meaning.</p></div></details>
+<details class="faq"><summary>How do I mark a mistake?</summary><div class="a"><ol><li>Tap the Arabic word on the mushaf.</li><li>Pick the kind of mistake.</li><li>Pick how much help you gave.</li><li>Add a note if it is useful, then press <b>Add</b> or <kbd>Enter</kbd>.</li></ol><p>For tajweed mistakes you can also name the exact rule.</p></div></details>
+<details class="faq"><summary>What do the four levels of help mean?</summary><div class="a"><table><tr><th>Level</th><th>Name</th><th>What happened</th></tr><tr><td>0</td><td>None</td><td>No help was given. The student corrected themselves or moved past it.</td></tr><tr><td>1</td><td>Repeat</td><td>You asked the student to stop and redo it, without giving any words.</td></tr><tr><td>2</td><td>Hint</td><td>You gave the next word or a short prompt.</td></tr><tr><td>3</td><td>Taught</td><td>You recited a verse, or a large part of one, for the student to follow.</td></tr></table></div></details>
+<details class="faq"><summary>How do I mark a skipped phrase or a whole verse?</summary><div class="a"><ul><li><b>Computer:</b> Shift-click the first word, then click the last.</li><li><b>Phone or tablet:</b> long-press the first word until it pulses, then tap the last.</li><li><b>Whole verse:</b> tap the circle at the end of the verse.</li></ul><p>The first and last word must be in the same verse.</p></div></details>
+<details class="faq"><summary>How do I change or remove a mistake?</summary><div class="a"><p>Every mistake appears in the list beside the mushaf. Tap the pencil to change its type, level or note. Tap ✕ to delete it. Tap the card itself to jump to that word.</p></div></details>
+<details class="faq"><summary>How do I see a student's past mistakes?</summary><div class="a"><p>Choose the student for the lesson, then turn on <b>Past mistakes</b> in <b>View</b> or in <b>Settings → Display</b>, or press <kbd>P</kbd>. Words they got wrong before are outlined, with a number for how many lessons each went wrong in.</p><p><b>Tap the number</b> to see what happened there and when. <b>Tap the word itself</b> to mark a mistake, as usual.</p><p>Past mistakes never count in today's lesson and are never sent.</p></div></details>
+<details class="faq"><summary>How do I aim spot tests at weak places?</summary><div class="a"><p>On a spot test segment, press <b>Choose spots</b> and pick <b>Weak places</b> or <b>Mixed</b>. Weak places come from the student's mistakes in the last three times each page was recited, most needed first. Tick, untick or pin them, or pick a place on the page. Each spot starts two verses before its weak place.</p><p>While you test, a spot can be swapped or removed until it is marked. The progress report shows random spots and weak places apart.</p></div></details>
+<details class="faq"><summary>Are there keyboard shortcuts?</summary><div class="a"><p>Yes. While marking, <kbd>1</kbd> to <kbd>6</kbd> pick the mistake type and <kbd>q</kbd> <kbd>w</kbd> <kbd>e</kbd> <kbd>r</kbd> pick the level. Press <kbd>?</kbd> in the app for the full list. You can change the keys there too.</p></div></details></div>
+<div class="grp" id="sending"><h3>Finishing and sending</h3>
+<details class="faq"><summary>How do I send a lesson to my student?</summary><div class="a"><ol><li>Tap <b>Finish session</b> at the bottom of the session panel.</li><li>Check the student and the time.</li><li>Tap <b>Send</b>.</li></ol><p>You can also use <b>Send</b> on any saved session in <b>Sessions</b>. Nothing is sent by itself. You decide when a lesson becomes visible.</p></div></details>
+<details class="faq"><summary>What is the strength score?</summary><div class="a"><p>A single figure from 0 to 100 for how solid a passage was. It combines how often the student slipped with how much help each slip needed, measured per verse recited.</p><table><tr><th>Score</th><th>Band</th></tr><tr><td>90 and above</td><td>Very strong</td></tr><tr><td>75 and above</td><td>Strong</td></tr><tr><td>55 and above</td><td>Steady</td></tr><tr><td>35 and above</td><td>Shaky</td></tr><tr><td>Below 35</td><td>Needs work</td></tr></table><p>It shows a dash when it cannot be measured fairly: spot tests, and passages under 10 verses. Compare like with like, new with new and old with old.</p></div></details>
+<details class="faq"><summary>What if I have no signal?</summary><div class="a"><p>Sending still works. The lesson is queued and goes out by itself once you are back online. Sessions shows it as <b>Queued</b> until then.</p></div></details>
+<details class="faq"><summary>I sent a lesson to the wrong student, or too soon.</summary><div class="a"><p>On the screen that says it was sent, choose <b>Send to a different student…</b> or <b>Undo send</b>. Undo takes it back off the student's app and map and returns you to Finish session, so you can change it and send it again. For an older lesson, open <b>Sessions</b>, then <b>Sent to students</b>, and use the <b>⋯</b> menu on it.</p></div></details>
+<details class="faq"><summary>Can I change a lesson after sending it?</summary><div class="a"><p>Yes. In <b>Sessions</b>, press <b>Edit</b> on the lesson, make the change, then <b>Finish</b>: <b>Send again</b> replaces the copy your student sees.</p></div></details>
+<details class="faq"><summary>Can I hide or delete a lesson I sent?</summary><div class="a"><p>Yes. In the Students panel, <b>Open in viewer</b> loads that student's history. There you can <b>Hide</b> a session, which can be reversed, or <b>Delete</b> it, which erases it for good. For a lesson logged by mistake, hide it first.</p></div></details>
+<details class="faq"><summary>Can I start a lesson on one device and finish it on another?</summary><div class="a"><p>Yes. A lesson you have not sent yet shows under <b>Sessions</b> on your other devices too, within a few minutes. If you change the same lesson on two devices, both versions are kept so you can choose.</p></div></details>
+<details class="faq"><summary>Can I keep lessons as files instead?</summary><div class="a"><p>Yes. A lesson can be saved as a <code>.qrs</code> file and passed on by hand. Sending is an extra route, not a replacement.</p></div></details></div>
+<div class="grp" id="between"><h3>Between lessons</h3>
+<details class="faq"><summary>How is the next lesson planned?</summary><div class="a"><p>Set the student's weekly days and times once, in their time zone and yours. After each lesson the next one fills itself in with what to prepare, and the next old portion is suggested by rotation. You can change any of it. The student sees the next lesson in their app.</p></div></details>
+<details class="faq"><summary>Where is the calendar?</summary><div class="a"><p>Open <b>Menu</b> and choose <b>Calendar</b>, or press <kbd>c</kbd>. It shows the week for all your students.</p></div></details>
+<details class="faq"><summary>Can I see lessons in Google Calendar or my phone's calendar?</summary><div class="a"><p>Yes. The calendar gives you a private link that puts your lessons in your own calendar app. Students can get a link for theirs. Calendar apps fetch the link on their own schedule, so a change can take some hours to show, and Google Calendar is often the slowest.</p></div></details>
+<details class="faq"><summary>How do reminders work?</summary><div class="a"><p>Tehfīz writes the message for you: a reminder, running late, or cancelled. Copy it, or open it in WhatsApp. Tehfīz does not send messages itself.</p></div></details>
+<details class="faq"><summary>What is the memorisation map?</summary><div class="a"><p>A page-by-page, juz-by-juz picture of what a student has memorised, marked old, recent and new. It is in the student's profile. Each new lesson is added to the map when you finish the session.</p></div></details>
+<details class="faq"><summary>How do invoices work?</summary><div class="a"><p>Lessons are timed and totalled per student, by month or for any dates you choose. Open <b>Menu</b> and choose <b>Invoices</b> to print an invoice or mark it paid.</p></div></details></div></div>
+</div></section>
+<section class="role" id="students" style="--c:var(--rep)"><div class="wrap">
+<header><h2>For students</h2><p>With a teacher’s code, or memorising on your own as an adult.</p><ul><li><a href="#viewer">If you have a teacher</a></li><li><a href="#practice">Practice and puzzles</a></li><li><a href="#own">Memorising on your own</a></li><li><a href="#move">Moving from a code to your own Google account</a></li></ul></header>
+<div class="qs"><div class="grp" id="viewer"><h3>If you have a teacher</h3>
+<details class="faq" id="guide-students"><summary>Your first day, step by step</summary><div class="a"><ol><li><b>Open the link your teacher sent.</b> No link? Open the <a href="/app/student/">student app</a>, tap <b>Log in</b>, then <b>First time, or has your teacher reset your PIN?</b> and type your code.</li><li><b>Choose a PIN.</b> Four numbers, typed twice. Keep it to yourself. You need it only on a new phone or tablet.</li><li><b>Look at Today.</b> It shows your next lesson, your last one, and the spots to practise.</li><li><b>See your marked words.</b> On your last lesson press <b>Show on the page</b>, then tap a marked word to see what happened.</li><li><b>Practise.</b> Press <b>Start practice</b>. Recite what is covered, press <b>Show</b>, and say honestly whether you knew it.</li><li><b>Put it on your home screen.</b> See <a href="#install">how to install</a>.</li></ol><p>Before your first lesson is sent, Today has little on it. That is normal.</p><p>If you are 18 or over, you can also <a href="#guide-move">move to your own Google account</a>.</p></div></details>
+<details class="faq"><summary>How do I log in?</summary><div class="a"><p>Open the link your teacher sent, choose a 4-number PIN and type it twice. Without the link, open the <a href="/app/student/">student app</a>, tap <b>Log in</b>, then <b>First time, or has your teacher reset your PIN?</b> and type your code.</p><p>You do not need an email address or a Google account.</p></div></details>
+<details class="faq"><summary>I forgot my PIN.</summary><div class="a"><p>Ask your teacher to reset it. Your code stays the same: type it again and choose a new PIN. Your lessons are not affected. After five wrong tries, wait fifteen minutes.</p></div></details>
+<details class="faq"><summary>What is on the Today screen?</summary><div class="a"><p>The spots to practise today, your next lesson with what to prepare, and your last lesson. The <b>Mushaf</b> button beside it opens the page. If you would rather start on the mushaf, change it in <b>Settings → General</b>.</p></div></details>
+<details class="faq"><summary>Where do I see my mistakes?</summary><div class="a"><p>On the mushaf, on the word where each one happened. Press <b>Show on the page</b> on your last lesson, then tap a marked word to see what went wrong, how much help you needed and any note from your teacher.</p></div></details>
+<details class="faq"><summary>What does the progress report show?</summary><div class="a"><ul><li><b>Condition over time</b>, with separate lines for new, recent and old.</li><li><b>What keeps coming back:</b> words missed again in later lessons.</li><li><b>What to work on next</b>, ranked.</li><li><b>Spot test results</b> over time.</li></ul><p>You will find it in <b>My journey</b>. Your teacher sees the same report.</p></div></details></div>
+<div class="grp" id="practice"><h3>Practice and puzzles</h3>
+<details class="faq"><summary>How do I practise?</summary><div class="a"><p>Press <b>Start practice</b> on Today, or open <b>Menu → Practice</b>. There are two ways:</p><ul><li><b>Recall:</b> the words are hidden. Bring them back one at a time, or a line at a time, as you recite. Hold a word to peek.</li><li><b>Spot drill:</b> a line is shown. Recite what comes next, then say honestly whether you knew it.</li></ul></div></details>
+<details class="faq"><summary>Which spots does it ask me for?</summary><div class="a"><p>The words you or your teacher have found difficult, with the ones due today first. A spot comes back the next day, then after 3 days, then after 7. If you needed help, it starts again. Once you still know it after 7 days, it waits for your teacher to check.</p></div></details>
+<details class="faq"><summary>Does my teacher see my practice?</summary><div class="a"><p>They see a summary: how long, which pages, and which spots you knew. Practice does not change your strength score, which comes only from lessons.</p></div></details>
+<details class="faq"><summary>What are the puzzles?</summary><div class="a"><p>Four short games on what you have memorised:</p><ul><li><b>Spot the Spot:</b> find where a passage is.</li><li><b>Catch the Flow:</b> pick the ayah that comes next.</li><li><b>Twin Twisters:</b> tell look-alike ayahs apart.</li><li><b>Seal the Deal:</b> pick how the ayah ends.</li></ul><p>They are in <b>Menu → Puzzles</b>, and anyone can play them at <a href="/puzzles/">tehfiz.com/puzzles</a> without signing in.</p><p>Sign in, with your code or with Google, and your scores, streak and milestones are the same on all your devices.</p></div></details></div>
+<div class="grp" id="own"><h3>Memorising on your own</h3>
+<details class="faq"><summary>Can I use Tehfīz without a teacher?</summary><div class="a"><p>Yes, if you are 18 or over. <a href="/app/student/?start=learner">Sign in with Google</a> and choose <b>My own hifz</b>. It is free. Mark what you have already memorised in <b>My journey</b>, by juz, surah or page, and practice will stay within it.</p></div></details>
+<details class="faq" id="guide-own"><summary>Starting on your own, step by step</summary><div class="a"><ol><li><b>Sign in.</b> Open <a href="/app/student/?start=learner">the sign-in page</a>, use your Google account and confirm that you are 18 or over. If you already have a code from a teacher, stop here and <a href="#guide-move">move that record</a> instead, so you don’t end up with two.</li><li><b>Choose My own hifz.</b> Your record is made straight away, and <b>My journey</b> opens.</li><li><b>Mark what you have memorised.</b> Tap a juz, then its pages. Practice stays within what you mark.</li><li><b>Practise.</b> Open <b>Menu</b>, then <b>Practice</b>. <b>Recall</b> hides the page and brings it back as you recite. <b>Spot drill</b> asks you to carry on from one place.</li><li><b>Come back tomorrow.</b> Spots you needed help with return the next day, then after 3 and 7 days. <b>Today</b> shows what is due.</li><li><b>Bring in a teacher when you are ready.</b> Open your account and go to <b>Your teachers</b>. We can look for one, or you can add your own.</li></ol></div></details>
+<details class="faq"><summary>How do I get a teacher later?</summary><div class="a"><p>Open your account, go to <b>Your teachers</b> and choose <b>Find me a teacher</b>. Tell us your level, your languages and the times that suit you. We match by hand, so it can take a few days, and we email you when we have found someone. An introduction is not a recommendation, so please make your own checks.</p></div></details>
+<details class="faq"><summary>I already have a teacher. How do they see my record?</summary><div class="a"><p>Open your account, go to <b>Your teachers</b>, choose <b>Add a teacher</b> and give them the code it makes. It works once. They can then see your record and send you lessons. You can remove a teacher at any time, and the lessons they sent stay with you.</p></div></details>
+<details class="faq"><summary>I work full time and want someone to listen to me.</summary><div class="a"><p>There is a page for that: <a href="/professionals/">keep your hifz alongside your job</a>. It covers how a session works, who you can recite to and what it costs.</p></div></details>
+<details class="faq"><summary>How do I download or delete my record?</summary><div class="a"><p>Open your account and choose <b>Download my data</b> or <b>Delete my account</b>. Deleting cannot be undone, and any teachers you have lose the record too.</p></div></details></div>
+<div class="grp" id="move"><h3>Moving from a code to your own Google account</h3>
+<details class="faq"><summary>What changes, and what stays?</summary><div class="a"><ul><li><b>Stays:</b> your lessons, marked words, memorisation map, practice and teachers. Your teacher still knows you by the same code.</li><li><b>Changes:</b> you sign in with Google, and your old PIN stops working. Your teachers see the name on your account, which you can change in <b>Account settings</b>.</li></ul></div></details>
+<details class="faq" id="guide-move"><summary>How do I move, step by step?</summary><div class="a"><p>For students who are 18 or over and sign in with a code and PIN. It takes about a minute.</p><ol><li>Open the <a href="/app/student/">student app</a> on a device where you are signed in with your code and PIN.</li><li>Tap the 👤 button at the top and choose <b>Link my Gmail</b>. It says <b>Move to your own account</b>.</li><li>Sign in with the Google account you want to use from now on.</li><li>Confirm that you are 18 or over. Your record opens again, now through your Google account.</li></ol><p>To check, tap 👤 again. It should say <b>Signed in with Google</b>, with your email address.</p></div></details>
+<details class="faq"><summary>My teacher sent me an invitation. What do I do?</summary><div class="a"><p>Open the link, sign in with Google and confirm that you are 18 or over. You don’t need your code or PIN. The link works once, for 14 days. If it has expired or was already used, ask your teacher for a new one.</p><p>Teachers make it in the Students panel: <b>Invite</b> on the student’s card, then <b>Adult, with Google</b>.</p></div></details>
+<details class="faq"><summary>What about my other phone or tablet?</summary><div class="a"><p>Every other device that used your code and PIN is signed out. On each one, open the <a href="/app/student/">student app</a>, tap <b>Log in</b>, choose <b>Continue with Google</b> and use the same Google account.</p></div></details>
+<details class="faq"><summary>I already signed in with Google, before moving my code.</summary><div class="a"><p>That may have started a second, empty record. Sign out of Google, sign in with your code and PIN, then follow the steps above with the same Google account.</p><p>If the new record has no lessons and no teacher, Tehfīz offers to <b>put them together</b>: your lessons and teachers are kept, and any practice you did on the new one comes across. If both records have lessons or a teacher, write to <a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a> and we will combine them.</p></div></details>
+<details class="faq"><summary>It says a parent’s account follows this record.</summary><div class="a"><p>A record that a parent follows is treated as a child’s, so it can’t be moved. If it is yours and you are 18 or over, ask your teacher to remove the parent first, then try again. Teachers do that in the student’s <b>Profile</b>, under <b>Student and parents</b>.</p><p>If you are the parent, don’t move the record. <a href="#parents">Follow it from your own account</a> instead.</p></div></details>
+<details class="faq"><summary>Can I go back to a code and PIN?</summary><div class="a"><p>Yes, while you have a teacher. Tap 👤, open <b>Account settings</b> and choose <b>Unlink my record from Google</b>. Pick a new PIN and write it down with your code. Your lessons, map, practice and teachers stay. Your other devices are signed out.</p><p>Without a teacher you can’t go back, because nobody could reset a forgotten PIN for you.</p></div></details></div></div>
+</div></section>
+<section class="role" id="parents" style="--c:var(--ok)"><div class="wrap">
+<header><h2>For parents</h2><p>Follow your child’s lessons from your own phone, with or without a teacher yet.</p><ul><li><a href="#follow">If your child has a teacher</a></li><li><a href="#noteacher">If they don’t have one yet</a></li><li><a href="#childnames">Names and removing a child</a></li></ul></header>
+<div class="qs"><div class="grp" id="follow"><h3>If your child has a teacher</h3>
+<details class="faq"><summary>How do I follow my child’s lessons?</summary><div class="a"><p>There are two ways, and both use <b>your own</b> Google account, not your child’s.</p><ul><li><b>With an invitation:</b> ask the teacher for a parent’s invitation and open the link on your phone.</li><li><b>With the code and PIN:</b> <a href="/app/student/?start=learner">sign in with Google</a>, choose <b>My child’s hifz</b> and type your child’s code and PIN.</li></ul></div></details>
+<details class="faq"><summary>What can I see?</summary><div class="a"><p>The marked pages, the last lesson, the next lesson with what to prepare, the progress report and how many spots are due for practice.</p></div></details>
+<details class="faq"><summary>Does my child still use their code and PIN?</summary><div class="a"><p>Yes. They sign in on their own device as before, and that is where they practise. Children do not get Google accounts on Tehfīz.</p></div></details>
+<details class="faq"><summary>I have more than one child.</summary><div class="a"><p>Add each of them to your account, then switch between them with the button at the top.</p></div></details>
+<details class="faq"><summary>My child and I share one device.</summary><div class="a"><p>In the student app, open the account and choose <b>My parent is here</b>. Sign in with Google, and the record is added to your account. Then choose <b>Give the device back</b>, and your child carries on with their code and PIN.</p></div></details></div>
+<div class="grp" id="noteacher"><h3>If they don’t have one yet</h3>
+<details class="faq"><summary>My child has no teacher yet. Can we start?</summary><div class="a"><p>Yes. <a href="/app/student/?start=learner">Sign in with Google</a>, choose <b>My child’s hifz</b>, then <b>Start a record for my child</b>. Mark what they have memorised, and you can practise together straight away.</p></div></details>
+<details class="faq"><summary>Can you find a teacher for my child?</summary><div class="a"><p>We try, by hand. In your account, open <b>Your children</b> and choose <b>Find a teacher</b> under your child’s name. We ask for an age range, languages and times, never a name, and we only write to you.</p><p>We do not check qualifications or vouch for teachers. Please make your own checks, and never leave a child unsupervised with someone you have not verified yourself.</p></div></details>
+<details class="faq"><summary>We have found a teacher ourselves.</summary><div class="a"><p>In your account, open <b>Your children</b>, choose <b>Find a teacher</b> under your child’s name, then <b>Add a teacher</b> to make a code. It works once. They add your child with it, and you can remove them later.</p></div></details></div>
+<div class="grp" id="childnames"><h3>Names and removing a child</h3>
+<details class="faq"><summary>Does Tehfīz know my child’s name?</summary><div class="a"><p>No. The name you type stays on your phone. If you turn on <b>name sync</b> under <b>Your children</b>, a copy is kept in your own Google Drive so it shows on your other devices. It never comes to us.</p></div></details>
+<details class="faq"><summary>How do I remove a child from my account?</summary><div class="a"><p>Open <b>Your children</b> and choose <b>Remove</b> or <b>Delete</b> under their name. If a teacher keeps the record, it stays with the teacher. If you started the record yourself, removing it deletes it with its practice and lessons, and that cannot be undone.</p></div></details></div></div>
+</div></section>
+<section class="role" id="organisations" style="--c:#17191c" data-dark><div class="wrap">
+<header><h2>For schools and academies</h2><p>Use it free, or run everyone from one place.</p></header>
+<div class="qs"><div class="grp" id="orgs">
+<details class="faq"><summary>Can our school use Tehfīz for free?</summary><div class="a"><p>Yes. Each teacher signs in with their own account and uses the free app, for as long as you like. You do not need to sign up as an organisation.</p></div></details>
+<details class="faq"><summary>What does an organisation subscription add?</summary><div class="a"><ul><li>An admin account for the organisation</li><li>Adding and removing teachers, and assigning students to them</li><li>Everyone’s progress in one view</li><li>Priority support, with help setting up</li><li>Changes and features built around how you work</li></ul><p>We set this up with each organisation, so nothing is switched on until we have spoken.</p></div></details>
+<details class="faq"><summary>What does the subscription cost?</summary><div class="a"><p>It depends on what you need, and we agree it with you before you pay anything. Write to <a href="mailto:contact@tehfiz.com?subject=Tehfiz%20for%20our%20organisation">contact@tehfiz.com</a> and tell us how many teachers and students you have and how you work.</p></div></details></div></div>
+</div></section>
+<section class="role" id="everyone" style="--c:#eceef0"><div class="wrap">
+<header><h2>Privacy and getting in touch</h2><p>What we know about you, and how to reach us.</p><ul><li><a href="#privacy">Names and privacy</a></li><li><a href="#more">News and problems</a></li></ul></header>
+<div class="qs"><div class="grp" id="privacy"><h3>Names and privacy</h3>
+<details class="faq"><summary>Does Tehfīz know students’ names?</summary><div class="a"><p>Not for students who use a code and PIN, and that is every child. We hold only the code. The name beside it stays with the teacher or parent, on their device or in their own Google Drive.</p><p>Adults who sign in with Google are different: we hold the name and email address from their Google account.</p></div></details>
+<details class="faq"><summary>What do you keep, and for how long?</summary><div class="a"><p>The <a href="/privacy/">privacy page</a> lists everything we store, why, and how to have it deleted.</p></div></details></div>
+<div class="grp" id="more"><h3>News and problems</h3>
+<details class="faq"><summary>How do I hear about new features?</summary><div class="a"><p>Use the <b>Get updates</b> box on the <a href="/#updates">homepage</a>. We send a confirmation email first, and every update has an unsubscribe link. Tehfīz is also on <a href="https://www.instagram.com/tehfiz.hifz/">Instagram</a>.</p></div></details>
+<details class="faq"><summary>Something is not working. Who do I tell?</summary><div class="a"><p>Email <a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a>. It helps to say which device and browser you use, and what you were doing when it happened.</p></div></details></div></div>
+</div></section>
+<section class="band stuck"><div class="wrap"><h2>Still stuck?</h2><p class="lead">Write to us and say which device you are using and what you were doing.</p><a class="btn white" href="mailto:contact@tehfiz.com">contact@tehfiz.com</a></div></section>
 </main>
+<footer class="end"><div class="wrap"><a class="brand" href="/"><img src="/site/img/icon.png?v=2" width="32" height="32" alt="">Tehfīz</a><a href="/teachers/">Teachers</a><a href="/professionals/">Professionals</a><a href="/puzzles/">Puzzles</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="/privacy/#safeguarding">Keeping children safe</a><a href="https://www.instagram.com/tehfiz.hifz/">Instagram</a><a class="give" href="https://patreon.com/tehfiz">Support on Patreon</a><a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a></div></footer>
+<script src="/site/site.js?v=3"></script>
 <script>
 /* v0_5: search. Every word typed must appear in a question or its answer
    (accents ignored: "tehfiz" finds Tehfīz). Matching answers open; sections
@@ -339,8 +229,9 @@ mark{background:#fdf3d4;color:inherit;border-radius:3px;padding:0 1px}
       var ok=words.every(function(w){return x.t.indexOf(w)>=0;});
       x.d.hidden=!ok; if(ok){ shown++; x.d.open=true; mark(x, words); }
     });
-    [].forEach.call(document.querySelectorAll('main section'), function(sec){
+    [].forEach.call(document.querySelectorAll('main .role'), function(sec){
       sec.hidden = !!words.length && !sec.querySelector('details:not([hidden])');
+      [].forEach.call(sec.querySelectorAll('.grp'), function(g){ g.hidden = !!words.length && !g.querySelector('details:not([hidden])'); });
     });
     n.textContent = !words.length ? '' : shown ? shown+' answer'+(shown===1?'':'s') : 'No answers match. Try other words, or email contact@tehfiz.com.';
   }
@@ -353,14 +244,6 @@ mark{background:#fdf3d4;color:inherit;border-radius:3px;padding:0 1px}
   });
 })();
 </script>
-<footer><div>
-<a href="/">Home</a>
-<a href="/app/teacher/">Teacher app</a>
-<a href="/app/student/">Student viewer</a>
-<a href="/privacy/">Privacy</a>
-<a href="https://www.instagram.com/tehfiz.hifz/" target="_blank" rel="noopener">Instagram</a>
-<a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a>
-</div></footer>
 <script>
 /* A link to a section or question opens it. */
 (function(){function go(){var h=location.hash.slice(1);if(!h)return;var e=document.getElementById(h);if(e&&e.tagName==='DETAILS')e.open=true;}

@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   insights.js — TehfizInsights — in2 (23 Dec 2026)
-   Loaded by the teacher app, from /app/teacher/insights.js?v=in2.
+   insights.js — TehfizInsights — in3 (23 Dec 2026)
+   Loaded by the teacher app, from /app/teacher/insights.js?v=in3.
 
    Admin → Overview, People and Puzzles: who is using what (Emad, 23 Dec).
    Draws from GET /api/admin/insights/… (API src/insights.js, migration 0028),
@@ -20,12 +20,14 @@
    Counts on Overview are counts of rows in People: each links to its list.
    Students are codes everywhere here; the server has no names for them.
 
+   in3: Puzzles shows how long answers take (puzzle_times, migration 0031).
+
    Self-contained: CSS prefix .tin-, clicks through [data-tin].
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
 if (window.TehfizInsights) return;
-const VERSION = 'in2';
+const VERSION = 'in3';
 
 let ctx = null, host = null, view = 'overview';
 let days = 30, seq = 0;
@@ -286,6 +288,28 @@ function personHtml(d) {
 /* ── puzzles ────────────────────────────────────────────────────────────── */
 
 const APP = { puzzles: 'Puzzles page', viewer: 'Student app', teacher: 'Teacher app' };
+/* in3: the time by which a share of the answers were in, read off the counts per band of seconds
+   (even spread within a band). hist has one band more than edges: everything longer. */
+function within(hist, edges, share) {
+  const all = hist.reduce((a, b) => a + b, 0); if (!all) return '–';
+  let left = all * share;
+  for (let i = 0; i < edges.length; i++) {
+    if (left <= hist[i]) { const lo = i ? edges[i - 1] : 0; return secs(lo + ((edges[i] - lo) * left) / hist[i]); }
+    left -= hist[i];
+  }
+  return 'over ' + secs(edges[edges.length - 1]);
+}
+const secs = (s) => (s < 9.95 ? s.toFixed(1) + ' s' : s < 100 ? Math.round(s) + ' s' : (s / 60).toFixed(1).replace('.0', '') + ' min');
+function timesHtml(t) {
+  if (!t) return '<p class="tin-none">Needs migration 0031 applied to the database.</p>';
+  const rows = [['where', 'page', 'by page'], ['where', 'ayah', 'surah and ayah'], ['flow', ''], ['twins', ''], ['ends', '']]
+    .map(([k, m, what]) => ({ k, what, x: t.rows.find((r) => r.kind === k && r.mode === m) })).filter((r) => r.x);
+  if (!rows.length) return '<p class="tin-none">No answer times in this period yet.</p>';
+  return table(['Puzzle', 'Answers', 'Half within', '8 in 10 within', '9 in 10 within', 'Right answers: half within'], rows.map(({ k, what, x }) => {
+    const h = x.r.map((n, i) => n + x.w[i]);
+    return [kind(k) + (what ? '<i>' + what + '</i>' : ''), num(h.reduce((a, b) => a + b, 0))].concat([0.5, 0.8, 0.9].map((s) => within(h, t.edges, s)), within(x.r, t.edges, 0.5));
+  }));
+}
 function puzzlesHtml(d) {
   const sum = (f, v) => d.totals.filter(f || (() => true)).reduce((a, x) => a + x[v || 'rounds'], 0);
   const all = sum(), fin = sum((x) => x.finished), whole = sum((x) => x.whole);
@@ -299,6 +323,7 @@ function puzzlesHtml(d) {
       const is = (x) => x.kind === k, f = (x) => is(x) && x.finished, n = sum(is), nf = sum(f);
       return [kind(k), num(n), pct(nf, n), nf ? num(sum(f, 'score') / nf) : '–', num(sum(is, 'perfect')), num(sum((x) => is(x) && x.whole))];
     }))) +
+    card('How long answers take', 'From the question showing to the answer, without loading or time away from the page. In Spot the Spot, right means close: 4,000 points or more.', timesHtml(d.times)) +
     card('Signed-in players', 'Adults signed in with Google. Guests and students on a code are only in the totals above.', d.players.length
       ? table(['Player', 'Rounds', 'Days played', 'Best, whole Quran', 'Plays most', 'Last played'], d.players.map((p) => ['<button class="tin-link" data-tin="person" data-k="' + (p.teacher_id ? 'teacher' : 'account') + '" data-id="' + esc(p.teacher_id || p.id) + '">' + esc(p.name || p.email) + '</button>' + (p.name ? '<i>' + esc(p.email) + '</i>' : ''),
           num(p.rounds), num(p.days), p.best_whole == null ? '–' : num(p.best_whole), p.favourite ? KIND[p.favourite][0] : '–', ago(p.last)]))

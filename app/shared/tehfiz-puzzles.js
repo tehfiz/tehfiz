@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   tehfiz-puzzles.js — TehfizPuzzles — pz1 (15 Dec 2026), now pz15
+   tehfiz-puzzles.js — TehfizPuzzles — pz1 (15 Dec 2026), now pz25
 
    pz15: the Play buttons' labels are centred (Emad).
 
@@ -50,7 +50,8 @@
 
    Every round is kept on this device (tehfiz_puzzle_log) with each answer,
    so scores, streaks and best rounds can be worked out later from it. pz22
-   also reports each round's score to Tehfiz (see report() below).
+   also reports each round's score to Tehfiz (see report() below). pz26: the
+   rounds of someone signed in come back on their other devices (syncRounds).
 
    Self-contained: namespace window.TehfizPuzzles, CSS prefix .tzq-, keys
    tehfiz_puzzle_*. Reads AYAH_COUNTS, SURAH_NAMES, JUZ_PAGES,
@@ -79,10 +80,33 @@
    achievement that can be scored again and again, counted per puzzle (prefs.ach), with its own
    pop-up, share picture and caption ("I scored another 10 out of 10 in …"). The three
    perfect-round milestones are gone from the milestones list.
+   pz26 (Emad, 24 Dec): puzzles follow the person. cfg.player() → {key, token, code} says who is playing: an
+     adult's Google account, or a student's code (key 's:' + code, no name); code: of their own hifz record. Their rounds, range, milestones
+     and counts are kept apart from anyone else's in this browser (keyOf), go to Tehfiz, and are there on
+     their next device: rounds by syncRounds, the rest through TehfizCloud. A guest's stay in this browser,
+     and join whoever signs in next (adopt). The answers themselves never leave the device.
+   pz25 (Emad): no waiting between questions. The next three are made while one is being answered, and the
+     first of each puzzle while the home is open (prepare, warmUp); pages are fetched side by side and
+     each only once. Each answer's time is kept with it, and goes to Tehfiz with the round, where it is
+     only counted, without a name: real numbers for the Blitz and Arcade timers (took, report).
+   pz24 (Emad): Spot the Spot says that it asks for the first ayah: that ayah is tinted, the ones after it
+     are lighter, a line above the passage says so, and the questions and the result name it.
+   pz23 (walkthrough of 23 Dec, Z1–Z6, and what turned up while playing):
+   · the first time, Play asks what you know (Juz 30, Juz 29–30, choose, Whole Quran) when there is
+     no memorisation map, no range chosen and no round played (askFirst);
+   · phones get a one-line description of each puzzle; until a full round is finished the puzzles
+     come before the streak and milestone cards;
+   · after an answer the result and the Next button are scrolled into view (showResult);
+   · Spot the Spot: one step at a time (juz, then its pages or surahs, each folding the one before),
+     only what is in the range, and the ayah box keeps what is typed (12 used to become 21);
+      straight to the pages or surahs when the range is small (geoOf);
+   · "Open it in the mushaf" really shows the mushaf (the Puzzles home used to stay over it) and
+     pauses the round: a pill there goes back to it (pauseGame / resumeGame);
+   · the points shown for a right answer include what the run added; the share sheet opens only once
+     its picture and fonts are ready; the line about competing is gone.
    pz22 (Emad, 23 Dec): puzzle insights. Each round's puzzle, score and length (never the answers
-   or the range) goes to POST /api/puzzles/rounds, where it is counted without a name. The app passes
-   cfg.player() → {key, token} for an adult signed in with Google, whose rounds are then kept with
-   their account; null for everyone else, children included. Offline rounds wait in tehfiz_puzzle_queue.
+   or the range) goes to POST /api/puzzles/rounds, where it is counted without a name, and kept for
+   the person playing if they are signed in (pz26). Offline rounds wait in tehfiz_puzzle_queue.
    pz21 (review 18 Dec): TehfizJourney read through window, so vcheck's lint passes. No behaviour change.
    pz20 (Emad, 16 Dec): the Puzzles logo is حفظ on four tiles in the puzzle colours, read clockwise
    from the ayah marker at top left (۝ ح ف ظ). Letters are outlines (Cairo ExtraBold), so they
@@ -90,11 +114,12 @@
    the same logo. */
 (function () {
 'use strict';
-const VERSION = 'pz22';
-const K_LOG = 'tehfiz_puzzle_log';     // [{at, app, who, kind, mode, label, n, score, max, items:[{ref, guess, pts, hint}]}]
+const VERSION = 'pz26';
+const K_LOG = 'tehfiz_puzzle_log';     // [{id, up?, at, app, who, kind, mode, label, n, score, max, items:[{ref, guess, pts, hint}]}]; up: Tehfiz has it
 const K_QUEUE = 'tehfiz_puzzle_queue';  // pz22: rounds not yet reported [{app, key, r}]
-const K_PREF = 'tehfiz_puzzle_prefs';  // {mode, portion:{a, b, only:[...]|null, label}}
-const LOG_MAX = 1000, ITEMS_KEEP = 200;   // pz3: a longer history; answers kept for the latest 200 rounds
+const K_PREF = 'tehfiz_puzzle_prefs';  // {mode, portion:{a, b, only:[...]|null, label}, ms:{milestone: day}, ach:{kind:{n, last}}}
+const K_SYNC = 'tehfiz_puzzle_sync';   // pz26: {after}: how far this device has read the rounds Tehfiz keeps
+const LOG_MAX = 2000, ITEMS_KEEP = 200;   // pz3: a longer history; answers kept for the latest 200 rounds
 const HALVES = 1208, PAGES = 604;
 const SPOT_N = 5, FLOW_N = 10, TWIN_N = 10, MAXP = 5000, DECAY = 20;
 /* pz7: every puzzle round is out of 25,000 (Emad, 15 Dec). Catch the Flow and
@@ -104,9 +129,52 @@ const ROUND_MAX = 25000, PER_RIGHT = 2000, PER_RUN = 500;
 const choiceScore = (right, run) => right * PER_RIGHT + run * PER_RUN;
 const TWINS_URL = '/app/shared/data/twins.json?v=tw1';
 
-let cfg = { app: 'viewer', mapPages: null, who: null, goVerse: null, pickRange: null, onClose: null, standalone: false, topHtml: null, homeExtra: null, onHomeAction: null, memLabel: null, player: null };
-let prefs = (() => { try { return Object.assign({ mode: 'page' }, JSON.parse(localStorage.getItem(K_PREF) || '{}')); } catch (e) { return { mode: 'page' }; } })();
-const savePrefs = () => { try { localStorage.setItem(K_PREF, JSON.stringify(prefs)); } catch (e) { /* private mode */ } };
+let cfg = { app: 'viewer', mapPages: null, who: null, goVerse: null, pickRange: null, onClose: null, standalone: false, topHtml: null, homeExtra: null, onHomeAction: null, memLabel: null, player: null, cloudKeys: null, cloudApplied: null };
+/* pz26: whose puzzles these are. One item for each person, a plain one for a guest. */
+let ME = null;                                    // the key of the person the prefs in memory belong to
+const player = () => { try { return (cfg.player && cfg.player()) || null; } catch (e) { return null; } };
+const keyOf = (base, who) => (who ? base + ':' + who : base);
+const readJ = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
+const readPrefs = (who) => Object.assign({ mode: 'page' }, readJ(keyOf(K_PREF, who), {}));
+let prefs = readPrefs(null);
+const savePrefs = () => { try { localStorage.setItem(keyOf(K_PREF, ME), JSON.stringify(prefs)); } catch (e) { /* private mode */ } };
+/* Signed in, out, or as someone else since the last look: their prefs, not the last person's. */
+function settle() {
+  const p = player(), k = (p && p.key) || null;
+  if (k === ME) return false;
+  if (k) adopt(k, p.code || null);
+  ME = k; prefs = readPrefs(k); homeR = savedPortion();
+  return true;
+}
+/* What was played here before signing in joins the person who signs in (and, once, what this browser held
+   from before pz26). Rounds another student's code played stay where they are, for that code; a teacher's
+   own rounds never go to a student. */
+function adopt(k, own) {   // own: the code of their own hifz record, whose rounds were written down under it
+  const all = readJ(K_LOG, []);
+  const mine = (x) => x && (x.who ? x.who === own : !(k.startsWith('s:') && x.app === 'teacher'));
+  const take = (Array.isArray(all) ? all : []).filter(mine), was = readJ(K_PREF, null);
+  try {
+    if (take.length) {
+      const l = logRaw(k).concat(take.map((x) => { const y = Object.assign({}, x); delete y.up; return y; }));
+      saveLog(l, k);
+      const rest = all.filter((x) => x && !mine(x));
+      if (rest.length) localStorage.setItem(K_LOG, JSON.stringify(rest)); else localStorage.removeItem(K_LOG);
+    }
+    if (was && (take.length || !readJ(K_LOG, null))) {
+      const p = readJ(keyOf(K_PREF, k), null);
+      localStorage.setItem(keyOf(K_PREF, k), JSON.stringify(p ? Object.assign({}, p, { ms: joinMs(p.ms, was.ms), ach: joinAch(p.ach, was.ach) }) : was));
+      localStorage.removeItem(K_PREF);
+    }
+  } catch (e) { /* storage full: tried again next time */ }
+}
+const codeNow = () => { try { return cfg.who ? cfg.who() : null; } catch (e) { return null; } };
+/* Two devices' milestones and perfect rounds: the first day reached, the larger count. */
+function joinMs(a, b) { const o = Object.assign({}, a || {}); Object.keys(b || {}).forEach((n) => { if (!o[n] || b[n] < o[n]) o[n] = b[n]; }); return o; }
+function joinAch(a, b) {
+  const o = {};
+  [a || {}, b || {}].forEach((x) => Object.keys(x).forEach((k) => { const y = o[k] || { n: 0, last: null }, z = x[k] || {}; o[k] = { n: Math.max(y.n, z.n || 0), last: !y.last || (z.last && z.last > y.last) ? z.last || null : y.last }; }));
+  return o;
+}
 
 const E = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const $ = (id) => document.getElementById(id);
@@ -334,19 +402,24 @@ function pickKey(e) {
 }
 
 /* ── Quran text, from the app's page cache ───────────────────────────────── */
-const pageMemo = new Map();
-async function pageVerses(p) {
-  if (p < 1 || p > PAGES) return [];
-  if (pageMemo.has(p)) return pageMemo.get(p);
+const pageMemo = new Map(), pageBusy = new Map();
+function pageVerses(p) {   // pz25: asked for twice while it loads, a page is fetched once
+  if (p < 1 || p > PAGES) return Promise.resolve([]);
+  if (pageMemo.has(p)) return Promise.resolve(pageMemo.get(p));
+  if (!pageBusy.has(p)) pageBusy.set(p, loadPage(p).finally(() => pageBusy.delete(p)));
+  return pageBusy.get(p);
+}
+async function loadPage(p) {
   if (typeof fetchPageCached !== 'function') throw new Error('no page source');
   const d = await fetchPageCached(p);
   const vs = (d && d.verses) || [];
+  if (!vs.length) return vs;
   pageMemo.set(p, vs);
   if (pageMemo.size > 60) pageMemo.delete(pageMemo.keys().next().value);
   return vs;
 }
 const wordsOf = (v) => (v.words || []).filter((w) => w.char_type_name === 'word');
-async function verse(abs) {   // {abs, s, a, text, words:[...], page, line}
+async function verse(abs, noFonts) {   // {abs, s, a, text, words:[...], page, line}
   const x = verseFromAbs(abs); if (!x) return null;
   const key = x.surah + ':' + x.ayah, p0 = pageOfAbs(abs);
   for (const p of [p0, p0 - 1, p0 + 1]) {
@@ -358,7 +431,7 @@ async function verse(abs) {   // {abs, s, a, text, words:[...], page, line}
       const words = keep.map((w) => w.text_uthmani || w.text);
       // pz5: each word's King Fahd (QCF v2) glyph and its page font, as the mushaf draws it
       const glyphs = keep.map((w) => ({ c: w.code_v2 || '', p: w.v2_page || w.page_number || p }));
-      await qcfFonts(glyphs);
+      if (!noFonts) await qcfFonts(glyphs);
       return { abs, s: x.surah, a: x.ayah, text: v.text_uthmani || words.join(' '), words, glyphs, page: w0.page_number || v.page_number || p, line: w0.line_number || 8 };
     }
   }
@@ -406,10 +479,19 @@ function portionVerses(r) {
   if (r.only) r.only.forEach((v) => out.push(v)); else for (let v = r.a; v <= r.b; v++) out.push(v);
   return out;
 }
+function newGame(kind, r) {
+  const g = { kind, mode: kind === 'where' ? prefs.mode : null, range: r, pool: portionVerses(r), n: 0, score: 0, items: [], used: new Set(), bad: new Set(), cur: null, streak: 0, best: 0, busy: false, ready: [], dealt: 0, fly: 0, waits: [] };
+  if (kind === 'where') g.geo = geoOf(g.pool, g.mode);
+  return g;
+}
 function start(kind, r) {
   if (!KINDS[kind] || !r) return;
   injectCss();
-  G = { kind, mode: kind === 'where' ? prefs.mode : null, range: r, pool: portionVerses(r), n: 0, score: 0, items: [], used: new Set(), bad: new Set(), cur: null, streak: 0, best: 0, busy: false, at: Date.now() };
+  dropPaused();
+  if (G) G.over = true;
+  const key = rangeKey(r, kind);
+  if (warm[kind] && warm[kind].key === key) { G = warm[kind]; delete warm[kind]; } else G = newGame(kind, r);
+  Object.assign(G, { range: r, at: Date.now(), who: codeNow(), pk: (player() || {}).key || null });
   mount();
   next();
 }
@@ -431,56 +513,164 @@ function close() {
   const r = $('tzqGame'); if (r) { r.classList.remove('open'); r.innerHTML = ''; }
   document.body.classList.remove('tzq-on');
   if (G && G.items.length && !G.saved) save();
+  if (G) G.over = true;
   G = null;
   redrawHome();
+  if (homeOn) warmSoon();
 }
-function randomPick(test) {
+/* pz23: "Open it in the mushaf" pauses the round. The mushaf shows with a pill that goes back to the
+   round; Q or Puzzles in the menu go back to it too. Starting another round, or the pill's ✕, ends it
+   (it is kept as unfinished, as closing it always did). */
+function pauseGame() {
+  const r = $('tzqGame'); if (r) { r.classList.remove('open'); r.innerHTML = ''; }
+  document.body.classList.remove('tzq-on');
+  closeHome();
+  G.paused = true;
+  const p = document.createElement('div'); p.id = 'tzqBack'; p.className = 'tzq-back tzq-c-' + G.kind;
+  p.innerHTML = `<button data-b="go">‹ Back to ${E(KINDS[G.kind].name)} <small>${G.n} of ${KINDS[G.kind].n} done</small></button><button data-b="x" aria-label="End the round">✕</button>`;
+  p.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.b === 'go') resumeGame(); else dropPaused(); });
+  document.body.appendChild(p);
+}
+function removePill() { const p = $('tzqBack'); if (p) p.remove(); }
+function resumeGame() {
+  if (!G || !G.paused) return;
+  G.paused = false; removePill();
+  home();   // under the round, so that ending it lands on Puzzles
+  mount(); draw(); showResult();
+  const f = document.querySelector('#tzqGame [data-a="next"]'); if (f) f.focus({ preventScroll: true });
+}
+function dropPaused() {
+  removePill();
+  if (G && G.paused) { if (G.items.length && !G.saved) save(); G.over = true; G = null; }
+}
+// pz23: the result and Next on the screen after an answer, without hiding the top of the result
+function showResult() {
+  const g = $('tzqGame'); if (!g) return;
+  const r = g.querySelector('.tzq-res'), a = g.querySelector('.tzq-body > .tzq-acts'), top = g.querySelector('.tzq-top');
+  if (!r || !a) return;
+  const over = a.getBoundingClientRect().bottom + 12 - g.clientHeight; if (over <= 0) return;
+  const room = r.getBoundingClientRect().top - (top ? top.offsetHeight : 0) - 10;
+  g.scrollBy({ top: Math.max(0, Math.min(over, room)), behavior: lessMotion() ? 'auto' : 'smooth' });
+}
+function randomPick(g, test) {
   // fresh ayahs first; once every one that fits has been used, they come round again
-  const fits = G.pool.filter((v) => !G.bad.has(v) && (!test || test(v)));
+  const fits = g.pool.filter((v) => !g.bad.has(v) && (!test || test(v)));
   if (!fits.length) return null;
-  const fresh = fits.filter((v) => !G.used.has(v));
+  const fresh = fits.filter((v) => !g.used.has(v));
   const from = fresh.length ? fresh : fits;
   return from[Math.floor(Math.random() * from.length)];
 }
+/* pz25: questions are made ahead. While one is being answered, the next AHEAD are fetched and drawn up,
+   so Next shows one at once. g.ready holds them; g.dealt counts every question made for the round. */
+const AHEAD = 3;
+async function makeOne(g) {   // a page that will not load (offline, never seen) → try another spot, a few times
+  for (let t = 0; t < (g.kind === 'twins' || g.kind === 'ends' ? 12 : 4); t++) {
+    try { const c = g.kind === 'where' ? await makeWhere(g) : g.kind === 'flow' ? await makeFlow(g) : g.kind === 'ends' ? await makeEnds(g) : await makeTwins(g); if (c) return c; } catch (e) { /* another */ }
+    if (g.over) return null;
+  }
+  return null;
+}
+function prepare(g, want) {   // two at a time, so quick answers do not catch up; resolves once there is one, or none to be had
+  g.want = Math.max(g.want || 0, want); g.stop = false;
+  fill(g);
+  return new Promise((r) => { if (g.ready.length || !g.fly) r(); else g.waits.push(r); });
+}
+function fill(g) { while (!g.over && !g.stop && g.fly < 2 && g.ready.length + g.fly < g.want && g.dealt + g.fly < KINDS[g.kind].n) make(g); }
+async function make(g) {
+  g.fly++;
+  const c = await makeOne(g);
+  g.fly--;
+  if (c) { g.ready.push(c); g.dealt++; }
+  if (!c || c.none) g.stop = true;   // no luck: not again until the next question asks
+  fill(g);
+  if (g.ready.length || !g.fly) g.waits.splice(0).forEach((r) => r());
+}
 async function next() {
   if (!G) return;
-  if (G.n >= KINDS[G.kind].n) { summary(); return; }
-  G.cur = null; G.busy = true; draw();
-  // a page that will not load (offline, never seen) → try another spot, a few times
-  for (let t = 0; t < (G.kind === 'twins' || G.kind === 'ends' ? 12 : 4) && G && !G.cur; t++) {
-    try { G.cur = G.kind === 'where' ? await makeWhere() : G.kind === 'flow' ? await makeFlow() : G.kind === 'ends' ? await makeEnds() : await makeTwins(); } catch (e) { G.cur = null; }
+  const g = G;   // pz23: closed (or another round started) while a page was loading: this one stops
+  if (g.n >= KINDS[g.kind].n) { summary(); return; }
+  if (!g.ready.length) {
+    g.cur = null; g.busy = true; draw();
+    await prepare(g, 1);
+    if (G !== g) return;
+    g.busy = false;
   }
-  G.busy = false;
-  if (!G) return;
-  if (!G.cur) G.cur = { error: true };
+  g.cur = g.ready.shift() || { error: true };
   draw();
+  const g0 = $('tzqGame'); if (g0) g0.scrollTop = 0;   // pz23: each question from its top
+  g.cur.t0 = performance.now(); g.cur.away = 0;   // pz25: answering time starts when the question shows
+  if (!g.cur.error && !g.cur.none) prepare(g, AHEAD);
 }
+/* pz25: how long an answer took, in ms: from the question showing to the answer, without loading
+   (the question is ready before it shows) and without time the page was hidden. */
+function took(c) { return c.t0 == null ? undefined : Math.max(0, Math.round(performance.now() - c.t0 - (c.away || 0))); }
+let hidAt = null;
+function onVisible() {
+  if (homeOn && document.visibilityState === 'visible') syncRounds();   // pz26
+  if (document.hidden) { hidAt = performance.now(); return; }
+  const c = G && G.cur; if (hidAt != null && c && !c.done && c.t0 != null) c.away += performance.now() - Math.max(hidAt, c.t0);
+  hidAt = null;
+}
+/* pz25: the first question of each puzzle is made while the Puzzles home is open, so Play shows it at
+   once. Kept until the range or the mode changes. Not on a data saver or a very slow connection. */
+const warm = {};
+const rangeKey = (r, kind) => { let h = 0; if (r.only) r.only.forEach((v) => { h = (h + v * v) % 1e9; }); return [r.a, r.b, r.only ? r.only.size : '', h, kind === 'where' ? prefs.mode : ''].join('|'); };
+let warming = false;
+async function warmUp() {
+  const n = navigator.connection;
+  if (warming || navigator.onLine === false || (n && (n.saveData || /2g/.test(n.effectiveType || '')))) return;
+  warming = true;
+  try {
+    loadTwins().catch(() => 0); loadEnds().catch(() => 0);
+    for (const k of Object.keys(KINDS)) {
+      if (!homeOn || !homeR || isOpen() || newHere()) break;
+      const key = rangeKey(homeR, k);
+      if (warm[k] && warm[k].key === key) continue;
+      const g = newGame(k, homeR); g.key = key; warm[k] = g;
+      await prepare(g, 1);
+      if (!g.ready.length && warm[k] === g) delete warm[k];
+    }
+  } finally { warming = false; }
+}
+let warmT = null;
+function warmSoon() { clearTimeout(warmT); warmT = setTimeout(warmUp, 400); }
 
 /* Spot the Spot ─────────────────────────────────────────────────────────── */
-async function makeWhere() {
-  const v0 = randomPick(); if (!v0) return null;
-  G.used.add(v0);
-  const first = await verse(v0); if (!first) return null;
+/* pz23: what a range offers as answers. pages and surahs (surah → [first, last] ayah in the range) are
+   only those in it, by juz for the juz step. flat = small enough to go straight to its pages or surahs. */
+function geoOf(pool, mode) {
+  const pages = new Set(), juz = new Set(), surahs = new Map(), inJuz = new Map();
+  pool.forEach((v) => {
+    const x = verseFromAbs(v), p = pageOfAbs(v), j = mode === 'page' ? juzOfPage(p) : juzForVerse(x.surah, x.ayah);
+    pages.add(p); juz.add(j);
+    const s = surahs.get(x.surah); if (!s) surahs.set(x.surah, [x.ayah, x.ayah]); else { s[0] = Math.min(s[0], x.ayah); s[1] = Math.max(s[1], x.ayah); }
+    if (!inJuz.has(j)) inJuz.set(j, new Set()); inJuz.get(j).add(x.surah);
+  });
+  const oneJuz = new Set([...pages].map(juzOfPage)).size === 1;
+  return { pages, juz, surahs, inJuz, flat: oneJuz || (mode === 'page' ? pages.size <= 24 : surahs.size <= 8), one: mode === 'page' ? pages.size < 2 : pool.length < 2 };
+}
+async function makeWhere(g) {
+  if (g.geo.one) return { none: true };
+  const v0 = randomPick(g); if (!v0) return null;
+  g.used.add(v0);
+  const first = await verse(v0, true); if (!first) return null;
   const vs = [first];
   let words = first.words.length;
   for (let k = 1; k < 3 && words < 14; k++) {
     const x = verseFromAbs(v0 + k); if (!x || x.surah !== first.s) break;
-    const nv = await verse(v0 + k); if (!nv) break;
+    const nv = await verse(v0 + k, true); if (!nv) break;
     vs.push(nv); words += nv.words.length;
   }
-  let shown = vs.map((v) => qtext(v)).join(SEP);
+  await qcfFonts([].concat(...vs.map((v) => v.glyphs)));
+  let shown = vs.length > 1 ? `<span class="tzq-ask1">${qtext(first)}</span><span class="tzq-after">${SEP}${vs.slice(1).map((v) => qtext(v)).join(SEP)}</span>` : qtext(first);   // pz24
   if (first.words.length > 40) shown = qtext(first, 0, 30) + MORE;
-  return { v: first, vs, html: shown, gj: null, gp: null, gs: null, ga: null, hint: false, done: false, res: null };
-}
-function surahsInJuz(j) {
-  const out = [];
-  for (let s = 1; s <= 114; s++) { const a = juzForVerse(s, 1), b = juzForVerse(s, AYAH_COUNTS[s - 1]); if (a <= j && b >= j) out.push(s); }
-  return out;
+  return { v: first, vs, html: shown, gj: null, gp: null, gs: g.mode === 'ayah' && g.geo.surahs.size === 1 ? first.s : null, ga: null, hint: false, done: false, res: null };
 }
 function whereReady(c) { return G.mode === 'page' ? !!c.gp : !!(c.gs && c.ga >= 1 && c.ga <= AYAH_COUNTS[c.gs - 1]); }
 const decay = (pagesOff) => Math.round(MAXP * Math.exp(-pagesOff / DECAY));
 async function checkWhere() {
   const c = G.cur; if (!c || c.done || !whereReady(c) || G.busy) return;
+  const ms = took(c);   // pz25
   const ans = c.v;
   let pts, gPos, aPos, msg, guessRef;
   if (G.mode === 'page') {
@@ -489,7 +679,7 @@ async function checkWhere() {
     msg = `You said page ${c.gp}: ${d === 0 ? 'exactly right' : d + ' page' + (d === 1 ? '' : 's') + ' away'}.`;
   } else {
     G.busy = true; draw();
-    let gv = null; try { gv = await verse(absVerse(c.gs, c.ga)); } catch (e) { gv = null; }
+    let gv = null; try { gv = await verse(absVerse(c.gs, c.ga), true); } catch (e) { gv = null; }
     G.busy = false; if (!G || G.cur !== c) return;
     const exact = c.gs === ans.s && c.ga === ans.a;
     const gl = gv ? posLines(gv) : (pageOfAbs(absVerse(c.gs, c.ga)) - 1) * 15 + 7;
@@ -504,10 +694,11 @@ async function checkWhere() {
   if (c.hint) pts = Math.round(pts / 2);
   c.done = true; c.res = { pts, gPos, aPos, msg };
   G.score += pts; G.n++;
-  G.items.push({ ref: ans.s + ':' + ans.a, page: ans.page, guess: guessRef, pts, hint: c.hint });
+  G.items.push({ ref: ans.s + ':' + ans.a, page: ans.page, guess: guessRef, pts, hint: c.hint, ms });
   if (G.mode === 'page' && juzOfPage(c.gp) !== juzOfPage(ans.page)) c.gj = juzOfPage(ans.page);
   draw();
   animWhere(c);   // pz19
+  showResult();   // pz23
 }
 // pz19: the verdict over the points
 function verdict(pts, hint) {
@@ -544,60 +735,69 @@ function stripHtml(gPos, aPos) {
   return `<div class="tzq-strip" aria-hidden="true"><span class="gap" style="left:${X(mn)}%;width:${(X(mx) - X(mn)).toFixed(2)}%"></span><span class="mk you" style="left:${X(gPos)}%"></span><span class="mk ans" style="left:${X(aPos)}%"></span></div>
     <div class="tzq-stripl"><span>p. ${Math.round(A)}</span><span><b class="you">●</b> your guess &nbsp; <b class="ans">◆</b> the right place</span><span>p. ${Math.round(B)}</span></div>`;
 }
+const askAyah = (c) => (c.vs.length > 1 ? `Which ayah of ${sname(c.gs)} is the first one?` : `Which ayah of ${sname(c.gs)} is it?`);   // pz24
 function whereHtml() {
-  const c = G.cur, m = mapStr(), ans = c.v;
-  let cells = '';
-  for (let j = 1; j <= 30; j++) {
-    const st = cellStat(j, m, new Set());
-    cells += `<button class="tzq-jz${c.gj === j ? ' cur' : ''}" data-gj="${j}" ${c.done ? 'tabindex="-1"' : ''}>${j}${m ? bar(st) : ''}</button>`;
-  }
+  const c = G.cur, m = mapStr(), ans = c.v, geo = G.geo;
+  if (c.none) return G.mode === 'page'
+    ? `<div class="tzq-wait">Everything in this range is on one page, so there is nothing to find. Choose a bigger range, or guess the surah and ayah instead.<div class="tzq-acts tzq-cacts2b"><button class="tzq-btn" data-a="ayahmode">Play by surah &amp; ayah</button><button class="tzq-btn tzq-pri" data-a="portion">Change range</button></div></div>`
+    : `<div class="tzq-wait">This range is a single ayah, so there is nothing to find. Choose a bigger one.<div class="tzq-acts tzq-cacts2b"><button class="tzq-btn tzq-pri" data-a="portion">Change range</button></div></div>`;
+  // pz23 (Emad): one step at a time, and only what is in the range: juz → its pages (or surahs → ayah).
+  // Choosing folds the step before into the next one's heading, with Change to go back.
+  const head = (t, a, l) => `<div class="tzq-pghead tzq-shead"><span>${E(t)}</span>${a && !c.done ? `<button class="tzq-btn tzq-sm" data-a="${a}">${l}</button>` : ''}</div>`;
+  const many = c.vs.length > 1;
+  const needJuz = !geo.flat && !c.gj && !c.gs;
   let box = '';
-  if (c.gj && G.mode === 'page') {
-    let pgs = '';
-    for (let p = juzStart(c.gj); p <= juzEnd(c.gj); p++) pgs += `<button class="tzq-pg${c.gp === p ? ' sel' : ''}${c.done && p === ans.page ? ' ans' + (c.res && !c.res.seen ? ' pulse' : '') : ''}${c.done && p === c.gp && p !== ans.page && c.res && !c.res.seen ? ' miss' : ''}" data-gp="${p}">${p}</button>`;
-    box = `<div class="tzq-more"><div class="tzq-pghead">Pages of juz ${c.gj}</div><div class="tzq-pgs">${pgs}</div></div>`;
-  } else if (c.gj) {
-    const ss = surahsInJuz(c.gj);
-    box = `<div class="tzq-more"><div class="tzq-pghead">Surahs in juz ${c.gj}</div>
-      <div class="tzq-row">${ss.map((s) => `<button class="tzq-part${c.gs === s ? ' sel' : ''}${c.done && s === ans.s ? ' ans' + (c.res && !c.res.seen ? ' pulse' : '') : ''}" data-gs="${s}">${s} ${E(sname(s))}</button>`).join('')}</div>
-      ${c.gs ? `<label class="tzq-ayah">Ayah <input id="tzqAyah" type="number" inputmode="numeric" min="1" max="${AYAH_COUNTS[c.gs - 1]}" value="${c.ga || ''}" placeholder="?" ${c.done ? 'disabled' : ''}> <span class="tzq-note">of ${AYAH_COUNTS[c.gs - 1]}</span></label>` : ''}
-    </div>`;
+  if (needJuz) {
+    if (!c.done) box = `<div class="tzq-map">${[...geo.juz].sort((x, y) => x - y).map((j) => `<button class="tzq-jz" data-gj="${j}" aria-label="Juz ${j}">${j}${m ? bar(cellStat(j, m, new Set())) : ''}</button>`).join('')}</div>`;
+  } else if (G.mode === 'page') {
+    const list = [];
+    if (geo.flat) { geo.pages.forEach((p) => list.push(p)); if (!geo.pages.has(ans.page)) list.push(ans.page); list.sort((x, y) => x - y); }
+    else for (let p = juzStart(c.gj); p <= juzEnd(c.gj); p++) list.push(p);
+    const pgs = list.map((p) => { const out = !geo.pages.has(p) && p !== ans.page;
+      return `<button class="tzq-pg${out ? ' out' : ''}${c.gp === p ? ' sel' : ''}${c.done && p === ans.page ? ' ans' + (c.res && !c.res.seen ? ' pulse' : '') : ''}${c.done && p === c.gp && p !== ans.page && c.res && !c.res.seen ? ' miss' : ''}" data-gp="${p}" aria-label="Page ${p}" ${out ? 'disabled' : ''} ${c.done ? 'tabindex="-1"' : ''}>${p}</button>`; }).join('');
+    box = `<div class="tzq-more">${geo.flat ? head(geo.juz.size === 1 ? 'Pages of juz ' + [...geo.juz][0] : 'Pages in your range') : head('Pages of juz ' + c.gj, 'rejuz', 'Change juz')}<div class="tzq-pgs">${pgs}</div></div>`;
+  } else if (!c.gs) {
+    const ss = (geo.flat ? [...geo.surahs.keys()] : [...(geo.inJuz.get(c.gj) || [])]).sort((x, y) => x - y);
+    box = `<div class="tzq-more">${geo.flat ? head('Surahs in your range') : head('Surahs in juz ' + c.gj, 'rejuz', 'Change juz')}
+      <div class="tzq-row">${ss.map((s) => `<button class="tzq-part" data-gs="${s}">${s} ${E(sname(s))}</button>`).join('')}</div></div>`;
+  } else if (!c.done) {
+    const n = AYAH_COUNTS[c.gs - 1], [lo, hi] = geo.surahs.get(c.gs) || [1, n];
+    box = `<div class="tzq-more">${head('Surah ' + c.gs + ' ' + sname(c.gs), geo.surahs.size > 1 ? 'resurah' : '', 'Change surah')}
+      <label class="tzq-ayah">Ayah <input id="tzqAyah" type="number" inputmode="numeric" min="1" max="${n}" value="${c.ga || ''}" placeholder="?"> <span class="tzq-note">of ${n}${lo > 1 || hi < n ? `, your range has ${lo === hi ? lo : lo + '–' + hi}` : ''}</span></label></div>`;
   }
-  const step = c.done ? '' : !c.gj ? 'Which juz?' : G.mode === 'page' ? (!c.gp ? `Which page of juz ${c.gj}?` : 'Check your guess') : (!c.gs ? 'Which surah?' : !c.ga ? `Which ayah of ${sname(c.gs)}?` : 'Check your guess');
+  const step = c.done ? '' : needJuz ? (many ? 'Which juz is the first ayah in?' : 'Which juz is it in?') : G.mode === 'page' ? (!c.gp ? (many ? 'Which page does the first ayah start on?' : 'Which page does it start on?') : 'Check your guess') : (!c.gs ? (many ? 'Which surah is the first ayah from?' : 'Which surah is it from?') : !c.ga ? askAyah(c) : 'Check your guess');
   const anim = c.res && !c.res.seen && !lessMotion();
   const res = c.res ? `<div class="tzq-res ${c.res.pts >= 4000 ? 'ok' : c.res.pts >= 1500 ? 'mid' : 'no'}${anim ? ' tzq-wanim' : ''}${c.res.pts === MAXP ? ' exact' : ''}">
       <div class="tzq-vrow"><span class="tzq-verdict ${c.res.pts >= 4000 ? 'good' : c.res.pts >= 1500 ? 'mid' : 'far'}">${verdict(c.res.pts, c.hint)}</span></div>
       <b class="tzq-big ${c.res.pts >= 4000 ? 'good' : c.res.pts >= 1500 ? 'mid' : 'far'}" data-count="${c.res.pts}">+${anim ? '0' : fmt(c.res.pts)}</b>
       <div class="tzq-meter"><i style="width:${(c.res.pts / MAXP * 100).toFixed(1)}%"></i></div>
       ${stripHtml(c.res.gPos, c.res.aPos)}
-      <div>It is <b>${E(sname(ans.s))} ${ans.s}:${ans.a}</b>, page ${ans.page}, juz ${juzOfPage(ans.page)}. ${c.res.msg}${c.hint ? ' The hint halved the points.' : ''}</div>
+      <div>${many ? 'The first ayah' : 'It'} is <b>${E(sname(ans.s))} ${ans.s}:${ans.a}</b>, page ${ans.page}, juz ${juzOfPage(ans.page)}. ${c.res.msg}${c.hint ? ' The hint halved the points.' : ''}</div>
       ${cfg.goVerse ? `<div><button class="tzq-btn tzq-sm" data-a="open">Open it in the mushaf</button></div>` : ''}
     </div>` : '';
   const kb = G.mode === 'ayah' ? 'Enter' : 'Space';
-  return `<div class="tzq-passage" dir="rtl" lang="ar">${c.html}${c.hint ? `<span class="tzq-hint" dir="ltr">${E(sname(ans.s))}</span>` : ''}</div>
+  return `${many ? `<div class="tzq-note tzq-askn">Find the <b>first ayah</b>, the highlighted one. ${c.vs.length > 2 ? 'The ayahs after it are' : 'The ayah after it is'} only there to help.</div>` : ''}<div class="tzq-passage" dir="rtl" lang="ar">${c.html}${c.hint ? `<span class="tzq-hint" dir="ltr">${E(sname(ans.s))}</span>` : ''}</div>
     ${step ? `<div class="tzq-step">${E(step)}</div>` : ''}
-    <div class="tzq-map">${cells}</div>
     ${box}
     ${res}
-    <div class="tzq-acts">${c.done ? '' : `<button class="tzq-btn" data-a="hint" ${c.hint ? 'disabled' : ''}>Hint: show the surah <kbd>H</kbd></button>`}<span class="tzq-sp"></span>
+    <div class="tzq-acts">${c.done || G.geo.surahs.size === 1 ? '' : `<button class="tzq-btn" data-a="hint" ${c.hint ? 'disabled' : ''}>Hint: show the surah <kbd>H</kbd></button>`}<span class="tzq-sp"></span>
       <button class="tzq-btn tzq-pri" data-a="${c.done ? 'next' : 'check'}" ${c.done || whereReady(c) ? '' : 'disabled'}>${c.done ? (G.n >= KINDS[G.kind].n ? 'See the round' : 'Next passage') : 'Check'} <kbd>${kb}</kbd></button></div>`;
 }
 
 /* Catch the Flow ────────────────────────────────────────────────────────── */
 function opening(ws, k) { return ws.length <= k ? ws.join(' ') : ws.slice(0, k).join(' ') + ' …'; }
-async function makeFlow() {
+async function makeFlow(g) {
   const ok = (v) => { const x = verseFromAbs(v), y = verseFromAbs(v + 1); return x && y && x.surah === y.surah; };
-  const v0 = randomPick(ok); if (!v0) return null;
-  G.used.add(v0);
-  const cue = await verse(v0), nxt = await verse(v0 + 1);
+  const v0 = randomPick(g, ok); if (!v0) return null;
+  g.used.add(v0);
+  const [cue, nxt] = await Promise.all([verse(v0, true), verse(v0 + 1, true)]);
   if (!cue || !nxt) return null;
   // the wrong choices: other ayahs close by, so they sound like they belong
   const near = [];
   for (let d = 2; d <= 14 && near.length < 12; d++) for (const v of [v0 + d, v0 - d + 1]) { if (v >= 1 && v <= 6236 && v !== v0 && v !== v0 + 1) near.push(v); }
   const pool = [];
-  for (const v of near) {
-    if (pool.length >= 8) break;
-    const x = await verse(v); if (!x) continue;
+  for (let i = 0; i < near.length && pool.length < 8; i += 8) for (const x of await Promise.all(near.slice(i, i + 8).map((v) => verse(v, true).catch(() => null)))) {
+    if (!x || pool.length >= 8) continue;
     if (x.text === nxt.text || x.text === cue.text) continue;   // repeated ayahs would be right too
     if (pool.some((y) => y.text === x.text)) continue;
     pool.push(x);
@@ -606,6 +806,7 @@ async function makeFlow() {
   const sameSurah = pool.filter((x) => x.s === cue.s), other = pool.filter((x) => x.s !== cue.s);
   const wrong = shuffle(sameSurah).concat(shuffle(other)).slice(0, 3);
   const opts = shuffle([nxt].concat(wrong));
+  await qcfFonts([].concat(...[cue].concat(opts).map((v) => v.glyphs)));   // pz25: only for what is shown
   // show as many opening words as it takes for the four to read differently
   let k = 6;
   while (k < 40 && new Set(opts.map((o) => opening(o.words, k))).size < opts.length) k += 2;
@@ -615,13 +816,19 @@ async function makeFlow() {
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function pickFlow(i) {
   const c = G.cur; if (!c || c.done || G.busy || !c.opts || !c.opts[i]) return;
-  c.pick = i; c.done = true;
+  c.pick = i; c.done = true; const ms = took(c);
   const right = c.opts[i] === c.answer;
   G.n++; if (right) { G.right = (G.right || 0) + 1; G.streak++; G.best = Math.max(G.best, G.streak); } else G.streak = 0;
-  G.score = choiceScore(G.right || 0, G.best);
+  const was = G.score; G.score = choiceScore(G.right || 0, G.best); c.gain = G.score - was;
   const q = G.kind === 'flow' ? c.cue : G.kind === 'ends' ? c.v : c.answer;
-  G.items.push({ ref: q.s + ':' + q.a, guess: c.opts[i].s + ':' + c.opts[i].a, pts: right ? 1 : 0 });
+  G.items.push({ ref: q.s + ':' + q.a, guess: c.opts[i].s + ':' + c.opts[i].a, pts: right ? 1 : 0, ms });
   draw();
+  showResult();   // pz23
+}
+// pz23: what the answer really added: the points, and the run's when it grew the longest run
+function gainHtml(c) {
+  const run = (c.gain || PER_RIGHT) - PER_RIGHT;
+  return `<span class="tzq-ptchip">+${fmt(PER_RIGHT)}</span>${run > 0 ? `<span class="tzq-ptchip tzq-ptrun">Run +${fmt(run)}</span>` : ''}`;
 }
 
 /* Twin Twisters ─────────────────────────────────────────────────────────── */
@@ -642,22 +849,23 @@ function diffIdx(a, b) {
   const out = new Set(); for (let k = 0; k < n; k++) if (!keep.has(k)) out.add(k);
   return out;
 }
-async function makeTwins() {
+async function makeTwins(g) {
   const T = await loadTwins();
-  if (!G.pool.some((v) => T.has(v) && !G.bad.has(v))) return { none: true };
-  const v0 = randomPick((v) => T.has(v)); if (!v0) return null;
-  G.used.add(v0);
-  const ans = await verse(v0); if (!ans) return null;
+  if (!g.pool.some((v) => T.has(v) && !g.bad.has(v))) return { none: true };
+  const v0 = randomPick(g, (v) => T.has(v)); if (!v0) return null;
+  g.used.add(v0);
+  const pv = verseFromAbs(v0 - 1), list = T.get(v0).map(([t]) => t);
+  const get = (v) => verse(v, true).catch(() => null);
+  const [ans, prev, ...got] = await Promise.all([verse(v0, true), pv && pv.surah === verseFromAbs(v0).surah ? verse(v0 - 1, true) : null, ...list.slice(0, 4).map(get)]);
+  if (!ans) return null;
   const twins = [];
-  for (const [t] of T.get(v0)) {
-    if (twins.length >= 3) break;
-    let x = null; try { x = await verse(t); } catch (e) { x = null; }
+  for (let i = 0; i < list.length && twins.length < 3; i++) {
+    const x = i < got.length ? got[i] : await get(list[i]);
     if (!x || x.text === ans.text || twins.some((y) => y.text === x.text)) continue;
     twins.push(x);
   }
-  if (!twins.length) { G.bad.add(v0); return null; }   // only exact repeats: nothing to tell apart
-  const pv = verseFromAbs(v0 - 1);
-  const prev = pv && pv.surah === ans.s ? await verse(v0 - 1) : null;
+  if (!twins.length) { g.bad.add(v0); return null; }   // only exact repeats: nothing to tell apart
+  await qcfFonts([].concat(...[ans, prev].concat(twins).filter(Boolean).map((v) => v.glyphs)));
   const opts = shuffle([ans].concat(twins));
   // what differs: each twin against the answer, and the answer against every twin
   const diff = new Map();
@@ -696,22 +904,23 @@ async function endingOf(fi, prefer) {   // the family's ending, as drawn from on
   }
   return null;
 }
-async function makeEnds() {
+async function makeEnds(g) {
   const D = await loadEnds();
-  if (!G.pool.some((v) => D.x[v] != null && !G.bad.has(v))) return { none: true };
-  const v0 = randomPick((v) => D.x[v] != null); if (!v0) return null;
-  G.used.add(v0);
-  const v = await verse(v0); if (!v) return null;
+  if (!g.pool.some((v) => D.x[v] != null && !g.bad.has(v))) return { none: true };
+  const v0 = randomPick(g, (v) => D.x[v] != null); if (!v0) return null;
+  g.used.add(v0);
   const fi = D.x[v0], f = D.e[fi];
-  if (v.words.length < f.n + 3) { G.bad.add(v0); return null; }   // too little ayah left to go on
-  const right = { fam: fi, html: qtext(v, v.words.length - f.n), s: v.s, a: v.a, abs: v.abs };
-  // pz10: the closest two wrong options always, the third from the next few, so a round does not repeat itself
   const cand = (D.d[v0] || []).filter((i) => i !== fi);
   const pickN = cand.slice(0, 2).concat(shuffle(cand.slice(2, 6)).slice(0, 1)).map((i) => ({ i }));
-  if (pickN.length < 2) { G.bad.add(v0); return null; }
-  // drawn from their own ayahs, all at once; if any of those pages cannot be had (offline), every choice
+  if (pickN.length < 2) { g.bad.add(v0); return null; }
+  const gotP = Promise.all(pickN.map((x) => endingOf(x.i).catch(() => null)));   // pz25: fetched along with the ayah
+  const v = await verse(v0); if (!v) return null;
+  if (v.words.length < f.n + 3) { g.bad.add(v0); return null; }   // too little ayah left to go on
+  const right = { fam: fi, html: qtext(v, v.words.length - f.n), s: v.s, a: v.a, abs: v.abs };
+  // pz10: the closest two wrong options always, the third from the next few, so a round does not repeat itself
+  // (pickN, above). drawn from their own ayahs, all at once; if any of those pages cannot be had (offline), every choice
   // is shown in the plain text instead, so that the right one never stands out by its font
-  const got = await Promise.all(pickN.map((x) => endingOf(x.i).catch(() => null)));
+  const got = await gotP;
   let opts = [right].concat(got.filter(Boolean));
   if (got.some((o) => !o)) {
     const plain = (fi2) => ({ fam: fi2, html: `<span class="tzq-u">${E(D.e[fi2].disp)}</span>`, s: verseFromAbs(D.e[fi2].ayahs[0]).surah, a: verseFromAbs(D.e[fi2].ayahs[0]).ayah });
@@ -732,7 +941,7 @@ function endsHtml() {
       const cls = !c.done ? '' : o === a ? ' right' : i === c.pick ? ' wrong' : ' dim';
       return `<button class="tzq-opt${cls}" data-o="${i}" ${c.done ? 'tabindex="-1"' : ''}>${optBadge(c, o, i, a)}<span dir="rtl" lang="ar">${o.html}</span>${c.done ? `<small>${o === a ? 'this ayah' : 'as in ' + o.s + ':' + o.a}</small>` : ''}</button>`;
     }).join('')}</div>
-    ${c.done ? `<div class="tzq-res ${ok ? 'ok' : 'no'}"><b class="tzq-big ${ok ? 'good' : 'far'}">${ok ? 'Right!' : 'Not this time'}</b>${ok ? `<span class="tzq-ptchip">+${fmt(PER_RIGHT)}</span>` : ''}
+    ${c.done ? `<div class="tzq-res ${ok ? 'ok' : 'no'}"><b class="tzq-big ${ok ? 'good' : 'far'}">${ok ? 'Right!' : 'Not this time'}</b>${ok ? gainHtml(c) : ''}
       <div>${EN.e[a.fam].c === 1 ? 'Only this ayah ends this way.' : EN.e[a.fam].c + ' ayahs end this way.'}${G.streak > 1 ? ` ${G.streak} in a row.` : ''}</div>
       ${cfg.goVerse ? `<div><button class="tzq-btn tzq-sm" data-a="open">Open it in the mushaf</button></div>` : ''}</div>` : ''}
     <div class="tzq-acts"><span class="tzq-sp"></span>${c.done ? `<button class="tzq-btn tzq-pri" data-a="next">${G.n >= KINDS[G.kind].n ? 'See the round' : 'Next ayah'} <kbd>Space</kbd></button>` : `<span class="tzq-note tzq-keys">Pick with 1–${c.opts.length} or tap</span>`}</div>`;
@@ -748,7 +957,7 @@ function twinsHtml() {
       const cls = !c.done ? '' : o === a ? ' right' : i === c.pick ? ' wrong' : ' dim';
       return `<button class="tzq-opt${cls}" data-o="${i}" ${c.done ? 'tabindex="-1"' : ''}>${optBadge(c, o, i, a)}<span dir="rtl" lang="ar">${words(o)}</span>${c.done ? `<small>${o.s}:${o.a}</small>` : ''}</button>`;
     }).join('')}</div>
-    ${c.done ? `<div class="tzq-res ${right ? 'ok' : 'no'}"><b class="tzq-big ${right ? 'good' : 'far'}">${right ? 'Right!' : 'Not this time'}</b>${right ? `<span class="tzq-ptchip">+${fmt(PER_RIGHT)}</span>` : ''}
+    ${c.done ? `<div class="tzq-res ${right ? 'ok' : 'no'}"><b class="tzq-big ${right ? 'good' : 'far'}">${right ? 'Right!' : 'Not this time'}</b>${right ? gainHtml(c) : ''}
       <div>${E(sname(a.s))} ${a.s}:${a.a} is the one marked right. The marked words are where its twin${c.opts.length > 2 ? 's differ' : ' differs'}${c.opts.filter((o) => o !== a).map((o) => ' (' + o.s + ':' + o.a + ')').join('')}.${G.streak > 1 ? ` ${G.streak} in a row.` : ''}</div>
       ${cfg.goVerse ? `<div><button class="tzq-btn tzq-sm" data-a="open">Open it in the mushaf</button></div>` : ''}</div>` : ''}
     <div class="tzq-acts"><span class="tzq-note">Look-alikes from the Quranic Universal Library</span><span class="tzq-sp"></span>${c.done ? `<button class="tzq-btn tzq-pri" data-a="next">${G.n >= KINDS[G.kind].n ? 'See the round' : 'Next ayah'} <kbd>Space</kbd></button>` : `<span class="tzq-note tzq-keys">Pick with 1–${c.opts.length} or tap</span>`}</div>`;
@@ -762,7 +971,7 @@ function flowHtml() {
       const cls = !c.done ? '' : o === c.nxt ? ' right' : i === c.pick ? ' wrong' : ' dim';
       return `<button class="tzq-opt${cls}" data-o="${i}" ${c.done ? 'tabindex="-1"' : ''}>${optBadge(c, o, i, c.nxt)}<span dir="rtl" lang="ar">${c.done && o === c.nxt ? qtext(o) : qtext(o, 0, c.k) + (o.words.length > c.k ? MORE : '')}</span>${c.done ? `<small>${o.s}:${o.a}</small>` : ''}</button>`;
     }).join('')}</div>
-    ${c.done ? `<div class="tzq-res ${right ? 'ok' : 'no'}"><b class="tzq-big ${right ? 'good' : 'far'}">${right ? 'Right!' : 'Not this time'}</b>${right ? `<span class="tzq-ptchip">+${fmt(PER_RIGHT)}</span>` : ''}
+    ${c.done ? `<div class="tzq-res ${right ? 'ok' : 'no'}"><b class="tzq-big ${right ? 'good' : 'far'}">${right ? 'Right!' : 'Not this time'}</b>${right ? gainHtml(c) : ''}
       <div>${E(sname(c.cue.s))} ${c.cue.s}:${c.cue.a} is followed by ${c.nxt.s}:${c.nxt.a}${G.streak > 1 ? ` · ${G.streak} in a row` : ''}.</div>
       ${cfg.goVerse ? `<div><button class="tzq-btn tzq-sm" data-a="open">Open it in the mushaf</button></div>` : ''}</div>` : ''}
     <div class="tzq-acts"><span class="tzq-sp"></span>${c.done ? `<button class="tzq-btn tzq-pri" data-a="next">${G.n >= KINDS[G.kind].n ? 'See the round' : 'Next ayah'} <kbd>Space</kbd></button>` : '<span class="tzq-note tzq-keys">Pick with 1–4 or tap</span>'}</div>`;
@@ -802,11 +1011,17 @@ function draw() {
       <button class="tzq-x" data-a="close" aria-label="Close">✕</button></div></div>
     <div class="tzq-frame">${G.done ? '' : pipsHtml(num)}<div class="tzq-body${G.busy ? ' busy' : ''}">${body}</div></div>`;
   if (typing) { const q = $('tzqAyah'); if (q) { q.focus(); try { q.setSelectionRange(caret, caret); } catch (e) { /* number inputs */ } } }
-  else if (G.kind === 'where' && G.cur && G.cur.gs && !G.cur.ga && !G.cur.done) { const q = $('tzqAyah'); if (q) q.focus(); }
+  else if (G.kind === 'where' && G.cur && G.cur.gs && !G.cur.ga && !G.cur.done && (G.cur.asked || !(window.matchMedia && matchMedia('(hover:none)').matches))) {   // pz23: on a phone, the keyboard comes up only after a tap
+    const q = $('tzqAyah'); if (q) q.focus(); }
 }
 function onGameInput(e) {
   if (e.target.id !== 'tzqAyah' || !G || !G.cur) return;
-  const n = parseInt(e.target.value, 10); G.cur.ga = Number.isFinite(n) ? n : null; draw();
+  const n = parseInt(e.target.value, 10); G.cur.ga = Number.isFinite(n) ? n : null;
+  // pz23: only what the number changes. Drawing the box again sent the caret to its start, so 12 became 21.
+  if (whereReady(G.cur)) verse(absVerse(G.cur.gs, G.cur.ga), true).catch(() => null);   // pz25: its page, for the check
+  const root = $('tzqGame'), ok = whereReady(G.cur), b = root.querySelector('[data-a="check"]'), st = root.querySelector('.tzq-step');
+  if (b) b.disabled = !ok;
+  if (st) st.textContent = ok ? 'Check your guess' : askAyah(G.cur);
 }
 function onGameClick(e) {
   const b = e.target.closest('button'); if (!b || !G) return;
@@ -821,13 +1036,18 @@ function onGameClick(e) {
   if (a === 'done') { close(); return; }
   if (a === 'menu') { close(); if (!homeOn) home(); return; }
   if (a === 'next') { next(); return; }
-  if (a === 'open' && c) { const v = c.v || c.answer; close(); if (cfg.goVerse) cfg.goVerse(v.s, v.a); return; }
+  if (a === 'open' && c) { const v = c.v || c.answer; pauseGame(); if (cfg.goVerse) cfg.goVerse(v.s, v.a); return; }   // pz23
+  if (a === 'ayahmode') { prefs.mode = 'ayah'; savePrefs(); start('where', G.range); return; }
   if (!c || c.done) return;
   if (a === 'check') { checkWhere(); return; }
   if (a === 'hint') { c.hint = true; draw(); return; }
-  if (b.dataset.gj) { c.gj = +b.dataset.gj; c.gp = c.gs = c.ga = null; draw(); return; }
-  if (b.dataset.gp) { c.gp = +b.dataset.gp; draw(); return; }
-  if (b.dataset.gs) { c.gs = +b.dataset.gs; c.ga = null; draw(); return; }
+  const key = e.detail === 0;   // pz23: chosen with the keyboard, so the focus goes on to the next step
+  const step = (q) => { draw(); if (key) { const f = document.querySelector('#tzqGame ' + q); if (f) f.focus({ preventScroll: true }); } };
+  if (a === 'rejuz') { c.gj = c.gp = c.gs = c.ga = null; step('[data-gj]'); return; }
+  if (a === 'resurah') { c.gs = c.ga = null; step('[data-gs]'); return; }
+  if (b.dataset.gj) { c.gj = +b.dataset.gj; c.gp = c.gs = c.ga = null; step('[data-gp]:not([disabled]),#tzqGame [data-gs]'); return; }
+  if (b.dataset.gp) { c.gp = +b.dataset.gp; step('[data-a="check"]'); return; }
+  if (b.dataset.gs) { c.gs = +b.dataset.gs; c.ga = null; c.asked = true; draw(); return; }
   if (b.dataset.o != null) { pickFlow(+b.dataset.o); return; }
 }
 function gameKey(e) {
@@ -855,7 +1075,7 @@ function gameKey(e) {
     if (t && t.closest && t.closest('button') && e.key !== 'Enter' && !t.closest('[data-a="check"]')) return false;
     checkWhere(); return true;
   }
-  if ((e.key === 'h' || e.key === 'H') && !inAyah) { c.hint = true; draw(); return true; }
+  if ((e.key === 'h' || e.key === 'H') && !inAyah && c.v && G.geo.surahs.size > 1) { c.hint = true; draw(); return true; }
   return false;
 }
 
@@ -869,41 +1089,114 @@ function rescale(x) {
   return Object.assign({}, x, { right: x.score, run, score: choiceScore(x.score, run), max: ROUND_MAX });
 }
 function isWholeR(r) { return !!r && r.a === 1 && r.b === 6236 && !r.only; }
-function logRaw() { try { const l = JSON.parse(localStorage.getItem(K_LOG) || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
-function logAll() {   // this person's rounds (a shared device keeps each student's apart)
-  let me = null; try { me = cfg.who ? cfg.who() : null; } catch (e) { me = null; }
-  return logRaw().filter((x) => x && (!me || !x.who || x.who === me)).map(rescale);
+function logRaw(who) { const l = readJ(keyOf(K_LOG, who === undefined ? ME : who), []); return Array.isArray(l) ? l : []; }
+function logAll() { return logRaw().filter(Boolean).map(rescale); }   // this person's rounds
+function saveLog(l, who) {
+  l.sort((x, y) => tOf(x) - tOf(y));
+  while (l.length > LOG_MAX) l.shift();
+  for (let i = 0; i < l.length - ITEMS_KEEP; i++) if (l[i].items) delete l[i].items;
+  localStorage.setItem(keyOf(K_LOG, who === undefined ? ME : who), JSON.stringify(l));
 }
+const newId = () => ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'r' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
 function save() {
   if (!G || G.saved || !G.items.length) return;
   G.saved = true;
   const K = KINDS[G.kind];
-  let who = null; try { who = cfg.who ? cfg.who() : null; } catch (e) { who = null; }
+  const who = G.who;   // pz23: who started it (a paused round can outlast a sign-out)
   const r = G.range, whole = isWholeR(r);
   // v:2 (pz3): whole = played over the whole Quran, the only rounds that can be compared between people later
-  const entry = { v: 2, at: new Date().toISOString(), app: cfg.app, who, kind: G.kind, mode: G.mode, label: r.label || '', whole,
+  const entry = { v: 2, id: newId(), at: new Date().toISOString(), app: cfg.app, who, kind: G.kind, mode: G.mode, label: r.label || '', whole,
     n: G.items.length, score: G.score, max: ROUND_MAX, right: CHOICE.has(G.kind) ? (G.right || 0) : undefined, run: CHOICE.has(G.kind) ? G.best : undefined, full: G.items.length >= K.n, items: G.items };
-  try {
-    const l = logRaw(); l.push(entry);
-    while (l.length > LOG_MAX) l.shift();
-    for (let i = 0; i < l.length - ITEMS_KEEP; i++) if (l[i].items) delete l[i].items;
-    localStorage.setItem(K_LOG, JSON.stringify(l));
-  } catch (e) { /* storage full */ }
-  report(entry);
+  try { saveLog(logRaw(G.pk).concat(entry), G.pk); } catch (e) { /* storage full */ }
+  report(entry, G.pk);
 }
-/* pz22: tell Tehfiz a round was played. Best effort: a puzzle never waits for it
+/* pz22: tell Tehfiz a round was played (pz25: and how long each answer took). Best effort: a puzzle never waits for it
    or shows an error over it. A round is sent with a token only while the person
    who played it is still the one signed in; otherwise it goes without one and is
    only counted. */
 const QUEUE_MAX = 200, SEND_MAX = 20;
 const queue = () => { try { const q = JSON.parse(localStorage.getItem(K_QUEUE) || '[]'); return Array.isArray(q) ? q : []; } catch (e) { return []; } };
 const setQueue = (q) => { try { if (q.length) localStorage.setItem(K_QUEUE, JSON.stringify(q.slice(-QUEUE_MAX))); else localStorage.removeItem(K_QUEUE); } catch (e) { /* storage full */ } };
-const player = () => { try { return (cfg.player && cfg.player()) || null; } catch (e) { return null; } };
-function report(x) {
-  const p = player(), id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'r' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-  setQueue(queue().concat({ app: cfg.app, key: p ? p.key : null,
-    r: { id, at: Date.parse(x.at), kind: x.kind, mode: x.mode, whole: x.whole, full: x.full, n: x.n, score: Math.round(x.score), right: x.right, run: x.run } }));
+const wire = (x) => ({ id: x.id, at: tOf(x), kind: x.kind, mode: x.mode, whole: !!x.whole, full: !!x.full, n: x.n, score: Math.round(x.score), right: x.right, run: x.run, label: x.label || undefined });
+function report(x, pk) {
+  let p = player(); if (p && p.key !== pk) p = null;   // pz23: only for the person who started it
+  setQueue(queue().concat({ app: cfg.app, key: p && p.token ? p.key : null,
+    r: { ...wire(x),
+      times: (x.items || []).filter((i) => i.ms != null).map((i) => [i.ms, x.kind === 'where' ? (i.pts >= 4000 ? 1 : 0) : i.pts ? 1 : 0]) } }));   // pz25: [ms, right or close]
   flush();
+}
+function call(token, body, q) {
+  let base = null;
+  try { ['tehfiz_account_api', 'tehfiz_claim_api', 'tehfiz_sync_api'].forEach((k) => { if (base === null) base = localStorage.getItem(k); }); } catch (e) { /* */ }
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  return fetch((base || '').replace(/\/+$/, '') + '/api/puzzles/rounds' + (q || ''), body ? { method: 'POST', headers, keepalive: true, body: JSON.stringify(body) } : { headers });
+}
+function marked(who, ids) {
+  if (!Array.isArray(ids) || !ids.length) return;
+  const s = new Set(ids), l = logRaw(who); let n = 0;
+  l.forEach((x) => { if (x && s.has(x.id) && !x.up) { x.up = 1; n++; } });
+  if (n) try { saveLog(l, who); } catch (e) { /* full */ }
+}
+/* pz26: the rounds this person played on other devices, and, once, those this device kept from before.
+   A round Tehfiz already has under an id this device never wrote down (sent before pz26) is known by the
+   moment it was played. */
+let syncing = false, syncedAt = 0;
+async function syncRounds(force) {
+  settle();
+  const p = player();
+  if (!p || !p.token || syncing || location.protocol === 'file:' || navigator.onLine === false || (!force && Date.now() - syncedAt < 60000)) return;
+  syncing = true;
+  try {
+    const K = keyOf(K_SYNC, p.key); let news = false;
+    for (let page = 0; page < 10; page++) {
+      const after = (readJ(K, {}).after || 0), res = await call(p.token, null, '?after=' + after);
+      if (!res.ok) return;
+      const d = await res.json(), l = logRaw(p.key), ids = new Map(), at = new Map();
+      l.forEach((x) => { if (x) { if (x.id) ids.set(x.id, x); at.set(tOf(x) + x.kind, x); } });
+      let n = 0;
+      (d.rounds || []).forEach((y) => {
+        const x = ids.get(y.id) || at.get(y.at + y.kind);
+        if (x) { if (!x.up || x.id !== y.id) { x.up = 1; x.id = y.id; n++; } return; }
+        if (!KINDS[y.kind]) return;
+        const z = { v: 2, id: y.id, up: 1, at: new Date(y.at).toISOString(), app: y.app, who: null, kind: y.kind, mode: y.mode, label: y.label || '', whole: !!y.whole,
+          n: y.n, score: y.score, max: ROUND_MAX, right: y.right_n == null ? undefined : y.right_n, run: y.run == null ? undefined : y.run, full: !!y.finished };
+        l.push(z); ids.set(z.id, z); n++; news = true;
+      });
+      if (n) saveLog(l, p.key);
+      localStorage.setItem(K, JSON.stringify({ after: d.next }));
+      if (!d.more) break;
+    }
+    syncedAt = Date.now();
+    const waiting = new Set(queue().map((x) => x && x.r && x.r.id));
+    const l = logRaw(p.key); let named = false;
+    l.forEach((x) => { if (x && !x.up && !x.id) { x.id = newId(); named = true; } });
+    if (named) saveLog(l, p.key);
+    const old = l.filter((x) => x && !x.up && !waiting.has(x.id) && KINDS[x.kind] && x.n > 0).map(rescale);
+    for (let i = 0; i < old.length; i += 50) {
+      const res = await call(p.token, { app: cfg.app, old: true, rounds: old.slice(i, i + 50).map(wire) });
+      if (!res.ok) break;
+      const d = await res.json(); marked(p.key, d.ids);
+      if (!(d.ids || []).length) break;                          // enough for today: the rest tomorrow
+    }
+    if (news && ME === p.key && (!G || G.done)) redrawHome();
+  } catch (e) { /* offline or full: next time */ } finally { syncing = false; }
+}
+/* pz26: the range, milestones and perfect rounds, through TehfizCloud (tehfiz-cloud.js). Started when Puzzles is
+   first opened, so an app that is not used for Puzzles asks nothing. */
+let cloudOn = false;
+function follow() {
+  syncRounds();
+  if (cloudOn || !window.TehfizCloud) return;
+  cloudOn = true;
+  TehfizCloud.start({
+    who: () => { const p = player(); return p && p.token ? { id: p.key, token: p.token } : null; },
+    keys: [{ k: 'puzzle_prefs', own: true, map: true,
+      get: () => { settle(); return ME ? localStorage.getItem(keyOf(K_PREF, ME)) : undefined; },
+      set: (v) => { localStorage.setItem(keyOf(K_PREF, ME), v || '{}'); prefs = readPrefs(ME); if (!G || G.done) { homeR = savedPortion(); redrawHome(); } },
+      pick: (e, a, b, changed) => (e === 'ms' ? joinMs(a, b) : e === 'ach' ? joinAch(a, b) : changed ? a : b) }].concat(cfg.cloudKeys || []),
+    applied: cfg.cloudApplied || null,
+  });
 }
 let sending = false;
 async function flush() {
@@ -913,14 +1206,11 @@ async function flush() {
     for (;;) {
       const q = queue().filter((x) => x && x.r && x.app === cfg.app);
       if (!q.length) break;
-      const p = player(), mine = (x) => !!(p && x.key && x.key === p.key), named = mine(q[0]);
+      const p = player(), mine = (x) => !!(p && p.token && x.key && x.key === p.key), named = mine(q[0]);
       const part = q.filter((x) => mine(x) === named).slice(0, SEND_MAX), ids = new Set(part.map((x) => x.r.id));
-      let base = null;
-      try { ['tehfiz_account_api', 'tehfiz_claim_api', 'tehfiz_sync_api'].forEach((k) => { if (base === null) base = localStorage.getItem(k); }); } catch (e) { /* */ }
-      const headers = { 'Content-Type': 'application/json' };
-      if (named) headers.Authorization = 'Bearer ' + p.token;
-      const res = await fetch((base || '').replace(/\/+$/, '') + '/api/puzzles/rounds', { method: 'POST', headers, keepalive: true, body: JSON.stringify({ app: cfg.app, rounds: part.map((x) => x.r) }) });
+      const res = await call(named ? p.token : null, { app: cfg.app, rounds: part.map((x) => x.r) });
       if (res.status >= 500 || res.status === 429) break;        // try again later
+      if (named && res.ok) { const d = await res.json().catch(() => ({})); marked(p.key, d.ids); }   // pz26
       setQueue(queue().filter((x) => !(x && x.r && ids.has(x.r.id))));   // taken, or never will be
     }
   } catch (e) { /* offline: they wait */ }
@@ -937,7 +1227,7 @@ function summary() {
   G.whole = isWholeR(G.range);
   const prev = bestOf(G.kind, G.mode, G.whole);
   const before = new Set(earned().map((m) => m[1]));
-  achAll();   // pz19: seed the counts before this round is in the log
+  const was = (achAll()[G.kind] || { n: 0 }).n;   // pz19: the count before this round is in the log
   save();
   const now = earned();
   G.newMs = now.filter((m) => !before.has(m[1]));
@@ -946,7 +1236,7 @@ function summary() {
   G.perfect = G.items.length >= KINDS[G.kind].n && G.score >= ROUND_MAX;
   if (G.perfect) {   // pz19: an achievement, counted every time
     const a = achAll(), o = a[G.kind] || (a[G.kind] = { n: 0, last: null });
-    o.n++; o.last = dayKey(Date.now()); G.achN = o.n; savePrefs();
+    o.n = was + 1; o.last = dayKey(Date.now()); G.achN = o.n; savePrefs();
   }
   draw();
   if (G.newMs.length || G.perfect || (prev != null && G.score > prev)) confetti(G.newMs.length || G.perfect ? 90 : 40);
@@ -1004,7 +1294,7 @@ function summaryHtml() {
    day streak (a day with at least one full round; one missed day a week is
    forgiven, two in a row end it), the three games with best, last, rounds
    and a small chart of recent rounds, milestones, and the recent rounds. All
-   from this device's puzzle log. Rounds keep whole (played over the whole
+   from this person's puzzle log. Rounds keep whole (played over the whole
    Quran) and mode, so that rounds can later be compared between students. */
 const pad2 = (n) => (n < 10 ? '0' : '') + n;
 const dayStart = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
@@ -1067,7 +1357,8 @@ function roundRow(x, when) {
     <span class="tzq-rname"><i></i><b>${E((KINDS[x.kind] || {}).name || x.kind)}</b>${x.kind === 'where' ? ' <small>' + (x.mode === 'ayah' ? 'surah &amp; ayah' : 'by page') + '</small>' : ''}${x.full ? '' : ' <small class="tzq-unf">unfinished</small>'}<span class="tzq-rpor">${x.whole ? '<span class="tzq-wq">Whole Quran</span>' : E(x.label || '')}</span></span>
     <span class="tzq-rsc"><b>${fmt(x.score)}</b><span class="tzq-rbar"><i style="width:${Math.min(100, x.score / max * 100).toFixed(1)}%"></i></span></span></div>`;
 }
-// pz18: the rounds page: every round kept on this device, by day
+// pz18: the rounds page: every round kept, by day
+const signed = () => { const p = player(); return !!(p && p.token); };
 let rdPage = false, rdKind = 'all', rdDays = 14;
 function rdPageHtml() {
   const L = logAll().filter((x) => rdKind === 'all' || x.kind === rdKind).slice().reverse();
@@ -1084,10 +1375,10 @@ function rdPageHtml() {
   }).join('');
   const chip = (k, n) => `<button class="tzq-rf${k === 'all' ? '' : ' tzq-c-' + k}" data-a="rdkind" data-k="${k}" aria-pressed="${rdKind === k}">${k === 'all' ? '' : '<i></i>'}${n}</button>`;
   const total = logAll().length;
-  return `<div class="tzq-top tzq-htop"><div class="tzq-topin"><button class="tzq-btn tzq-sm tzq-dark" data-a="rdback">‹ Puzzles</button><b>All rounds</b><span class="tzq-note tzq-dk">${total} kept on this device</span><span class="tzq-sp"></span>${cfg.standalone ? '' : '<button class="tzq-x" data-a="hclose" aria-label="Close">✕</button>'}</div></div>
+  return `<div class="tzq-top tzq-htop"><div class="tzq-topin"><button class="tzq-btn tzq-sm tzq-dark" data-a="rdback">‹ Puzzles</button><b>All rounds</b><span class="tzq-note tzq-dk">${total} round${total === 1 ? '' : 's'}${signed() ? '' : ' in this browser'}</span><span class="tzq-sp"></span>${cfg.standalone ? '' : '<button class="tzq-x" data-a="hclose" aria-label="Close">✕</button>'}</div></div>
     <div class="tzq-frame tzq-hframe"><div class="tzq-rfilt" role="group" aria-label="Show">${chip('all', 'All puzzles')}${Object.keys(KINDS).map((k) => chip(k, KINDS[k].name)).join('')}</div>
       ${body ? `<div class="tzq-rdays">${body}</div>` : '<p class="tzq-note">No rounds of this puzzle yet.</p>'}
-      ${days.length > rdDays ? `<div class="tzq-acts" style="justify-content:center"><button class="tzq-btn" data-a="rdmore">Show earlier days (${days.length - rdDays} more)</button></div>` : days.length ? '<p class="tzq-note" style="text-align:center">That is every round kept on this device (the latest 1,000).</p>' : ''}</div>`;
+      ${days.length > rdDays ? `<div class="tzq-acts" style="justify-content:center"><button class="tzq-btn" data-a="rdmore">Show earlier days (${days.length - rdDays} more)</button></div>` : days.length ? '<p class="tzq-note" style="text-align:center">' + (total < LOG_MAX ? 'That is every round.' : 'Those are the latest ' + fmt(LOG_MAX) + ' rounds.') + '</p>' : ''}</div>`;
 }
 function openRounds(on) { rdPage = on; if (on) { rdKind = 'all'; rdDays = 14; } redrawHome(); const h = $('tzqHome'); if (h) { h.scrollTop = 0; const f = h.querySelector(on ? '[data-a="rdback"]' : '[data-a="hrounds"]'); if (f) f.focus({ preventScroll: true }); } }
 // pz17: each milestone is coloured by what it is for: a puzzle's own, streaks orange, the rest the theme's
@@ -1133,8 +1424,16 @@ function cardBlob(o) {   // o: {kick, icon, title, line, foot, kind}; pz17: look
 }
 const longDate = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 // pz13 (Emad): Share opens a small sheet with the picture, Share… (where the device can) and Download
-let sheet = null;
+let sheet = null, sharing = false;
 async function shareCard(o, file, text, btn) {
+  if (sharing) return;
+  sharing = true;
+  try { await openShare(o, file, text, btn); } catch (e) { /* no picture: nothing to show */ }
+  sharing = false;
+}
+async function openShare(o, file, text, btn) {
+  // pz23: the first picture waited for nothing, so it could be drawn before its font had loaded
+  if (document.fonts && document.fonts.load) await Promise.race([Promise.all([400, 500, 700].map((w) => document.fonts.load(w + " 40px 'IBM Plex Sans'"))).catch(() => 0), new Promise((r) => setTimeout(r, 1200))]);
   const blob = await cardBlob(o); if (!blob) return;
   const f = new File([blob], file + '.png', { type: 'image/png' });
   let can = false; try { can = !!(navigator.canShare && navigator.canShare({ files: [f] })); } catch (e) { can = false; }
@@ -1155,6 +1454,8 @@ async function shareCard(o, file, text, btn) {
     }
     if (b.dataset.s === 'share') { try { await navigator.share({ files: [f], title: 'Tehfiz Puzzles', text }); } catch (er) { /* closed the share sheet */ } }
   });
+  // pz23: the sheet opens with its picture ready to show, not before it
+  await Promise.race([el.querySelector('img').decode().catch(() => 0), new Promise((r) => setTimeout(r, 1500))]);
   document.body.appendChild(el);
   sheet = { el, url, back: btn };
   const fb = el.querySelector('.tzq-pri'); if (fb) fb.focus({ preventScroll: true });
@@ -1185,14 +1486,15 @@ function sharePerfect(btn) {
    outlives the log. Seeded once from the log and from the old perfect-round milestones. */
 const OLD_PERFECT = { flow: 'Catch the Flow: 10 of 10', ends: 'Seal the Deal: 10 of 10', where: 'Perfect Spot the Spot' };
 function achAll() {
-  if (!prefs.ach) {
-    const a = {};
+  const a = {}; {
     logAll().filter((x) => x.full && x.score >= (x.max || ROUND_MAX)).forEach((x) => {
       const o = a[x.kind] || (a[x.kind] = { n: 0, last: null }); o.n++; const d = dayKey(tOf(x)); if (!o.last || d > o.last) o.last = d;
     });
     Object.keys(OLD_PERFECT).forEach((k) => { const d = (prefs.ms || {})[OLD_PERFECT[k]]; if (d && !(a[k] && a[k].n)) a[k] = { n: 1, last: d }; });
-    prefs.ach = a; savePrefs();
   }
+  // pz26: the count kept, or the rounds in the log where another device added more
+  const o = joinAch(prefs.ach, a);
+  if (JSON.stringify(o) !== JSON.stringify(prefs.ach)) { prefs.ach = o; savePrefs(); }
   return prefs.ach;
 }
 const ordinal = (n) => n + ([, 'st', 'nd', 'rd'][(n % 100 >> 3 ^ 1) && n % 10] || 'th');
@@ -1325,6 +1627,7 @@ function homeHtml() {
   const streak = `<div class="tzq-hero"><div class="tzq-weekc"><div class="tzq-wtop"><span class="tzq-kick">This week</span><div class="tzq-week" aria-label="This week">${dots}</div></div>
       <b class="tzq-wbig">${st.cur} day streak</b><span class="tzq-wsub">${E(sub)} One missed day a week is forgiven.</span></div>${nextMsHtml(L, st)}</div>`;
   const DESC = { where: 'A passage with no page or ayah numbers. Find where it is.', flow: 'Pick the ayah that follows, from four.', twins: 'Ayahs that read almost the same. Pick the right wording.', ends: 'An ayah with its ending hidden. Pick how it ends, from four.' };
+  const SHORT = { where: 'Find where a passage is.', flow: 'Pick the ayah that comes next.', twins: 'Tell look-alike ayahs apart.', ends: 'Pick how the ayah ends.' };   // pz23: phones
   const games = Object.keys(KINDS).map((k, i) => {
     const K = KINDS[k], mode = k === 'where' ? prefs.mode : null, max = ROUND_MAX;
     const rs = rounds(L, k, mode), last = rs[rs.length - 1];
@@ -1334,10 +1637,10 @@ function homeHtml() {
     // pz10: the Play button sits right under the description, at the same height on every card (the
     // cards share their rows), so it does not move as the stats below it grow
     return `<div class="tzq-gcard tzq-c-${k}" data-play="${k}"><div class="tzq-band" aria-hidden="true">${PICS[k] || ''}</div><div class="tzq-grow"><b>${K.name}</b><span class="tzq-sp"></span><kbd class="tzq-k">${i + 1}</kbd></div>
-      <small class="tzq-gdesc">${DESC[k]}</small>${modeSw || '<span class="tzq-gmode0"></span>'}
+      <small class="tzq-gdesc">${DESC[k]}</small><small class="tzq-gshort">${SHORT[k]}</small>${modeSw || '<span class="tzq-gmode0"></span>'}
       <button class="tzq-btn tzq-gplay" data-play="${k}">Play</button>
       <div class="tzq-gbests">${bestW == null
-        ? `<div class="tzq-gbest">${bestO == null ? '–' : fmt(bestO)} <small>best</small></div>`   // pz11 (Emad): one best until a whole-Quran round is played
+        ? `<div class="tzq-gbest${bestO == null ? ' none' : ''}">${bestO == null ? '–' : fmt(bestO)} <small>best</small></div>`   // pz11 (Emad): one best until a whole-Quran round is played
         : `<div class="tzq-gbest">${fmt(bestW)} <small>best · whole Quran</small></div>${bestO == null ? '' : `<div class="tzq-gbest tzq-gbest2">${fmt(bestO)} <small>best · chosen range</small></div>`}`}</div>
       ${spark(rs, max)}
       <div class="tzq-gmeta"><span>Last ${last ? fmt(last.score) + ' / ' + fmt(max) : '–'}</span><span>${rs.length} round${rs.length === 1 ? '' : 's'}${k === 'where' ? (mode === 'ayah' ? ' · surah &amp; ayah' : ' · by page') : ''}</span></div></div>`;
@@ -1358,7 +1661,7 @@ function homeHtml() {
   let extra = ''; try { extra = cfg.homeExtra ? cfg.homeExtra() || '' : ''; } catch (e) { extra = ''; }
   const pill = `<span class="tzq-pill" title="${st.cur} day streak"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-7 0 2 1 3 2 3 0-3-1-5 1-8z" fill="#ff8a3d"/></svg>${st.cur}<span class="tzq-pilt"> day streak</span></span>`;
   return `<div class="tzq-top tzq-htop"><div class="tzq-topin">${LOGO_HTML()}<b>Tehfiz Puzzles</b><span class="tzq-sp"></span>${pill}${cfg.topHtml ? cfg.topHtml() : ''}${barRight()}</div></div>
-    <div class="tzq-frame tzq-hframe">${rangeBar()}${streak}<div class="tzq-games">${games}</div><div class="tzq-hcols">${badges}${recentH}</div>${extra}</div>`;
+    <div class="tzq-frame tzq-hframe">${rangeBar()}${L.some((x) => x.full) ? streak : ''}<div class="tzq-games">${games}</div>${L.some((x) => x.full) ? '' : streak}<div class="tzq-hcols">${badges}${recentH}</div>${extra}</div>`;
 }
 // pz10 (Emad): the range is the first thing on the page, labelled, with what it means for scores
 // pz12 (Emad): the milestones page, opened from the Milestones box; each one reached can be shared
@@ -1381,7 +1684,7 @@ function rangeBar() {
   return `<div class="tzq-range${w ? ' whole' : ''}"><span class="tzq-rlab">Range:</span>
     <button class="tzq-rbox" data-a="hportion" aria-label="Range: ${E(homeR ? homeR.label : 'nothing chosen')}. Change">${E(homeR ? homeR.label : 'Choose a range')} <span aria-hidden="true">▾</span></button>
     ${w ? '' : '<button class="tzq-btn tzq-sm" data-a="hwhole">Whole Quran</button>'}
-    <span class="tzq-rnote">${w ? 'Whole-Quran scores are the ones that will count when competing with others.' : 'Scores are kept for every range. Only whole-Quran rounds will count when competing with others.'}</span></div>`;
+    <span class="tzq-rnote">${newHere() ? 'Tap to choose the part you know.' : w ? 'Questions come from all 604 pages.' : 'Questions come only from this part. Scores are kept for every range.'}</span></div>`;
 }
 function homeEl() {
   let h = $('tzqHome');
@@ -1394,6 +1697,8 @@ function homeEl() {
   return h;
 }
 function home() {
+  settle(); follow();   // pz26
+  if (G && G.paused) { resumeGame(); return; }   // pz23
   injectCss();
   if (window.TehfizPractice && TehfizPractice.closeHome) TehfizPractice.closeHome();
   if (window.TehfizPractice && TehfizPractice.isOpen && TehfizPractice.isOpen()) TehfizPractice.close();
@@ -1403,9 +1708,10 @@ function home() {
   logoAnim = true; h.innerHTML = homeHtml(); logoAnim = false;
   h.classList.add('open');
   document.body.classList.add('tzq-homeon');
+  warmSoon();   // pz25
   const f = h.querySelector('.tzq-gplay'); if (f) f.focus({ preventScroll: true });
 }
-function redrawHome() { const h = $('tzqHome'); if (h && homeOn) { const y = h.scrollTop; h.innerHTML = homeHtml(); h.scrollTop = y; } }
+function redrawHome() { if (settle()) syncRounds(true); const h = $('tzqHome'); if (h && homeOn) { warmSoon(); const y = h.scrollTop; h.innerHTML = homeHtml(); h.scrollTop = y; } }
 function closeHome() {
   homeOn = false; msPage = false; rdPage = false;
   const h = $('tzqHome'); if (h) { h.classList.remove('open'); h.innerHTML = ''; }
@@ -1413,13 +1719,42 @@ function closeHome() {
 }
 function homeOpen() { return homeOn; }
 function changePortion(then) {
-  pickPortion(homeR, (x) => { if (x) { setPortion(x); if (then) { then(x); return; } } redrawHome(); }, { title: 'Play which part?', key: 'puzzles' });
+  pickPortion(newHere() ? null : homeR, (x) => { if (x) { setPortion(x); if (then) { then(x); return; } } redrawHome(); }, { title: 'Play which part?', key: 'puzzles' });
 }
 function play(k) {
   if (!KINDS[k]) return;
+  if (newHere()) { askFirst(k); return; }   // pz23
   if (!homeR) { changePortion((r) => start(k, r)); return; }
   if (prefs.portion && QOF[prefs.portion.label]) homeR = savedPortion();   // pz19: the map may have changed
   start(k, homeR);
+}
+/* pz23: someone new, with no map, no range chosen and no rounds, is asked what they know before their
+   first puzzle. Before, it was played over the whole Quran. The answer is the range, so it is asked once. */
+function newHere() { return !prefs.portion && !mapStr() && !logAll().length; }
+let first = null;
+function askFirst(k) {
+  injectCss();
+  const s = document.createElement('div'); s.className = 'tzq-sheet open tzq-first tzq-c-' + k; s.id = 'tzqFirst';
+  s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-label', 'What have you memorised?');
+  const o = (f, t, d) => `<button class="tzq-fopt" data-f="${f}"><b>${t}</b><small>${d}</small></button>`;
+  s.innerHTML = `<div class="tzq-card"><div class="tzq-head"><b>What have you memorised?</b><span class="tzq-sp"></span><button class="tzq-x" data-f="x" aria-label="Close">✕</button></div>
+    <div class="tzq-note">The questions come only from the part you choose. You can change it any time under Range.</div>
+    <div class="tzq-fopts">${o('30', 'Juz 30', 'The short surahs, An-Nabaʾ to An-Nās')}${o('29', 'Juz 29 and 30', 'Al-Mulk to An-Nās')}${o('pick', 'Choose juz or pages…', 'Any juz, or single pages')}${o('all', 'Whole Quran', 'Anything can come up')}</div></div>`;
+  s.addEventListener('click', (e) => {
+    if (e.target === s) { closeFirst(); return; }
+    const b = e.target.closest('button'); if (!b) return;
+    const f = b.dataset.f; closeFirst();
+    if (f === 'x') return;
+    if (f === 'pick') { changePortion((r) => start(k, r)); return; }
+    const sel = quickSet(f === 'all' ? 'all' : 'clear'); if (f !== 'all') for (let j = +f; j <= 30; j++) juzHalves(j).forEach((h) => sel.add(h));
+    setPortion(toRange(sel, [], labelOf(sel, [], null))); redrawHome(); start(k, homeR);
+  });
+  document.body.appendChild(s); first = { s, k };
+  s.querySelector('.tzq-fopt').focus({ preventScroll: true });
+}
+function closeFirst() {
+  if (!first) return; const { s, k } = first; first = null; s.remove();
+  const b = document.querySelector('#tzqHome .tzq-gplay[data-play="' + k + '"]'); if (b) b.focus({ preventScroll: true });
 }
 function onHomeClick(e) {
   const b = e.target.closest('button');
@@ -1462,6 +1797,7 @@ function toggle() { if (homeOn && !isOpen()) closeHome(); else { if (isOpen()) c
 function onKey(e) {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (sheet) { if (e.key === 'Escape') { closeSheet(); e.preventDefault(); } if (e.key.length === 1 || e.key === 'Escape') e.stopImmediatePropagation(); return; }
+  if (first) { if (e.key === 'Escape') { closeFirst(); e.preventDefault(); } if (e.key.length === 1 || e.key === 'Escape') e.stopImmediatePropagation(); return; }   // pz23
   const did = pickKey(e) || gameKey(e) || homeKey(e);
   if (did) { e.preventDefault(); e.stopImmediatePropagation(); }
   else if ((isOpen() || homeOn) && !(e.target && e.target.closest && e.target.closest('input')) && e.key.length === 1) e.stopImmediatePropagation();   // the app's own letter keys stay quiet behind a puzzle
@@ -1901,6 +2237,31 @@ body.tzq-homeon{overflow:hidden;}
 .tzq-burst i{position:absolute;width:8px;height:8px;animation:tzqBurst 1s cubic-bezier(.1,.7,.3,1) both;}
 @keyframes tzqBurst{0%{transform:translate(0,0) scale(.4);opacity:1;}100%{transform:translate(var(--x),var(--y)) scale(1) rotate(220deg);opacity:0;}}
 @media(prefers-reduced-motion:reduce){.tzq-wanim .tzq-verdict,.tzq-wanim .tzq-meter i,.tzq-wanim .tzq-strip .mk,.tzq-wanim .tzq-strip .gap,.tzq-pg.ans.pulse,.tzq-part.ans.pulse,.tzq-pg.miss{animation:none;}}
+/* pz24 */
+.tzq-ask1{background:var(--pzp);border-radius:8px;padding:2px 8px;-webkit-box-decoration-break:clone;box-decoration-break:clone;}
+.tzq-after{color:var(--ink3,#626973);}
+.tzq-askn{font-size:14px;margin-bottom:-6px;}
+.tzq-askn b{color:var(--pzi);}
+/* pz23 */
+.tzq-gshort{display:none;color:var(--ink2,#3f444b);font-size:12.5px;line-height:1.35;}
+@media(max-width:520px){.tzq-gshort{display:block;}.tzq-gbest.none{display:none;}.tzq-ring b{font-size:24px;}}
+.tzq-shead{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;}
+.tzq-shead .tzq-btn{text-transform:none;letter-spacing:0;flex:none;}
+.tzq-pg.out{opacity:.35;cursor:default;border-style:dashed;}
+.tzq-ptrun{background:#ff8a3d;color:#17191c;animation-delay:.15s;animation-fill-mode:both;}
+.tzq-cacts2b{justify-content:center;margin-top:14px;}
+.tzq-first .tzq-card{width:min(460px,100%);}
+.tzq-first .tzq-head b{font-size:18px;}
+.tzq-fopts{display:grid;gap:8px;}
+.tzq-fopt{display:grid;gap:2px;text-align:left;background:var(--surface,#fff);color:var(--ink,#17191c);border:2px solid var(--border2,rgba(0,0,0,.18));border-radius:12px;padding:11px 14px;font:inherit;cursor:pointer;}
+.tzq-fopt b{font-size:15.5px;}.tzq-fopt small{font-size:12.5px;color:var(--ink3,#626973);}
+.tzq-fopt:hover,.tzq-fopt:focus-visible{border-color:var(--pzb);outline:none;}
+.tzq-back{position:fixed;z-index:900;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;max-width:calc(100vw - 24px);background:var(--pzb);color:var(--pzt2);border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.35);font-family:var(--ui-font,system-ui,sans-serif);overflow:hidden;}
+.tzq-back button{background:none;border:0;color:inherit;font:700 14px var(--ui-font,system-ui,sans-serif);min-height:44px;padding:0 6px 0 16px;cursor:pointer;white-space:nowrap;}
+.tzq-back small{font-weight:500;font-size:12.5px;margin-left:4px;}
+.tzq-back button[data-b="x"]{padding:0 16px 0 10px;}
+.tzq-back button:focus-visible{outline:2px solid currentColor;outline-offset:-4px;border-radius:999px;}
+@media print{.tzq-back{display:none!important;}}
 `;
   document.head.appendChild(st);
 }
@@ -1908,10 +2269,12 @@ body.tzq-homeon{overflow:hidden;}
 let wired = false;
 function init(c) {
   cfg = Object.assign(cfg, c || {});
+  settle();
   if (wired) return; wired = true;
   window.addEventListener('keydown', onKey, true);
   window.addEventListener('online', flush);   // pz22
   setTimeout(flush, 4000);
+  document.addEventListener('visibilitychange', onVisible);   // pz25
 }
 
 window.TehfizPuzzles = {
@@ -1926,6 +2289,9 @@ window.TehfizPuzzles = {
   defaultPortion: () => { const m = mapStr(); return m ? toRange(quickSet('mem', m), [], 'All memorised') : null; },
   kinds: () => Object.keys(KINDS),
   best: bestOf,
+  sync: () => syncRounds(true),   // pz26
+  portion: () => { settle(); return prefs.portion || {}; },   // pz26: the range they chose, if they did
+  _times: () => G && G.items.map((i) => i.ms),   // for tests
   version: VERSION,
   _twins: (m) => { TW = m; },   // for tests
   logo: (size, anim) => logoSvg(size || 26, anim),   // pz20: the Puzzles logo as SVG markup

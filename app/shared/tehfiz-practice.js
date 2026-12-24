@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════════
    tehfiz-practice.js — TehfizPractice — pr10 (15 Dec 2026)
-   Loaded by both apps, from /app/shared/tehfiz-practice.js?v=pr10.
+   Loaded by both apps, from /app/shared/tehfiz-practice.js?v=pr22.
 
    pr10: the practice bars sit under the app's header instead of over it, so
    Menu, View and the juz / page controls stay usable while practising; the
@@ -93,8 +93,9 @@
      freely, word by word. Most foot pedals send Page Down or an arrow key.
    · Spot drill (pr3, below the chooser code): a cue is shown, the reader
      recites what comes next, then Show, then Knew it / Needed it.
-   · Nothing goes to the server. Each run is kept on this device
-     (tehfiz_practice_log, last 100) for the fix list to build on later.
+   · Each run is kept on this device (tehfiz_practice_log) and follows the
+     person to their others: a student's through cfg.sync (pr17, pr22), a
+     teacher's through TehfizCloud (window.TehfizPractice.own).
 
    The app hands over (init):
      app            'viewer' | 'teacher'
@@ -119,7 +120,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'pr21';
+const VERSION = 'pr23';
 const SPEED_MIN = 10, SPEED_MAX = 300, SPEED_STEP = 5;
 const LSPEED_MIN = 1, LSPEED_MAX = 30;
 const lineMode = () => prefs.unit === 'line';
@@ -127,7 +128,7 @@ const speedStep = (v, up) => (up ? (v >= 100 ? 10 : 5) : (v > 100 ? 10 : 5));
 const K_SPOTS = 'tehfiz_practice_spots';   // {'s:a:p': {k: knew, n: needed, t: last, s: step 1–3, due: day (ms), st: 'ready'|'cleared', ts: when st was set, d: last day stepped}}
 const K_PREF = 'tehfiz_practice_prefs';   // {mode, speed, allFirst, past}
 const K_LOG = 'tehfiz_practice_log';      // [{at, app, who, kind, label, a, b, secs, words, hints, peeks, known, total}]
-const LOG_MAX = 600;
+const LOG_MAX = 1200;   // pr22: runs made on other devices are here too
 const HOLD_MS = 280;
 
 let cfg = { app: 'viewer', defaultRange: null, pickRange: null, goVerse: null, past: false, who: null, isMushaf: null, weakPlaces: null, mapPages: null };
@@ -143,6 +144,10 @@ let prefs = (() => {
   return p;
 })();
 const savePrefs = () => { try { localStorage.setItem(K_PREF, JSON.stringify(prefs)); } catch (e) { /* private mode */ } };
+window.addEventListener('storage', (e) => {   // pr22: changed in another tab, or on another device (tehfiz-cloud.js)
+  if (e.key !== K_PREF || on) return;
+  try { prefs = Object.assign({}, PREF0, JSON.parse(localStorage.getItem(K_PREF) || '{}')); } catch (x) { /* keep these */ }
+});
 
 const E = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const $ = (id) => document.getElementById(id);
@@ -564,7 +569,7 @@ function onBar(e) {
 let pzInit = false;
 function puzzles() {
   const P = window.TehfizPuzzles;
-  if (P && !pzInit) { pzInit = true; P.init({ /* pr20: + player */ app: cfg.app, who: cfg.who, goVerse: cfg.goVerse, pickRange: cfg.pickRange, mapPages: cfg.mapPages, player: cfg.player }); }
+  if (P && !pzInit) { pzInit = true; P.init({ /* pr20: + player */ app: cfg.app, who: cfg.app === 'teacher' ? null : cfg.who, goVerse: cfg.goVerse, pickRange: cfg.pickRange, mapPages: cfg.mapPages, player: cfg.player }); }
   return P || null;
 }
 function pickPortion(cur, done) {
@@ -698,6 +703,7 @@ async function syncPractice(force) {
     // decisions: the teacher's clear / keep, newest last
     let news = false;
     const st2 = spotStats();
+    if (pull && Array.isArray(res.history) && addRuns(res.history, me)) news = true;   // pr22
     if (pull && Array.isArray(res.all)) {
       pulled.add(me);
       const day = new Date().toDateString();
@@ -722,6 +728,21 @@ async function syncPractice(force) {
     if (news) redrawHome();
     return res;
   } finally { syncing = false; }
+}
+
+/* pr22: runs made on this person's other devices. How many hints and peeks is known, not where. */
+function addRuns(rows, me) {
+  let arr = []; try { arr = JSON.parse(localStorage.getItem(K_LOG) || '[]'); } catch (e) { arr = []; }
+  if (!Array.isArray(arr)) arr = [];
+  const S = syncState(), sent = new Set(S.sent || []), have = new Set(logEntries().map(runId)), many = (n) => new Array(Math.min(500, +n || 0)).fill('');
+  const add = rows.filter((r) => r && r.at && !have.has(r.id));
+  rows.forEach((r) => sent.add(r.id));
+  add.forEach((r) => arr.push({ at: r.at, app: cfg.app, who: me, kind: r.kind === 'spot' ? 'spot' : 'practice', label: r.label || '', secs: r.secs || 0, pgs: r.pages || [],
+    ...(r.kind === 'spot' ? { spots: r.spots || 0, knew: r.knew || 0 } : { hints: many(r.hints), peeks: many(r.peeks) }) }));
+  if (!add.length) return false;
+  arr.sort((a, b) => a.at - b.at);
+  try { localStorage.setItem(K_LOG, JSON.stringify(arr.slice(-LOG_MAX))); } catch (e) { return false; }
+  return true;
 }
 
 /* ── open / close ────────────────────────────────────────────────────────── */
@@ -817,7 +838,7 @@ function logEntries() {
   let arr = [];
   try { arr = JSON.parse(localStorage.getItem(K_LOG) || '[]'); } catch (e) { arr = []; }
   let me = null; try { me = cfg.who ? cfg.who() : null; } catch (e) { me = null; }
-  return (Array.isArray(arr) ? arr : []).filter((x) => x && x.at && (!me || !x.who || x.who === me));
+  return (Array.isArray(arr) ? arr : []).filter((x) => x && x.at && (!me || (x.who ? x.who === me : (x.app || 'viewer') === cfg.app)));   // pr22: a teacher's own runs are not the student's
 }
 // the pages a run went over: kept since pr13; older runs are worked out as well as they can be
 function entryPages(x) {
@@ -993,7 +1014,7 @@ function homeHtml() {
   const logT = `<div class="tzp-hcard"><div class="tzp-hrow"><h3>Practice log</h3><span class="tzp-sp"></span><span class="tzp-note">Last 30 days · ${recent.length} session${recent.length === 1 ? '' : 's'}</span></div>
       ${recent.length ? `<div class="tzp-tblw"><table class="tzp-tbl"><tr><th>When</th><th>Exercise</th><th>Portion</th><th class="n">Time</th><th class="n">Result</th></tr>
         ${recent.slice(0, 40).map((x) => `<tr><td>${E(fmtWhen(x.at))}</td><td>${x.kind === 'spot' ? 'Spot drill' : 'Recall'}</td><td>${E(x.label || '')}</td><td class="n">${E(fmtDur(x.secs))}</td><td class="n">${E(res(x))}</td></tr>`).join('')}</table></div>`
-        : '<p class="tzp-note">Nothing yet. Runs of Recall and Spot drill on this device show up here.</p>'}</div>`;
+        : '<p class="tzp-note">Nothing yet. Runs of Recall and Spot drill show up here.</p>'}</div>`;
   return `<div class="tzp-htop"><div class="tzp-htopin"><b>Practice</b><span class="tzp-sp"></span><kbd class="tzp-k">Esc</kbd><button class="tzp-hx" data-a="hclose" aria-label="Close">✕</button></div></div>
     <div class="tzp-hframe">
       <div class="tzp-hcols">${start}<div class="tzp-hstack">${tiles}${cal}</div></div>
@@ -1480,7 +1501,7 @@ body.tzp-on{--tzp-spotc:#c2620f;}
 :root[data-tz-mode="dark"] body.tzp-on{--tzp-spotc:#f0a060;}
 body.tzp-on .qcf-word.tzp-spot{position:relative;border-radius:5px;}
 body.tzp-on .qcf-word.tzp-h.tzp-spot{background:color-mix(in srgb,var(--tzp-spotc) 38%,transparent)!important;background-clip:border-box!important;box-shadow:0 0 0 3px var(--tzp-spotc)!important;animation:tzpSpot 1.6s ease-out 2;}
-body.tzp-on .qcf-word.tzp-h.tzp-spot::after{content:"?";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 .65em var(--ui-font,system-ui,sans-serif);color:var(--tzp-spotc);-webkit-text-fill-color:var(--tzp-spotc);pointer-events:none;}
+body.tzp-on .qcf-word.tzp-h.tzp-spot::after{content:"؟";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 .65em var(--ui-font,system-ui,sans-serif);color:var(--tzp-spotc);-webkit-text-fill-color:var(--tzp-spotc);pointer-events:none;}
 body.tzp-on .qcf-word.tzp-spot:not(.tzp-h){outline:2px solid var(--tzp-spotc);outline-offset:2px;}
 @keyframes tzpSpot{0%{box-shadow:0 0 0 3px var(--tzp-spotc),0 0 0 3px color-mix(in srgb,var(--tzp-spotc) 60%,transparent);}100%{box-shadow:0 0 0 3px var(--tzp-spotc),0 0 0 14px transparent;}}
 @media(prefers-reduced-motion:reduce){body.tzp-on .qcf-word.tzp-h.tzp-spot{animation:none;}}
@@ -1547,7 +1568,7 @@ body.tzp-homeon{overflow:hidden;}
 @media(max-width:520px){.tzp-jmap{grid-template-columns:repeat(6,1fr);}}
 .tzp-jz{aspect-ratio:1.45;border:1px solid var(--border2,rgba(0,0,0,.2));border-radius:6px;background:var(--parchment,#fff);color:var(--ink2,#3f444b);font:500 12.5px ui-monospace,'IBM Plex Mono',monospace;cursor:pointer;padding:0;}
 .tzp-jz.f0,.tzp-sw.f0{background:var(--tzp-g4);color:#fff;border-color:transparent;}
-.tzp-jz.f1{background:var(--tzp-g3);color:#fff;border-color:transparent;}
+.tzp-jz.f1{background:var(--tzp-g3);color:var(--ink,#17191c);border-color:transparent;}
 .tzp-jz.f2,.tzp-sw.f2{background:var(--tzp-g2);color:var(--ink,#17191c);border-color:transparent;}
 .tzp-jz.f3{background:var(--tzp-g1);color:var(--ink,#17191c);border-color:transparent;}
 :root[data-tz-mode="dark"] .tzp-jz.f0,:root[data-tz-mode="dark"] .tzp-jz.f1{color:#17191c;}
@@ -1628,11 +1649,25 @@ function reportLine(s, you) {
 const dueList = () => { const today = dayStart(Date.now()), all = weakTop(600); return { today: all.filter((c) => c.due <= today), later: all.filter((c) => c.due > today) }; };
 function due() {
   const x = dueList();
-  return { n: x.today.length, next: x.later.length ? x.later[0].due : null,
+  return { n: x.today.length, each: WEAK_N, next: x.later.length ? x.later[0].due : null,
     list: x.today.map((c) => { const v = verseFromAbs(Math.floor(c.key / 1000)); return { s: v.surah, a: v.ayah, pos: c.key % 1000 || 1 }; }) };
 }
 function startDue() { if (cfg && cfg.off && cfg.off()) return false; const r = weakRange(dueList().today.slice(0, WEAK_N)); if (!r) return false; if (chooserOpen) closeChooser(); startSpot(r); return on; }
+/* pr22: the teacher's own practice, for TehfizCloud (a student's goes through cfg.sync). */
+const ownData = {
+  spots: () => { cfg.who(); return localStorage.getItem(keyFor_(K_SPOTS)) || ''; },
+  setSpots: (v) => { localStorage.setItem(keyFor_(K_SPOTS), v || '{}'); changed(); redrawHome(); },
+  log: () => { const o = {}; logEntries().forEach((x) => { const y = { ...x }; delete y.who; o[runId(x)] = y; }); return JSON.stringify(o); },
+  setLog: (v) => {
+    const me = cfg.who(), mine = Object.values(JSON.parse(v || '{}')).map((x) => ({ ...x, who: me })), ids = new Set(logEntries());
+    let arr = JSON.parse(localStorage.getItem(K_LOG) || '[]'); const keep = new Set([...ids].map((x) => JSON.stringify(x)));
+    arr = arr.filter((x) => !keep.has(JSON.stringify(x))).concat(mine).sort((a, b) => a.at - b.at);
+    localStorage.setItem(K_LOG, JSON.stringify(arr.slice(-LOG_MAX))); changed(); redrawHome();
+  },
+};
+
 window.TehfizPractice = {
+  own: ownData,
   due, startDue, syncNow: () => { syncT = 0; return syncPractice().catch(() => null); },
   summary, reportLine,
   init, open, close, start, startSpot, chooser,

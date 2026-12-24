@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   tehfiz-report.js — TehfizReport — rp10 (15 Dec 2026)
+   tehfiz-report.js — TehfizReport — rp11 (24 Dec 2026)
 
    rp10: one practice line under the header, from hook 'practice' (each app
    gives a short sentence, or nothing): "Practised 9 days in the last 30 ·
@@ -39,7 +39,7 @@
    Loaded by both apps after tehfiz-shared.js; reads the app's STRENGTH_MODEL
    and sessionDateText, which both define, at call time.
    ═══════════════════════════════════════════════════════════════════════════ */
-const TEHFIZ_REPORT_VERSION = 'rp10';
+const TEHFIZ_REPORT_VERSION = 'rp11';
 // var, not const: a top-level const is not a property of window, and the range
 // module and the teacher app's panel look for window.TehfizReport.
 var TehfizReport = { version: TEHFIZ_REPORT_VERSION, hooks: {} };
@@ -75,7 +75,11 @@ const PERIOD_LABEL={week:'This week', month:'This month', year:'This year'};
 function sessionsChrono(sessions){
   return [...(sessions||[])].filter(Boolean).sort((a,b)=>(_sessDate(a)||0)-(_sessDate(b)||0));
 }
-function daysBetween(a,b){ return Math.round((b-a)/86400000); }
+// rp11: calendar days here, so a lesson yesterday evening is 1 this morning, not 0.
+function daysBetween(a,b){
+  const day=x=>{ const d=new Date(x); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())/86400000; };
+  return Math.round(day(b)-day(a));
+}
 
 // Every segment that earns a rate, flattened with its session context.
 // Spot segments and inferred extents are excluded here exactly as in the
@@ -1159,7 +1163,7 @@ function _msLogTab(S){
         const segs = rows.filter(x => x.sid === r.sid).length;
         body += `<tr class="lg-sess"><td colspan="6">
           <b>${esc(r.date)}</b> <span class="lg-sub-i">${esc(r.time)}</span>
-          ${r.duration ? `<span class="lg-dur">${esc(r.duration)}</span>` : ''}
+          ${r.duration ? `<span class="lg-dur">${esc(durationText(r.duration))}</span>` : ''}
           <span class="lg-segn">${segs} part${segs===1?'':'s'}</span>
           ${r.notes ? `<div class="lg-note-line">${esc(r.notes)}</div>` : ''}
         </td></tr>`;
@@ -1180,7 +1184,7 @@ function _msLogTab(S){
   rows.forEach(r => {
     if(r.sid === lastSid) return; lastSid = r.sid;
     const parts = rows.filter(x => x.sid === r.sid);
-    cards += `<div class="lg-card"><div class="lg-card-h"><b>${esc(r.date)}</b><span class="lg-sub-i">${esc(r.time)}</span>${r.duration ? `<span class="lg-dur">${esc(r.duration)}</span>` : ''}</div>
+    cards += `<div class="lg-card"><div class="lg-card-h"><b>${esc(r.date)}</b><span class="lg-sub-i">${esc(r.time)}</span>${r.duration ? `<span class="lg-dur">${esc(durationText(r.duration))}</span>` : ''}</div>
       ${parts.map(x => `<div class="lg-card-p"><div><b>${esc(x.stageLabel)}</b> · ${esc(x.range)}${x.pages != null ? ` · ${x.pages.toFixed(1)} pages` : ''}</div>
         <div class="lg-card-n">${x.score != null ? `<b>${x.score}%</b>` : '<span class="lg-sub-i" style="margin:0">—</span>'}
           <span>${x.hifz ? x.hifz + ' mistake' + (x.hifz===1?'':'s') : 'no mistakes'}${x.taj ? ' · ' + x.taj + ' tajweed' : ''}</span></div></div>`).join('')}
@@ -1557,7 +1561,7 @@ function _msTrend(S, which){
   }
   return `<div class="ms-sec">
     <div class="ms-sec-head"><span>${isSpot?'Pass rate over time':'Condition over time'}</span>${_rpHelpBtn('trend')}
-      <span class="ms-sec-note">${isSpot?'(pass + ½ partial) ÷ assessed':'memorization strength'}</span></div>
+      <span class="ms-sec-note">${isSpot?'(pass + ½ partial) ÷ assessed':'memorisation strength'}</span></div>
     <svg class="ms-chart" viewBox="0 0 ${W} ${H}">${body}</svg>
     ${split?`<div class="ms-spot-key"><span><i class="rnd"></i>Random spots</span><span><i class="wk"></i>Weak places</span></div>`:''}
     <div class="ms-winrow">
@@ -1634,7 +1638,7 @@ function _msSessions(S){
       return `<div class="ms-row" onclick="TehfizReport.openLesson(${JSON.stringify(s.id).replace(/"/g,'&quot;')})">
         <span class="ms-row-ref"><strong>${sessionDateText(s)}</strong> ${esc(sessionNameOf(s))}</span>
         <span class="ms-row-meta">${(s.mistakes||[]).length} mistakes</span>
-        <span class="ms-row-score" style="color:${b.color};">${sc==null?'—':bandOnly(s)?b.label:sc+'%'}</span>
+        <span class="ms-row-score" style="color:${bandInk(b)};">${sc==null?'—':bandOnly(s)?b.label:sc+'%'}</span>
       </div>`;
     }).join('')}
     </div></details>`;

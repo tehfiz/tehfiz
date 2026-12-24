@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-account.js — TehfizAccount — a6
+   tehfiz-account.js — TehfizAccount — a7
    a5 (Emad): one Google account per browser. Signing out here signs out of
    teaching as well, signing in as someone else replaces whoever was signed in,
    in every tab, and the hifz record the account had open closes with it.
@@ -33,7 +33,7 @@
 'use strict';
 if (window.TehfizAccount) return;
 
-const VERSION = 'a6';
+const VERSION = 'a7';
 const GOOGLE_CLIENT_ID = '142230941138-hk9t4a97vngre0rik8lvtfm7drec66kt.apps.googleusercontent.com';
 const K = { token: 'tehfiz_account_token', me: 'tehfiz_account_me', api: 'tehfiz_account_api' };
 
@@ -209,6 +209,17 @@ async function codeMap() {
 async function setName(name) { keep(await api('/api/account/name', { method: 'POST', body: { name } })); return acct; }   // a2
 async function changeRole(body) { keep(await api('/api/account/roles', { method: 'POST', body })); return acct; }
 
+/* a7: the account is deleted. The puzzles played in this browser stay in it, as a guest's; the notes of
+   what was agreed with the server go. */
+function leftHere() {
+  const id = window.TehfizCloud && acct ? TehfizCloud.person(acct.email) : null; if (!id) return;
+  ['tehfiz_puzzle_log', 'tehfiz_puzzle_prefs', 'tehfiz_puzzles_map'].forEach((k) => {
+    const v = get(k + ':' + id); if (v != null && get(k) == null) set(k, v);
+    set(k + ':' + id, null);
+  });
+  set('tehfiz_puzzle_sync:' + id, null); if (!teacher()) set('tehfiz_cloud:' + id, null);
+}
+
 /* a5: signed in, out or as someone else in another tab. */
 window.addEventListener('storage', (e) => {
   if (e.key !== K.token && e.key !== null) return;
@@ -230,7 +241,7 @@ window.TehfizAccount = {
   pickUp, codeSignIn, codeMap,                     // a3: Puzzles picks up the teacher / code sign-in
   removeRole: (r) => changeRole({ remove: r }),
   exportData: () => api('/api/account/export'),
-  deleteAccount: async () => { const r = await api('/api/account', { method: 'DELETE', body: { confirm: 'DELETE' } }); signOut({ keepTeacher: true }); return r; },
+  deleteAccount: async () => { const r = await api('/api/account', { method: 'DELETE', body: { confirm: 'DELETE' } }); leftHere(); signOut({ keepTeacher: true }); return r; },
   onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
 };
 })();

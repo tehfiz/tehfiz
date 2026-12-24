@@ -1,6 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   today.js — TehfizToday — td1
-   Loaded by the student viewer only, from /app/student/today.js?v=td1.
+   today.js — TehfizToday — td3
+   td3: a lesson's marks are painted on the pages already there
+   td2: headline(lesson) and showLesson(lesson), shared with the lesson cards
+   Loaded by the student viewer only, from /app/student/today.js?v=td4.
 
    "Today": the screen the student app opens on once someone is signed in
    (mock-ups approved by Emad, 23 Dec 2026). What to practise, the next lesson
@@ -34,7 +36,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'td1';
+const VERSION = 'td4';
 const KEY_OPEN = 'tehfiz_open_on';
 const SPOTS_SHOWN = 3;
 
@@ -177,11 +179,13 @@ function card(id, kick, title, body, foot) {
 const p = (t) => '<p class="tdy-p">' + esc(t) + '</p>';
 
 function practiceCard(w, due) {
-  const n = due.n, rows = due.list.slice(0, SPOTS_SHOWN);
+  // td4: one go of practice at a time, as Practice itself says; what is left over in small text.
+  const n = Math.min(due.n, due.each || due.n), rest = due.n - n, rows = due.list.slice(0, SPOTS_SHOWN);
   return card('practice', 'Practice', (w.parent ? w.n + ' has ' : 'You have ') + n + ' spot' + (n === 1 ? '' : 's') + (w.watch ? ' to practise today' : ' due today'),
     '<ul class="tdy-spots">' + rows.map((x) => '<li><span>' + esc(SURAH_NAMES[x.s - 1] + ' ' + x.a) + '</span>' +
       '<span class="tdy-ar" dir="rtl" lang="ar" data-spot="' + x.s + ':' + x.a + ':' + x.pos + '"></span></li>').join('') +
       (n > rows.length ? '<li class="tdy-more">and ' + (n - rows.length) + ' more</li>' : '') + '</ul>' +
+      (rest ? p(rest + ' more waiting. They come up after ' + (n === 1 ? 'this one' : 'these') + '.') : '') +
       (w.watch ? p('Practice is on ' + w.n + '’s own sign-in, with the code ' + w.r.code + ' and their PIN.') : ''),
     w.watch ? '' : btn('practise', 'Start practice', true, 'wide'));
 }
@@ -194,6 +198,11 @@ function nextCard(w) {
   if (!up.length) return card('next', kick, 'Not set yet', p((w.parent ? w.n + '’s' : 'Your') + ' teacher will set the day and what to prepare.'));
   return up.slice(0, 2).map((l, i) => card('next' + i, kick + (up.length > 1 && l.teacher ? ' with ' + l.teacher : ''), l.day + ', ' + l.time, l.rows)).join('');
 }
+/* "Monday, 30 min, 2 mistakes" */
+function headline(s) {
+  const m = minutes(s.duration), k = (s.mistakes || []).length;
+  return [agoDay(whenOf(s)), m ? m + ' min' : '', k ? k + ' mistake' + (k === 1 ? '' : 's') : 'no mistakes'].filter(Boolean).join(', ');
+}
 function lastCard(w, last) {
   const kick = w.parent ? w.n + '’s last lesson' : 'Last lesson';
   if (!last) {
@@ -201,9 +210,9 @@ function lastCard(w, last) {
       ? 'After the first lesson you’ll see what ' + w.n + ' recited and any mistakes, marked on the page.'
       : 'After your first lesson you’ll see what you recited and any mistakes, marked on the page.'));
   }
-  const s = last.s, m = minutes(s.duration), k = (s.mistakes || []).length;
+  const s = last.s;
   const name = typeof sessionNameOf === 'function' ? sessionNameOf(s) : '';
-  return card('last', kick, [agoDay(last.at), m ? m + ' min' : '', k ? k + ' mistake' + (k === 1 ? '' : 's') : 'no mistakes'].filter(Boolean).join(', '),
+  return card('last', kick, headline(s),
     name ? p(name) : '', btn('page', 'Show on the page') + btn('lessons', 'All lessons'));
 }
 function ownNextCard(map) {
@@ -352,23 +361,22 @@ function refresh() {
 }
 
 /* ── taps ───────────────────────────────────────────────────────────────── */
-async function lessonOnPage() {
-  const x = lastLesson(); if (!x) return;
+async function lessonOnPage() { const x = lastLesson(); if (x) return showLesson(x.s); }
+async function showLesson(ls) {
   hide(true);
-  activeSessions = [x.s];
+  activeSessions = [ls];
   recompute(); updatePanel(); renderSessionsList();
   const m = [...activeMistakes].sort((a, b) => a.surah - b.surah || a.ayah - b.ayah)[0];
   if (m) return markedAt(m.surah, m.ayah, m.wordPos || null);
-  const g = (x.s.segments || []).map((r) => segOrdered(r)).find((r) => r.startKey);
+  const g = (ls.segments || []).map((r) => segOrdered(r)).find((r) => r.startKey);
   if (g) { const [s, a] = g.startKey.split(':').map(Number); return markedAt(s, a, null); }
   rerender();
 }
-/* Its juz drawn once, with the marks on it, then the verse. */
+/* The marks go onto the pages already drawn; navigateToVerse loads the juz if
+   the verse isn't on one of them. */
 async function markedAt(s, a, pos) {
-  const jn = juzForVerse(s, a), sel = $('juzSel');
-  if (sel) sel.value = jn;
+  paintMarks();
   await juzIdle();
-  await loadJuz(jn);
   await window.navigateToVerse(s, a, pos);
 }
 function allLessons() { hide(true); if (typeof revealSessions === 'function') revealSessions(); }
@@ -522,6 +530,6 @@ function tour(running) {
 }
 
 window.TehfizToday = { show: () => show(true), hide: () => hide(true), toggle: () => (on ? hide(true) : show(true)), isOn: () => on,
-  wanted, refresh, tour, allLessons, version: VERSION, _nextPart: nextPart };
+  wanted, refresh, tour, allLessons, headline, showLesson, version: VERSION, _nextPart: nextPart };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(mount, 0)); else mount();
 })();

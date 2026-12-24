@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<!-- Tehfīz for teachers, v0_6 (larger logo), was v0_5 (the new logo), was v0_4 (24 Dec 2026: says where rates and paid months are kept since v4_474. v0_3: explains itself from the start; what a spot test is comes before how to aim one). Everything the teacher app does, in the order a teacher meets it; the homepage keeps the short version and links here. Shares /site/site.css and /site/site.js. -->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free app for hifz and Quran teachers | Tehfīz</title>
+<meta name="description" content="Mark mistakes on the mushaf while a student recites, then let the reports, lesson times, reminders and invoices look after themselves. Free for hifz teachers, online or in person.">
+<meta name="theme-color" content="#17191c">
+<link rel="icon" type="image/png" sizes="32x32" href="/app/shared/icons/teacher-32.png?v=2">
+<link rel="apple-touch-icon" href="/app/shared/icons/teacher-180.png?v=2">
+<meta name="author" content="Qazi Emaduddin">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://tehfiz.com/teachers/">
+<meta property="og:title" content="Free app for hifz and Quran teachers">
+<meta property="og:description" content="Mark mistakes on the mushaf while a student recites, then let the reports, lesson times, reminders and invoices look after themselves. Free for hifz teachers, online or in person.">
+<meta property="og:url" content="https://tehfiz.com/teachers/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tehfīz">
+<meta property="og:image" content="https://tehfiz.com/og-teachers-2.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="You listen. Tehfīz keeps the rest.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Free app for hifz and Quran teachers">
+<meta name="twitter:description" content="Mark mistakes on the mushaf while a student recites, then let the reports, lesson times, reminders and invoices look after themselves. Free for hifz teachers, online or in person.">
+<meta name="twitter:image" content="https://tehfiz.com/og-teachers-2.jpg">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Tehfīz for teachers",
+  "url": "https://tehfiz.com/teachers/",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Any, in a web browser",
+  "description": "Mark mistakes on the mushaf while a student recites, then let the reports, lesson times, reminders and invoices look after themselves. Free for hifz teachers, online or in person.",
+  "audience": { "@type": "EducationalAudience", "educationalRole": "teacher" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Markazi+Text:wght@500..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site/site.css?v=5">
+<style>
+.open{background:var(--hint);padding-block:clamp(36px,5vw,72px) clamp(48px,6vw,84px)}
+.open .say{display:grid;gap:20px clamp(28px,5vw,80px);align-items:end}
+@media(min-width:900px){.open .say{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.open .say>div{display:grid;gap:18px}
+/* One Monday, and the end of the month. The hours are the tabs. */
+.day{margin-top:clamp(34px,5vw,64px);display:grid;gap:clamp(18px,2.4vw,30px)}
+.day .steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.day .steps button{display:grid;align-content:start;height:100%;padding-bottom:20px}
+.day .steps strong{display:block;font:600 clamp(40px,4.6vw,62px)/.84 var(--disp)}
+.day .stagebox{width:100%;max-width:1040px;margin-inline:auto}
+.day .pause{justify-self:center}
+@media(max-width:899px){.day .stagebox{order:-1}.day .steps{gap:4px}.day .steps button{padding:10px 8px 14px}.day .steps strong{font-size:clamp(25px,7.6vw,40px)}.day .steps b{font-size:15px}.day .steps span{display:none}.day .steps i{left:8px;right:8px}}
+.toc{border-bottom:1px solid var(--line);padding-block:14px}
+.toc .wrap{display:flex;flex-wrap:wrap;gap:2px 26px}
+.toc a{padding:9px 0;font-weight:600;font-size:16.5px}
+.tint{background:#eceef0}.hintband{background:var(--hint)}
+.ink{background:var(--ink);color:#fff}
+.ink .steps button:hover{background:rgba(255,255,255,.08)}.ink .steps [aria-pressed=true]{background:rgba(255,255,255,.14)}.ink .steps i{background:rgba(255,255,255,.25)}
+.long{display:grid;gap:clamp(32px,4vw,52px)}
+.long header{display:grid;gap:18px;max-width:900px}
+.grow{display:grid;gap:36px clamp(28px,4vw,64px)}
+@media(min-width:900px){.grow{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.grow figure{display:grid;gap:14px;align-content:start}
+.grow img{width:100%;border:1px solid var(--line);border-radius:14px}
+.grow figcaption b{display:block;font-size:20px;line-height:1.3;margin-bottom:4px}
+.intro{display:grid;gap:18px;max-width:900px}
+.ideas{display:grid;gap:36px clamp(28px,5vw,80px);margin:clamp(36px,5vw,60px) 0 clamp(48px,7vw,88px)}
+@media(min-width:900px){.ideas{grid-template-columns:1fr 1fr}}
+.ideas dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 18px;margin-top:18px}
+.ideas dt{font-weight:600;padding:9px 0}.ideas dd{padding:9px 0}
+.lvls dt{border-radius:9px;padding:9px 14px!important;text-align:center;align-self:start}
+.lvls dt:nth-of-type(1){background:var(--ok)}.lvls dt:nth-of-type(2){background:var(--rep)}.lvls dt:nth-of-type(3){background:#f7b77a}.lvls dt:nth-of-type(4){background:var(--red)}
+.modes{display:grid;gap:clamp(36px,4vw,64px);margin-top:clamp(36px,5vw,60px)}
+@media(min-width:900px){.modes{grid-template-columns:1fr 1fr}}
+.modes>div{display:grid;grid-template-columns:clamp(96px,11vw,150px) minmax(0,1fr);gap:clamp(18px,2.2vw,32px);align-items:start}
+.modes h3{margin-bottom:8px}.modes p+p{margin-top:10px}
+/* A mushaf page in fifteen lines: all of it heard, or three places in it */
+.pg{border:2px solid var(--ink);border-radius:8px;padding:9px 8px;display:grid;gap:5px;direction:rtl}
+.pg i{height:5px;border-radius:3px;background:#d9dbde;position:relative;overflow:hidden}
+.pg i::after{content:"";position:absolute;inset:0;background:var(--ink);transform-origin:right;transform:scaleX(0)}
+.pg .on::after{transform:none}
+@media(prefers-reduced-motion:no-preference){.modes:not(.in) .on::after{transform:scaleX(0)}}
+.in .pg .on::after{animation:fill .35s calc(var(--k)*.2s) linear both}
+.pg .from{overflow:visible}.pg .from::before{content:"";position:absolute;right:-15px;top:-4px;width:13px;height:13px;border-radius:50%;background:#b8560c}
+.after{margin-top:clamp(56px,8vw,104px)}.big{font:600 clamp(36px,4.2vw,56px)/.9 var(--disp);letter-spacing:-.01em}
+.who{display:grid;gap:36px clamp(28px,5vw,80px)}
+@media(min-width:900px){.who{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.who header{display:grid;gap:18px;align-content:start;justify-items:start}
+.who .more{margin-top:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:28px 40px}
+.first{background:var(--ok)}
+.first ol{list-style:none;padding:0;counter-reset:n;display:grid;gap:26px clamp(24px,3vw,48px);grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin-top:clamp(32px,4vw,52px)}
+.first li{counter-increment:n}
+.first li::before{content:counter(n);display:block;font:600 64px/.8 var(--disp);margin-bottom:8px}
+.asks{display:grid;gap:30px clamp(28px,5vw,80px)}
+@media(min-width:900px){.asks{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="/"><img class="mark" src="/app/shared/icons/mark-bar.png" width="68" height="48" alt="">Tehfīz</a>
+<nav aria-label="Main"><a href="/teachers/" aria-current="page">Teachers</a><a href="/#students">Students</a><a href="/#parents">Parents</a><a href="/#organisations">Organisations</a><a href="/professionals/">Professionals</a><a href="/#puzzles">Puzzles</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="https://patreon.com/tehfiz">Support us</a></nav>
+<button class="menu" type="button" aria-expanded="false">Menu</button>
+<details class="signin"><summary>Sign in</summary><div>
+<a href="/app/teacher/">I teach<span>Sign in with Google</span></a>
+<a href="/app/student/">I have a code from my teacher<span>Code and 4-number PIN</span></a>
+<a href="/app/student/?start=learner">I’m a parent, or learning as an adult<span>Sign in with Google</span></a>
+</div></details>
+</div></header>
+
+<main id="main">
+<section class="open"><div class="wrap">
+<div class="say"><h1>You listen. Tehfīz keeps the rest.</h1>
+<div><p class="lead">Tehfīz is a free app for hifz teachers. You follow on its mushaf while a student recites, and tap any word that slips. The report, the next lesson, the reminder and the invoice all come from that.</p>
+<div class="acts"><a class="btn" href="/app/teacher/">Sign in as a teacher</a><a class="btn alt" href="https://www.youtube.com/watch?v=3KipPz4yiUc">Watch the walkthrough</a></div></div></div>
+<div class="day" id="day">
+<ol class="steps">
+<li><button type="button"><strong>9:00</strong><b>Remind</b><span>Yusuf’s message is already written, with what to prepare.</span></button></li>
+<li><button type="button"><strong>5:00</strong><b>Listen</b><span>You tap the words that slip, while the timer runs.</span></button></li>
+<li><button type="button"><strong>5:40</strong><b>Send</b><span>One button, and he and his parents can see it.</span></button></li>
+<li><button type="button"><strong>31st</strong><b>Invoice</b><span>The month is already added up.</span></button></li>
+</ol>
+<div class="stagebox"><div class="desk only-d"><div class="screen"></div></div><div class="phone only-p"><div class="screen"></div></div></div>
+<button class="pause" type="button">Pause</button>
+</div></div></section>
+<nav class="toc" aria-label="On this page"><div class="wrap"><a href="#how">What it is</a><a href="#planning">Planning</a><a href="#lesson">The lesson</a><a href="#spottests">Two ways to listen</a><a href="#after">Finishing</a><a href="#progress">Progress</a><a href="#invoices">Invoices</a><a href="#students">Your students</a><a href="#begin">Getting started</a></div></nav>
+
+<section class="band" id="how"><div class="wrap">
+<div class="intro"><h2>Start here: what Tehfīz is</h2>
+<p class="lead">It is the mushaf on your phone, tablet or computer, with a way to mark it. The lesson itself doesn’t change. Your student recites from memory, beside you or on your usual call, and you listen.</p></div>
+<div class="more">
+<div><h3>You do the listening</h3><p>Tehfīz doesn’t hear or record anyone. You notice the slip and tap the word. The app remembers where it was and what happened.</p></div>
+<div><h3>You have the teacher app</h3><p>It holds the mushaf page you mark, and everything about your students: lesson times, reports and invoices.</p></div>
+<div><h3>They have the student app</h3><p>When you send a lesson, they see the same page with the same words marked, and practise them before you next meet. A parent can follow too.</p></div>
+<div><h3>A record builds up</h3><p>Every lesson is added to the ones before it. After a few weeks you can see what is strong, what is fading and what to hear next.</p></div>
+</div></div></section>
+
+<section class="band tint" id="planning"><div class="wrap">
+<div class="story wide">
+<header><h2>The week is planned before it starts</h2><p class="lead">Tell Tehfīz which days each student has a lesson, and at what time. It keeps the calendar from then on, and works out what each student should prepare.</p></header>
+<div><ol class="steps">
+<li><button type="button"><b>Set their days once</b><span>Weekly times and lengths, plus single lessons when something comes up. You see your time zone, they see theirs.</span></button></li>
+<li><button type="button"><b>See everyone in one week</b><span>Every student in one calendar. It warns you when two lessons overlap and shows the ones that were missed.</span></button></li>
+<li><button type="button"><b>Send the reminder</b><span>A reminder, running late or cancelled, already written with what to prepare. Copy it or open it in WhatsApp. You press send.</span></button></li>
+</ol><button class="pause" type="button">Pause</button></div>
+<div class="stagebox"><div class="desk only-d"><div class="screen"></div></div><div class="phone only-p"><div class="screen"></div></div></div>
+</div>
+<div class="more">
+<div><h3>The next lesson fills itself in</h3><p>When you finish a lesson, the next one is already drafted: the new part to learn, the recent part to go over, and an older part that hasn’t been heard for a while. Change any of it.</p></div>
+<div><h3>In your own calendar app</h3><p>A private link puts your lessons in Google Calendar or your phone’s calendar. Students can have one for theirs.</p></div>
+<div><h3>Your words, not ours</h3><p>Edit the message once and it is used every time, in the student’s own time zone.</p></div>
+</div>
+</div></section>
+
+<section class="band hintband" id="lesson"><div class="wrap">
+<div class="intro"><h2>Your eyes stay on the page</h2><p class="lead">During the lesson you do one thing: when a word goes wrong, you tap it and say what happened. Two ideas make those marks useful later.</p></div>
+<div class="ideas">
+<div><h3>How long they have known it</h3><p>A page learned this week can’t be judged like one learned two years ago. So each passage in a lesson is one of three kinds.</p>
+<dl><dt>New</dt><dd>What they have just memorised. Many teachers say sabaq.</dd><dt>Recent</dt><dd>The last few lessons, still settling. Sabqi.</dd><dt>Old</dt><dd>Everything learned before that, kept alive by revision. Manzil.</dd></dl></div>
+<div><h3>How much help it took</h3><p>Someone who paused and found the word is not in the same place as someone who had to be told it. So each mistake has one of four levels.</p>
+<dl class="lvls"><dt>No help</dt><dd>They corrected themselves and carried on.</dd><dt>Repeat</dt><dd>You asked them to go back, and they got it.</dd><dt>Hint</dt><dd>You gave them the next word.</dd><dt>Taught</dt><dd>You recited it for them to follow.</dd></dl></div>
+</div>
+<div class="story wide">
+<div><ol class="steps">
+<li><button type="button"><b>Set what they will recite</b><span>Add a new, a recent and an old passage to the same lesson, each with its own verses. The app can say sabaq, sabqi and manzil instead.</span></button></li>
+<li><button type="button"><b>Tap the word that slipped</b><span>Hesitation, wrong word, skipped, added, word order or harakah. Then choose the level of help.</span></button></li>
+<li><button type="button"><b>Name the tajweed exactly</b><span>Makhraj and which letter, or the rule of madd, ghunnah or qalqalah that was missed.</span></button></li>
+<li><button type="button"><b>Remember last time</b><span>Words they got wrong before are outlined, with how many lessons each went wrong in. Tap the number for the history.</span></button></li>
+</ol><button class="pause" type="button">Pause</button></div>
+<div class="stagebox"><div class="desk only-d"><div class="screen"></div></div><div class="phone only-p"><div class="screen"></div></div></div>
+</div>
+<div class="more">
+<div><h3>A skipped line, or a whole verse</h3><p>Mark a phrase by its first and last word, or a full verse by the circle at its end.</p></div>
+<div><h3>Your own mistake types</h3><p>Write one of your own when the list doesn’t have the thing you listen for.</p></div>
+<div><h3>No signal, no problem</h3><p>Keep marking and press Send as usual. The lesson goes when you are back online.</p></div>
+<div><h3>Quick on a keyboard</h3><p>1 to 6 choose the mistake, Q W E R the level of help. Press ? for all of them, and change any.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="spottests"><div class="wrap">
+<div class="intro"><h2>Two ways to listen</h2><p class="lead">You can hear a whole passage from start to finish, or you can test it in a few places. Tehfīz calls the first Recite and the second a Spot test. One lesson can have both.</p></div>
+<div class="modes">
+<div><div class="pg all" role="img" aria-label="A page with every line recited"></div><div><h3>Recite: hear all of it</h3><p>They recite every verse and you mark what slips. This is how most lessons go, and it is right for anything new or recent.</p><p><b>You get</b> a strength score from 0 to 100 for the passage.</p></div></div>
+<div><div class="pg some" role="img" aria-label="A page with three places in it tested"></div><div><h3>Spot test: hear a few places</h3><p>Ten juz take hours to hear in full. So you pick a range, such as juz 21 to 30, and a number of places in it, called spots. At each one you read out a verse and they carry on from there.</p><p><b>You get</b> how many spots they passed, which tells you whether the whole range is holding.</p></div></div>
+</div>
+<div class="story wide after">
+<header><h3 class="big">Where should the spots go?</h3><p class="lead">Say how many you want and Tehfīz finds the places. Usually that is a mix of random places and weak ones. A weak place is somewhere this student slipped in the last three lessons that covered that page.</p></header>
+<div><ol class="steps">
+<li><button type="button"><b>Weak places only</b><span>To check that old mistakes are mended. The ones that need it most come first.</span></button></li>
+<li><button type="button"><b>Mixed</b><span>For an ordinary revision day. Half at weak places and half at random, or any split you like.</span></button></li>
+<li><button type="button"><b>Completely random</b><span>For a fair test of the whole range. The spots are spread evenly, so nobody can guess what comes next.</span></button></li>
+<li><button type="button"><b>Ask, and mark each one</b><span>A weak spot starts two verses early, so they reach the hard place by reciting. Mark it pass, partial if they needed a nudge, or fail.</span></button></li>
+</ol><button class="pause" type="button">Pause</button></div>
+<div class="stagebox"><div class="desk only-d"><div class="screen"></div></div><div class="phone only-p"><div class="screen"></div></div></div>
+</div>
+</div></section>
+
+<section class="band tint" id="after"><div class="wrap">
+<div class="story wide">
+<header><h2>Done before they have hung up</h2><p class="lead">When the student stops, press Finish session. One screen shows how long it took, how strong it was and what comes next, already filled in for you to check.</p></header>
+<div><ol class="steps">
+<li><button type="button"><b>Check it and send</b><span>The student and their parent see it straight away. Nothing goes until you press Send.</span></button></li>
+<li><button type="button"><b>Give your own grade</b><span>Tehfīz works out a score from your marks. If you see it differently, give your own, as a percentage or a word, and the report puts yours first.</span></button></li>
+<li><button type="button"><b>Change your mind</b><span>Every lesson you sent is listed. Edit it and send again, and the student sees the new copy.</span></button></li>
+</ol><button class="pause" type="button">Pause</button></div>
+<div class="stagebox"><div class="desk only-d"><div class="screen"></div></div><div class="phone only-p"><div class="screen"></div></div></div>
+</div>
+<div class="more">
+<div><h3>What the strength score is</h3><p>A number from 0 to 100, from how often they slipped and how much help each slip took. 90 and above is very strong, and below 35 needs work.</p></div>
+<div><h3>What they do with it</h3><p>The student app covers the words you marked and asks them to recite from there. Each place comes back after 1, 3 and 7 days, and you see a summary.</p></div>
+<div><h3>What a parent sees</h3><p>The same marked page, the next lesson and the report, on their own phone.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="progress"><div class="wrap long">
+<header><h2>What thirty lessons can tell you</h2><p class="lead">Open a student’s profile and everything you have ever marked for them is there, turned into a report. They and their parent see the same one.</p></header>
+<div class="grow">
+<figure><picture><source media="(max-width:600px)" srcset="/site/img/r-report-p.webp"><img src="/site/img/r-report.webp" width="954" height="812" loading="lazy" alt="A sample progress report: the strength of new memorisation rising from 37 to 88 over three months"></picture><figcaption><b>What is climbing and what is slipping</b>The line is their strength score, lesson by lesson. New, recent and old each have their own, so slow old revision doesn’t hide good new work.</figcaption></figure>
+<figure><img src="/site/img/r-map.webp" width="1108" height="744" loading="lazy" alt="A memorisation map: each juz marked old, recent, new or not yet"><figcaption><b>A map of what they hold</b>Each box is a juz. Green is memorised, and the bar shows how much of it. It fills in as you finish lessons.</figcaption></figure>
+</div>
+<div class="more" style="margin-top:0">
+<div><h3>What keeps coming back</h3><p>The words missed again months apart, and the same slip on different pages.</p></div>
+<div><h3>Which juz is due</h3><p>Every juz they hold, with its strength and when you last heard it. The one that has waited longest or is weakest stands out.</p></div>
+<div><h3>Spot tests, kept apart</h3><p>Results for random places and weak places are counted separately, because a test aimed at weak places is meant to be harder.</p></div>
+<div><h3>Ready to hand over</h3><p>Send it to a parent, or save it as a PDF or a spreadsheet.</p></div>
+</div>
+</div></section>
+
+<section class="band ink" id="invoices"><div class="wrap">
+<div class="story wide">
+<header><h2>The hours are already added up</h2><p class="lead">There is a timer on the lesson, so Tehfīz knows how long you taught each student. If you charge by the hour, the month’s invoices are already worked out.</p></header>
+<div><ol class="steps">
+<li><button type="button"><b>Every student, one month</b><span>Or any dates you choose. Set your rate once, with a different one for any student, and how to round the time.</span></button></li>
+<li><button type="button"><b>An invoice you can print</b><span>Each lesson with its date and length, made out to whoever pays. Print one, or all of them together.</span></button></li>
+<li><button type="button"><b>See who has paid</b><span>Mark it paid, and what is still due updates at the top.</span></button></li>
+</ol><button class="pause" type="button">Pause</button></div>
+<div class="stagebox"><div class="desk only-d"><div class="screen"></div></div><div class="phone only-p"><div class="screen"></div></div></div>
+</div>
+<div class="more">
+<div><h3>Your billing stays yours</h3><p>Your rates and which months are paid are saved with your account, so they are on all your devices. Who to bill and your payment details never come to us: they stay on your device, or in your own Google Drive.</p></div>
+<div><h3>We never touch the money</h3><p>Tehfīz takes no payments and no share. You are paid the way you are paid now.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="students"><div class="wrap who">
+<header><h2>One student or forty</h2><p class="lead">To add a student, type their name. Tehfīz makes a code for them, such as THALJ-C2Z8. They sign in with it instead of an email, and it is all we know them by. The name stays with you.</p><p><a href="/privacy/">How names are kept private</a></p></header>
+<div class="more">
+<div><h3>The invitation is written</h3><p>Copy it or send it on WhatsApp. They open the link in it, choose a 4-number PIN, and they are in the student app.</p></div>
+<div><h3>Parents get their own</h3><p>Invite a parent to follow along from their own phone, with their own sign-in.</p></div>
+<div><h3>Adults can use Google</h3><p>A student who is 18 or over can use their own account instead of a code.</p></div>
+<div><h3>They already use Tehfīz?</h3><p>Ask them for a teacher code, a one-time code they make in their own app. Their earlier lessons come with them.</p></div>
+<div><h3>Names follow you, not us</h3><p>They stay on your device. Turn on name sync to keep a copy in your own Google Drive for your other devices.</p></div>
+<div><h3>Room for more?</h3><p>Fill in your teaching profile and tick “Recommend students to me”. We introduce families by hand.</p></div>
+</div></div></section>
+
+<section class="band first" id="begin"><div class="wrap">
+<h2>Your first lesson can be this week</h2>
+<ol>
+<li><h3>Sign in with Google</h3><p>We approve new teachers by hand, usually within a day, and email you.</p></li>
+<li><h3>Look round while you wait</h3><p>Take the tour inside the app, mark a practice lesson and save it. Adding students and sending open up once you are approved.</p></li>
+<li><h3>Add a student and invite them</h3><p>Type a name, then send the invitation that is already written.</p></li>
+<li><h3>Listen, tap, send</h3><p>Then give them their weekly times, and the next lesson plans itself.</p></li>
+</ol>
+<div class="foot"><a class="btn" href="/app/teacher/">Sign in as a teacher</a><span><a href="/help/#guide-teachers">The same steps in detail</a></span></div>
+</div></section>
+
+<section class="band"><div class="wrap asks"><h2>What teachers ask</h2><div>
+<details class="faq"><summary>What does it cost?</summary><p>Nothing. No limit on students, no adverts, and no paid version for teachers. A school that wants an admin account and closer support can <a href="/#organisations">subscribe as an organisation</a>.</p></details>
+<details class="faq"><summary>I teach face to face. Is it still useful?</summary><p>Yes. Keep a phone or tablet in front of you instead of a mushaf and a notebook. Online, open it beside your video call.</p></details>
+<details class="faq"><summary>Which mushaf is it?</summary><p>The 15-line Madinah mushaf, in the King Fahd Complex’s own page fonts, so the lines and pages match the printed copy.</p></details>
+<details class="faq"><summary>My student has no phone. Can I still keep the record?</summary><p>Yes. The record builds up in your app whether or not they ever sign in. A parent can follow it too.</p></details>
+<details class="faq"><summary>Do I have to install anything?</summary><p>No. It opens in the browser on a phone, tablet or computer. You can add it to your home screen, and it then opens like an app.</p></details>
+<details class="faq"><summary>What happens if I stop using it?</summary><p>Your students keep the lessons you sent them. You can save lessons as files and reports as a PDF or a spreadsheet at any time.</p></details>
+<p style="padding-top:20px"><a href="/help/#teachers">All help for teachers</a></p>
+<div class="tip"><p>Tehfīz is free for you and your students. If it helps your lessons, you can help with the running costs.</p><a href="https://patreon.com/tehfiz">Support on Patreon</a></div>
+</div></div></section>
+</main>
+<footer class="end"><div class="wrap"><a class="brand" href="/"><img src="/site/img/icon.png?v=2" width="32" height="32" alt="">Tehfīz</a><a href="/">Homepage</a><a href="/professionals/">Professionals</a><a href="/puzzles/">Puzzles</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="https://www.instagram.com/tehfiz.hifz/">Instagram</a><a class="give" href="https://patreon.com/tehfiz">Support on Patreon</a><a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a><p class="fine" style="color:inherit;width:100%;max-width:none">The screens on this page are the real app, with sample students.</p></div></footer>
+
+<script src="/site/site.js?v=3"></script>
+<script>
+{
+/* [picture, description, where to look on a computer, where to look on a phone, phone picture if different] */
+const STORIES={
+day:[['remind','A reminder for Yusuf, ready to copy or open in WhatsApp',{z:1.25,x:.5,y:.5,tap:[.585,.76]},{tap:[.73,.86]}],
+ ['tap','A word tapped, and the form asking what went wrong and how much help was given',{z:1.35,x:.85,y:.5},{}],
+ ['send','Finish session, with everything filled in and a Send to Yusuf button',{z:1.2,x:.5,y:.6,tap:[.5,.835]},{tap:[.5,.885]}],
+ ['inv','Invoices for December: four students, their hours, and what is still due',{},{}]],
+planning:[['plan','Yusuf’s weekly times, Monday and Wednesday at 5 pm, and his next lesson with what to prepare',{z:1.5,x:.5,y:.55},{}],
+ ['week','The week’s lessons for four students',{},{}],
+ ['remind','A reminder with the new, recent and old portions to prepare',{z:1.4,x:.5,y:.6,tap:[.585,.76]},{tap:[.73,.86]}]],
+lesson:[['set','Al-Mulk open, with three passages set for the lesson',{z:1.7,x:.88,y:.3},{}],
+ ['tap','A word tapped, and the form asking what went wrong and how much help was given',{z:1.55,x:.82,y:.45,tap:[.88,.77]},{tap:[.82,.77]}],
+ ['tajweed','Makhraj chosen for a word, with its six letters to pick from and the letter sad picked',{z:1.8,x:.85,y:.62},{}],
+ ['past','Two words outlined from earlier lessons, one opened to show it was wrong once before',{z:1.7,x:.33,y:.78},{z:1.2,x:.3,y:.6}]],
+spottests:[['weak','Spot test set to Weak places: six spots, all at places this student got wrong',{z:1.75,x:.5,y:.42},{}],
+ ['mixed','Spot test set to Mixed: three of six spots at weak places, the rest random',{z:1.75,x:.5,y:.42},{}],
+ ['random','Spot test set to Random: six spots spread across the range',{z:1.75,x:.5,y:.5},{}],
+ ['test','The first spot open on the page, with Pass, Partial and Fail beside it',{z:1.6,x:.1,y:.35},{}]],
+after:[['send','Finish session, with everything filled in and a Send to Yusuf button',{z:1.3,x:.5,y:.55,tap:[.5,.835]},{tap:[.5,.885]}],
+ ['grade','Each part of the lesson with a percentage and five grades to choose from',{z:1.6,x:.5,y:.72},{}],
+ ['sent','Lessons already sent, each with Review and Edit',{z:1.4,x:.5,y:.5},{}]],
+invoices:[['inv','Invoices for December: four students, their hours and what is still due',{z:1},{}],
+ ['bill','An invoice for Omar Siddiqui, listing each lesson with its date and length',{z:1.25,x:.5,y:.4},{tap:[.18,.67]},'inv'],
+ ['inv','Ibrahim marked as paid on 24 December, and the total still due',{z:1.25,x:0,y:.25},{z:1.15,x:.2,y:.45}]]};
+for(const id in STORIES){const root=document.getElementById(id),L=STORIES[id],[a,b]=root.querySelectorAll('.screen');
+ const d=screens(a,L.map(([n,alt,o])=>({img:'d-'+n,alt,...o}))),p=screens(b,L.map(([n,alt,,o,m])=>({img:'t-'+(m||n),alt,...o})));
+ story(root.querySelector('.story')||root,n=>{d(n);p(n)},id==='day'?4600:5600);}
+/* The two pages: fifteen lines, all heard, or three places of two lines each. */
+document.querySelectorAll('.pg').forEach(g=>{const all=g.classList.contains('all');let n=0;
+ for(let k=0;k<15;k++){const e=document.createElement('i'),on=all||[2,3,7,8,12,13].includes(k);if(on){e.className='on'+(!all&&[2,7,12].includes(k)?' from':'');e.style.setProperty('--k',n);n+=all?1:2.4}g.append(e)}});
+{const m=document.querySelector('.modes');new IntersectionObserver((e,o)=>{if(e.at(-1).isIntersecting){m.classList.add('in');o.disconnect()}},{threshold:.4}).observe(m);}
+const openHash=()=>{const d=location.hash.length>1&&document.getElementById(location.hash.slice(1));if(d&&d.tagName==='DETAILS')d.open=true};
+addEventListener('hashchange',openHash);openHash();
+}
+</script>
+</body>
+</html>

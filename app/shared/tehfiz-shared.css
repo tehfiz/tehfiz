@@ -1,4 +1,4 @@
-/* tehfiz-shared.css — s27
+/* tehfiz-shared.css — s28
    (vcheck.py compares the tag on the line above with the ?v= each app loads
    this file under: change them together.)
    Theme tokens, the theme picker, the one-row header and the mushaf page
@@ -275,6 +275,8 @@ body.compact-ui .tzh-bar .tzh-timer .btn-t-label{display:none;}
 .tzh-mi:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;}
 .tzh-mi .tzh-ic{flex:none;color:var(--ink2);}
 .tzh-mi-l{flex:1 1 auto;}
+/* s28: no keyboard, no key hints (menus and Practice on a phone or tablet). */
+@media (hover:none) and (pointer:coarse){kbd.tzh-kbd,kbd.tzp-k,kbd.tzp-k2{display:none!important;}}
 .tzh-kbd{font:400 12px 'IBM Plex Mono',monospace;color:var(--ink3);background:none;border:none;}
 .tzh-sep-h{height:1px;background:var(--border);margin:6px 10px;}
 .tzh-mlabel{font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--ink3);padding:6px 12px 2px;text-transform:uppercase;}

@@ -1,0 +1,5 @@
+# The dhor page became /professionals/ on 24 Dec 2026. 302 (temporary) for now, so
+# it is easy to undo: remove the two lines and the old page is back. Make them 301
+# once the new page has settled.
+/dhor /professionals/ 302
+/dhor/ /professionals/ 302

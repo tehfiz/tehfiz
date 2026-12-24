@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <!--
-     Tehfiz privacy & terms — v0_17
+     Tehfiz privacy & terms — v0_28 (larger logo), was v0_27 (the new logo), was v0_26 (v0_26: removing a parent stops the calendar link; puzzle scores go with a record that is unlinked. v0_25: settings, puzzle rounds, teachers' own practice, billing records and unsent lessons are kept with us, so they are on every device; bill-to names and payment details can go through the teacher's own Drive)
+     (v0_24: style sheet link only; Privacy in the top menu since v0_20; v0_23 adds one opening paragraph on what Tehfīz is; otherwise text as v0_19)
+     (v0_19: Zoho named beside Resend, with what each carries; who creates accounts; organisation subscriptions and paid sessions; booking form now on /professionals/; the header, footer and lettering of the new homepage)
+     (v0_18: puzzle rounds are counted with how long each answer took, without a name)
      (v0_17: a parent's names for their children can sync through their own Google Drive)
      (v0_16: "no names" lines say which students: those on a code and PIN, every child among them; adults with their own Google account are named)
      Deploys to privacy/index.html in the `tehfiz` repo.
      Two version strings, not three: filename and the line above. There is no
-     APP_VERSION const because there is no script on this page.
+     APP_VERSION const. The only script is the shared header menu (/site/site.js).
 -->
 <html lang="en">
 <head>
@@ -13,95 +16,68 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#17191c">
 <title>Privacy &amp; Terms — Tehfīz</title>
-<link rel="icon" type="image/png" sizes="32x32" href="/app/shared/icons/teacher-32.png">
-<link rel="apple-touch-icon" href="/app/shared/icons/teacher-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/app/shared/icons/teacher-32.png?v=2">
+<link rel="apple-touch-icon" href="/app/shared/icons/teacher-180.png?v=2">
 <meta name="theme-color" content="#17191c">
 <meta name="description" content="What Tehfīz stores, what it deliberately does not store, and the terms of use.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://tehfiz.com/privacy/">
 
-<!-- This page is linked from both apps and from /dhor/, so it does get shared.
+<!-- This page is linked from both apps and from /professionals/, so it does get shared.
      Without these a share renders as a bare grey link. -->
 <meta property="og:title" content="Privacy &amp; Terms — Tehfīz">
-<meta property="og:description" content="There is no name field in our database. What Tehfīz stores, what it deliberately does not, and the terms of use.">
+<meta property="og:description" content="We never receive a child’s name. What Tehfīz stores, what it deliberately does not, and the terms of use.">
 <meta property="og:url" content="https://tehfiz.com/privacy/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tehfīz">
-<meta property="og:image" content="https://tehfiz.com/og-home-3.jpg">
+<meta property="og:image" content="https://tehfiz.com/og-home-5.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Tehfīz — mark a hifz lesson on the mushaf itself.">
+<meta property="og:image:alt" content="Tehfīz. Hifz is kept by being heard.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Privacy &amp; Terms — Tehfīz">
-<meta name="twitter:description" content="There is no name field in our database.">
-<meta name="twitter:image" content="https://tehfiz.com/og-home-3.jpg">
+<meta name="twitter:description" content="We never receive a child’s name.">
+<meta name="twitter:image" content="https://tehfiz.com/og-home-5.jpg">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&family=Amiri&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Markazi+Text:wght@500..700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/site/site.css?v=5">
 <style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-:root{
-  /* Graphite — the same palette as the apps (teacher v4_301, viewer v1_152).
-     Names kept from the parchment era so every rule below still resolves:
-       --gold        the accent on LIGHT surfaces (fills, borders, labels)
-       --gold-light  text on DARK surfaces (nav, hero, footer)
-       --gold-pale   a raised light surface (callouts, featured card)
-       --on-dark     the accent on DARK surfaces (hero button, nav button)
-     Mistake-level colours are data and are unchanged. */
-  --ink:#17191c;--ink2:#3f444b;--ink3:#626973;
-  --parchment:#f5f5f3;--parchment2:#ecece8;--parchment3:#dcdcd7;
-  --gold:#17191c;--gold-pale:#ffffff;
-  --green:#2d6a4f;--green-bg:#d8f3dc;
-  --amber:#7d4e00;--lvl1-yellow-bg:#fdf3d4;
-  --border:rgba(23,25,28,0.13);--border2:rgba(23,25,28,0.25);
-}
-html{scroll-behavior:smooth;}
-body{font-family:'IBM Plex Sans','Amiri',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--parchment);color:var(--ink);
-  font-size:16px;line-height:1.75;}
-.wrap{max-width:720px;margin:0 auto;padding:34px 22px 70px;}
-header{border-bottom:1px solid var(--border);padding-bottom:20px;margin-bottom:32px;}
-.brand{font-size:13px;letter-spacing:2px;text-transform:uppercase;color:var(--ink2);
-  text-decoration:none;font-weight:600;}
-h1{font-size:30px;line-height:1.25;margin:14px 0 8px;font-weight:700;}
-.sub{color:var(--ink2);font-size:15px;}
-.updated{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink3);margin-top:10px;}
-h2{font-size:20px;margin:38px 0 12px;padding-top:6px;font-weight:700;}
-h3{font-size:15px;margin:22px 0 6px;font-weight:600;}
-p{margin-bottom:13px;color:var(--ink2);}
-ul{margin:0 0 13px 20px;color:var(--ink2);}
-li{margin-bottom:7px;}
-strong{color:var(--ink);}
-a{color:var(--ink);text-underline-offset:2px;}
-code{font-family:'IBM Plex Mono',monospace;font-size:13px;background:var(--gold-pale);
-  border:1px solid var(--border);border-radius:4px;padding:1px 5px;color:var(--ink);}
-.callout{background:var(--green-bg);border-left:3px solid var(--green);border-radius:0 8px 8px 0;
-  padding:14px 18px;margin:20px 0;}
-.callout p{color:var(--ink);margin-bottom:0;}
-.warn{background:var(--lvl1-yellow-bg);border-left-color:var(--amber);}
-.warn p{color:var(--amber);}
-.toc{background:var(--parchment2);border-radius:10px;padding:16px 20px;margin-bottom:26px;}
-.toc ul{margin:0 0 0 18px;}
-.toc li{margin-bottom:3px;font-size:14px;}
-table{width:100%;border-collapse:collapse;margin:16px 0;font-size:14px;}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border);vertical-align:top;}
-th{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink3);}
-td{color:var(--ink2);}
-footer{margin-top:52px;padding-top:22px;border-top:1px solid var(--border);
-  font-size:13px;color:var(--ink3);}
-@media(max-width:600px){h1{font-size:25px;}.wrap{padding:24px 16px 50px;}}
+.doc{max-width:820px;margin:0 auto;padding:clamp(40px,6vw,80px) var(--gut) 80px}
+.doc h1{margin-bottom:20px}.doc h2{font-size:clamp(34px,4.4vw,48px);margin:56px 0 16px}.doc h3{margin:30px 0 8px}
+.doc p{margin-bottom:14px;max-width:none}.doc ul{padding-left:22px;margin-bottom:14px}.doc li{margin-bottom:8px}
+.doc .sub{font-size:20px;line-height:1.5}.doc .updated{font-size:15.5px;color:var(--soft)}
+.doc code{font:600 .92em var(--body);background:#eceef0;border-radius:5px;padding:2px 7px;overflow-wrap:anywhere}
+.callout{background:var(--ok);border-radius:14px;padding:20px 22px;margin:22px 0}.callout p:last-child{margin-bottom:0}
+.callout.warn{background:var(--rep)}
+.toc{background:#eceef0;border-radius:14px;padding:18px 22px;margin:30px 0}.toc ul{list-style:none;padding:0;margin:0;columns:2;column-gap:30px}
+.toc li{margin:0;break-inside:avoid}.toc a{display:block;padding:7px 0}
+@media(max-width:600px){.toc ul{columns:1}}
+.doc table{width:100%;border-collapse:collapse;margin:18px 0;font-size:16px}.doc th,.doc td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}
+.doc td:first-child{width:34%;font-weight:600}
 </style>
 </head>
 <body>
-<div class="wrap">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="top"><div class="wrap">
+<a class="brand" href="/"><img class="mark" src="/app/shared/icons/mark-bar.png" width="68" height="48" alt="">Tehfīz</a>
+<nav aria-label="Main"><a href="/teachers/">Teachers</a><a href="/#students">Students</a><a href="/#parents">Parents</a><a href="/#organisations">Organisations</a><a href="/professionals/">Professionals</a><a href="/#puzzles">Puzzles</a><a href="/help/">Help</a><a href="/privacy/" aria-current="page">Privacy</a><a href="https://patreon.com/tehfiz">Support us</a></nav>
+<button class="menu" type="button" aria-expanded="false">Menu</button>
+<details class="signin"><summary>Sign in</summary><div>
+<a href="/app/teacher/">I teach<span>Sign in with Google</span></a>
+<a href="/app/student/">I have a code from my teacher<span>Code and 4-number PIN</span></a>
+<a href="/app/student/?start=learner">I’m a parent, or learning as an adult<span>Sign in with Google</span></a>
+</div></details>
+</div></header>
+<main id="main" class="doc">
 
-<header>
-  <a class="brand" href="/">← Tehfīz</a>
+<div>
   <h1>Privacy &amp; Terms</h1>
   <p class="sub">Tehfīz is used by children. This page explains what that means for the
   information we hold — and, more importantly, what we have deliberately arranged not to hold.</p>
-  <p class="updated">Last updated: 23 December 2026</p>
-</header>
+  <p class="updated">Last updated: 24 December 2026. What changed: <a href="#changes">see the end of this page</a>.</p>
+</div>
 
 <div class="toc">
   <ul>
@@ -125,6 +101,9 @@ footer{margin-top:52px;padding-top:22px;border-top:1px solid var(--border);
 </div>
 
 <h2 id="summary">The short version</h2>
+<p>Tehfīz is a free app for memorising the Quran with a teacher. The teacher marks the words a student gets wrong
+while they recite, and sends the lesson, which this page calls a session, to the student. A parent can follow it too.
+The app does not listen to or record anyone reciting.</p>
 
 <div class="callout">
   <p><strong>We do not know the names of students who sign in with a code and PIN.</strong>
@@ -148,7 +127,7 @@ or, if they have turned on name sync, from their own Google Drive.</p>
 <p>We also do not run advertising, do not sell or share data with anyone, and do not use
 any outside analytics or tracking service. We do look at how Tehfīz itself is used, from the
 records described on this page; see <a href="#usage">How we see what is used</a>. There are no third-party scripts on the apps beyond
-Google's sign-in for teachers and the Quran text and fonts described below.</p>
+Google's sign-in for teachers, parents and adult learners, and the Quran text and fonts described below.</p>
 
 <h2 id="teachers">What we store about teachers</h2>
 
@@ -164,15 +143,26 @@ Google's sign-in for teachers and the Quran text and fonts described below.</p>
       languages, hourly rate and any comments you add, and whether you would like us to recommend students
       to you. It tells us who is teaching with Tehf&#299;z and fills in your own invoices. It is seen only by
       you and by us</td></tr>
+  <tr><td>Your settings</td><td>How the app looks and works for you, your list of mistake types, your
+      teaching hours, and your wording for lesson reminders, so they are the same on every device you sign in on.
+      If your reminder wording has a student's name typed into it, it is not sent to us</td></tr>
+  <tr><td>Billing records from Invoices</td><td>Your rates and rounding, the rate for each student (by code), and
+      which months are printed or paid. The names on your invoices and your payment details are
+      <strong>not</strong> sent to us: see <a href="#name-sync">name sync</a></td></tr>
+  <tr><td>Lessons you have not sent yet</td><td>So that you can finish on one device what you started on another.
+      Without the student's name. When you send or delete the lesson, this copy is emptied. Nobody but you sees it</td></tr>
+  <tr><td>Your own practice and puzzles</td><td>If you use them. See <a href="#practice">Practice and puzzles</a></td></tr>
   <tr><td>Whether you have unsubscribed</td><td>If you unsubscribe from our update emails we keep your email
       address and the date, so that we do not write to you again</td></tr>
 </table>
 
 <p>We email you when your account is approved, addressed to you by name. When
-someone new signs up, we email ourselves their name, their email address and
-when they signed up, so we can approve the account. Those are the only
-automatic emails about accounts, and they contain nothing else. Someone who
-asks for update emails is also sent one email to confirm it, described below.</p>
+someone new signs up, we may email ourselves their name, their email address and
+when they signed up, so we can approve the account. If we introduce a learner to
+you, we email you their email address, their student code and the answers they gave
+when asking for a teacher (see <a href="#accounts">Adults with their own account</a> and
+<a href="#parents">Parents</a>). Someone who asks for update emails is also sent one email to
+confirm it, described below. <a href="#who">Who else can see it</a> says which company delivers each kind.</p>
 
 <p>From time to time we also write to teachers about changes to Tehf&#299;z.
 Every such email has an unsubscribe link. For each one we keep what was sent
@@ -188,14 +178,14 @@ not request access to your Gmail, contacts, calendar or files.</p>
 more permission: to store its own data in a private, hidden app folder in your Google
 Drive (Google calls this permission <code>drive.appdata</code>). Tehfīz keeps one small file
 there — your students' codes and the names you gave them — so they appear on every device
-you sign in on.</p>
+you sign in on. A second small file holds the “bill to” names and the payment details you typed in Invoices.</p>
 
 <ul>
-  <li>The file goes directly between your browser and Google. It does not pass through, and
-    is not stored on, Tehfīz's servers, so our "no names" promise still holds.</li>
+  <li>The files go directly between your browser and Google. They do not pass through, and
+    are not stored on, Tehfīz's servers, so our "no names" promise still holds.</li>
   <li>This permission lets Tehfīz see only the files it created in that hidden folder. It
     cannot see, open or change anything else in your Drive.</li>
-  <li>The file counts towards your Drive storage, but it is a few kilobytes.</li>
+  <li>The files count towards your Drive storage, but they are a few kilobytes.</li>
   <li>Turning sync off in the Students panel stops it, and you can choose to delete the
     Drive copy at the same time. You can also remove Tehfīz's access at any time from your
     Google Account, under Security → Third-party apps &amp; services; Tehfīz can then no
@@ -213,7 +203,7 @@ Tehf&#299;z account, turn name sync off everywhere first if you also want that f
 <p>Tehfīz's use and transfer of information received from Google APIs adheres to the
 <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>,
 including the Limited Use requirements. Data from your Drive is used only to show your own
-students' or children's names back to you in Tehfīz; it is not used for advertising, not sold, not
+students' or children's names, and your invoice details, back to you in Tehfīz; it is not used for advertising, not sold, not
 transferred to anyone, and not read by people.</p>
 
 <h2 id="updates">If you ask for update emails</h2>
@@ -236,8 +226,10 @@ so that we do not write to you again. To have your address removed completely, e
 
 <h2 id="students">What we store about students</h2>
 
-<p>Students never create an account and never give us an email address. They are given a
-code by their teacher and choose a 4-digit PIN.</p>
+<p>This is about students who sign in with a code and a PIN: every child, and any adult student who
+has not chosen an account of their own. They never give us an email address. Their teacher gives them a code
+and they choose a 4-digit PIN. Adults who sign in with Google are described in the
+<a href="#accounts">next section</a>.</p>
 
 <table>
   <tr><th>What</th><th>Notes</th></tr>
@@ -253,6 +245,10 @@ code by their teacher and choose a 4-digit PIN.</p>
   <tr><td>Lesson times</td><td>The student's weekly lesson days and times, the time zone they are shown in,
       and the next lesson: when it is, how long, what to prepare, and a short note from the teacher. The
       student sees these too</td></tr>
+  <tr><td>Practice and puzzles</td><td>Practice summaries, puzzle scores, streaks and milestones, under the
+      code. See <a href="#practice">Practice and puzzles</a></td></tr>
+  <tr><td>Settings</td><td>How the app looks and works for the student: colours, page style, the clock and the
+      like, so they are the same on every device they sign in on</td></tr>
   <tr><td>Devices signed in</td><td>Stored as a one-way fingerprint, so that resetting a student's PIN
       signs out every device they use. The actual sign-in token is never stored</td></tr>
   <tr><td>A calendar link, if turned on</td><td>Optional. A private link a calendar app (Apple, Google,
@@ -260,7 +256,7 @@ code by their teacher and choose a 4-digit PIN.</p>
       the reminder time chosen, and when a calendar app last read it. The calendar shows "Quran lesson",
       the time and what to prepare: never a name or a student code. Teachers can have one too, for all
       their lessons, on the same terms. Making a new link, or turning it off, stops the old one. Changing a
-      student's code or resetting their PIN stops it too; we then keep the time that happened, so the
+      student's code, resetting their PIN or removing a parent stops it too; we then keep the time that happened, so the
       viewer can tell the student to add their calendar again, until they do</td></tr>
 </table>
 
@@ -284,8 +280,10 @@ can follow a child's record from theirs (see <a href="#parents">Parents</a>).</p
   <tr><td>When you confirmed you are 18 or over</td><td>The date only</td></tr>
   <tr><td>What you use Tehfīz for</td><td>For example your own hifz, or puzzles. You can change
       this at any time</td></tr>
-  <tr><td>Your puzzle rounds</td><td>If you play the puzzles while signed in: which puzzle, when, the
-      score, and how much of the round you finished. See <a href="#practice">Practice and puzzles</a></td></tr>
+  <tr><td>Your puzzles</td><td>If you play the puzzles while signed in: each round (which puzzle, when, which
+      part of the Quran, the score, and how much of the round you finished), your milestones, and what you marked as
+      memorised there. See <a href="#practice">Practice and puzzles</a></td></tr>
+  <tr><td>Your settings</td><td>How the apps look and work for you, so they are the same on every device</td></tr>
   <tr><td>Your hifz record</td><td>The same nameless record a student has (see above): a code,
       what you have memorised, which you mark yourself until you have a teacher, your practice,
       and any lessons. Your email is kept apart from it and is not shown to teachers</td></tr>
@@ -301,7 +299,8 @@ can follow a child's record from theirs (see <a href="#parents">Parents</a>).</p
 accept an invite from your teacher. Your history comes with you and your teachers stay linked. From then
 on you sign in with Google, and the code and PIN stop working. While a teacher is linked, you can
 unlink the record from Google again (<strong>Your account → Unlink my record from Google</strong>): it goes
-back to its code with a new PIN, and your account no longer holds it.</p>
+back to its code with a new PIN, and your account no longer holds it. Your settings and puzzle scores are copied
+to the code, so they are there when you sign in with it.</p>
 
 <h3 id="parents">Parents</h3>
 
@@ -331,7 +330,7 @@ hifz record, its practice and any lessons on it straight away.</p>
 <p>Students can practise between lessons and play short memory puzzles in the viewer.
 Teachers can use the same tools for their own memorisation in the teacher app.</p>
 
-<p><strong>Practice summaries (minutes, pages, and which spots were known) are shared
+<p><strong>Practice summaries (minutes, pages, and which spots, the places practised, were known) are shared
 with the student's teacher. No text or names.</strong> For each practice run we keep when
 it started, how long it took, which portion and mushaf pages it covered, and how many spots
 were asked, known, peeked at or hinted. For each weak place a student is working on we keep
@@ -339,24 +338,33 @@ its position in the Quran (surah, ayah and word), where it is on the review sche
 whether the teacher has cleared it or asked to keep it in practice. Every teacher linked to
 the student can see this; no one else can. It is deleted with the student's code.</p>
 
-<p>A teacher's own practice in the teacher app stays on their device and is not sent to us.
-A milestone picture you choose to share carries no name.</p>
+<p>A teacher's own practice in the teacher app is kept with their account in the same way, so it is on all
+their devices. No one else sees it but we who run Tehfīz. A milestone picture you choose to share carries no name.</p>
 
 <p><strong>Puzzle rounds are counted without a name.</strong> When a round ends, the app tells us
-which puzzle it was, in which app, the score, whether the round was finished, and whether it was
-played over the whole Quran. We add it to that day's totals and keep nothing about who played: no
-code, no account and no device. This is all we receive from students who sign in with a code, from a
-child's record a parent has open, and from anyone playing without signing in.</p>
+which puzzle it was, in which app, the score, whether the round was finished, whether it was
+played over the whole Quran, and how long each answer took and whether it was right. We add it to that day's totals and keep nothing about who played: no
+code, no account and no device. This is all we receive from anyone playing without signing in.</p>
 
-<p><strong>If you are an adult signed in with Google</strong>, the rounds you play from now on are
-also kept with your account. In the student app that is only while your own record is open; in the
-teacher app it is the account with the same email, which is started for you if you do not have one.
-Only you, and we who run Tehfīz, can see them. They are in your data download and are deleted with
-your account; the day's totals, which have no names in them, stay. Your answers, the portion you
-chose, your milestones and rounds you played before we added this stay on your device.</p>
+<p><strong>If you are signed in, your puzzles are also kept for you</strong>, so that scores, streaks and
+milestones are the same on every device. For each round we keep which puzzle it was, when, which part of the Quran
+it covered, the score and how much was finished. We also keep the milestones reached and the part of the Quran
+last chosen. What was played on a device before signing in joins them.</p>
+
+<ul>
+  <li><strong>Students who sign in with a code:</strong> they are kept under the code, with no name. Teachers and
+    other students cannot see them. They are deleted with the code.</li>
+  <li><strong>Adults signed in with Google:</strong> they are kept with your account. In the student app that is
+    while your own record is open, or one your child signs in to themselves; in the teacher app it is the account with the same email, which is started for you
+    if you do not have one. They are in your data download and are deleted with your account.</li>
+  <li><strong>A child's record that a parent keeps:</strong> they are kept under that record's code and deleted with it.</li>
+</ul>
+
+<p>Only the person playing, and we who run Tehfīz, can see them. The day's totals, which have no names in them, stay
+after a deletion. How long your answers took is only in those totals. The answers themselves never leave your device.</p>
 
 <p><strong>Tehfīz Puzzles</strong> (tehfiz.com/puzzles) works without signing in: what you
-mark as memorised stays on your device, and your rounds are only counted, as above. Signing in there is optional and
+mark as memorised and your scores stay on your device, and your rounds are only counted, as above. Signing in there is optional and
 for adults: it uses the same Google account described under <a href="#accounts">Accounts</a>,
 with Puzzles added to what you use Tehfīz for. It does not start a hifz record or tell any
 teacher about you. If you already have your own hifz record, Puzzles is included. If you teach on Tehfīz and are signed in to the teacher app in the same browser, Puzzles uses the account for that same email without asking again.</p>
@@ -365,7 +373,7 @@ teacher about you. If you already have your own hifz record, Puzzles is included
 
 <div class="callout warn">
   <p><strong>Teachers:</strong> the notes you attach to a mistake are free text, and they
-  are stored on our servers along with the session. Please do not write a student's name,
+  are stored on our servers along with the session, sent or not. The same goes for a lesson's name and remarks. Please do not write a student's name,
   their school, or anything else that identifies them in a note. Everything else in the
   design keeps children unidentifiable; a name typed into a note undoes that.</p>
 </div>
@@ -378,6 +386,9 @@ observations — "watch the madd", "rushed the ending" — not for identificatio
 <ul>
   <li><strong>Sessions</strong> are kept until the teacher deletes them, or until the
     student's code is deleted.</li>
+  <li><strong>Settings, practice and puzzles</strong> are kept until the student's code or the account they
+    belong to is deleted.</li>
+  <li><strong>Unsent lessons</strong> are kept until the teacher sends or deletes them.</li>
   <li><strong>Inactive teacher accounts</strong> may be deleted after 24 months without a
     sign-in, along with the codes and sessions belonging to them. We will email you before
     that happens.</li>
@@ -434,19 +445,18 @@ students to me when available</strong> in their teaching profile, described
 
 <h3>Booking a session with us</h3>
 
-<p>One of those forms, on the <a href="/dhor/">dhor page</a>, is for booking a session
+<p>One of those forms, on the <a href="/professionals/">page for professionals</a>, is for booking a session
 directly with Qazi Emaduddin, who runs Tehfīz and also teaches. It asks for your name,
 your age, where you are, and how to reach you, so that a suitable time can be arranged.
 It is for <strong>adults booking for themselves</strong>.</p>
 
 <p>It is handled exactly like the enquiry forms above: it comes to us by email, it is not
 stored in the database that holds recitation sessions, it is never published, and you can
-ask us to delete it at any time.</p>
+ask us to delete it at any time. If you go on to have sessions, your record is kept like any other student’s.</p>
 
 <div class="callout warn">
   <p><strong>Worth stating plainly:</strong> Tehfīz is run by someone who also teaches. If
-  you send an enquiry through the forms above, you may be introduced to him, and he will
-  say so. You are under no obligation, and enquiries he is not suited to are passed on.</p>
+  you send an enquiry through the forms above, you may be introduced to that person, and will be told so. You are under no obligation, and enquiries that do not suit are passed on.</p>
 </div>
 
 <p><strong>We do not verify anyone's qualifications and we do not vouch for teachers or
@@ -482,23 +492,28 @@ teachers, students, learners, parents and players were active: numbers only.</p>
 
 <h2 id="who">Who else can see it</h2>
 
-<p>Three companies process data on our behalf, and no one else:</p>
+<p>Four companies process data on our behalf, and no one else:</p>
 
 <ul>
   <li><strong>Cloudflare</strong> — hosts the site, the application and the database.</li>
-  <li><strong>Google</strong> — verifies teacher sign-ins. Google sees that you signed in
+  <li><strong>Google</strong> — verifies sign-ins for teachers, parents and adult learners. Google sees that you signed in
     to Tehfīz; it does not receive any recitation data. If you turn on name sync, Google
-    also stores your name list in your own Drive, as described above.</li>
-  <li><strong>Resend</strong> — delivers our emails: the two account emails, the
-    update emails, and the email that confirms a request for updates. It
-    receives the address each email goes to and the email itself, which for
-    account emails includes a teacher's name. No student code, no session and
-    no recitation data ever passes through it — there is nothing about a
-    student for it to carry.</li>
+    also stores your name list and your invoice names and payment details in your own Drive, as described above.</li>
+  <li><strong>Zoho</strong> — delivers the emails sent to one person because of something they or someone
+    else did: a teacher's approval, the email that confirms a request for updates, a request for a teacher,
+    and the introduction when we find one. It receives the address and the email itself. An introduction
+    holds the two email addresses, the teacher's name, the student's code and the answers given in the request (for a child,
+    an age range and never a name). Zoho also hosts our own mailbox, contact@tehfiz.com, so
+    it holds what you write to us.</li>
+  <li><strong>Resend</strong> — delivers the update emails and the invitations to receive them, and any of
+    the emails above if Zoho cannot. It receives the address each email goes to and the email itself.</li>
 </ul>
 
+<p>No lesson, mistake, teacher’s note or practice result is ever put in an email.</p>
+
+
 <p>The apps also load Quran text and fonts from <code>quran.com</code> and the King Fahd
-Complex, which involves your browser requesting those files. No information about you or
+Complex, and the lettering of this website and the apps from Google Fonts, which involves your browser requesting those files. No information about you or
 your students is sent with those requests.</p>
 
 <p>We do not sell data, do not share it with advertisers, and will not transfer it to
@@ -530,7 +545,7 @@ practice marks, not something that identifies them.</p>
 
 <ul>
   <li><strong>Children never have their own account.</strong> A child is added by their
-    teacher. We never ask a child for their name, email, photograph, age or location.</li>
+    teacher or a parent. We never ask a child for their name, email, photograph, age or location.</li>
   <li><strong>No messages inside Tehfīz.</strong> There is no chat between users, so no
     one can contact a child through Tehfīz.</li>
   <li><strong>Introductions for children go to a parent.</strong> If we help find a teacher
@@ -553,11 +568,22 @@ practice marks, not something that identifies them.</p>
 
 <h2 id="terms">Terms of use</h2>
 
-<h3>The service is free, and provided as it is</h3>
-<p>Tehfīz costs nothing to use and comes with no guarantee of availability, accuracy or
+<h3>The app is free, and provided as it is</h3>
+<p>The app costs nothing for teachers, students and parents, and comes with no guarantee of availability, accuracy or
 fitness for any particular purpose. It is a teaching aid, not a system of record. Keep
 your own copies of anything you would be sorry to lose — both apps can export sessions as
 files at any time, and we recommend using that.</p>
+
+<h3>What can cost money</h3>
+<p>Two things are paid for, and both are optional:</p>
+<ul>
+  <li><strong>An organisation subscription</strong>, for a school or academy that wants an admin account, teacher
+    management and closer support. Schools can use the free app without one.</li>
+  <li><strong>Sessions with Qazi Emaduddin</strong>, booked from the <a href="/professionals/">page for
+    professionals</a>. A teacher we introduce you to sets their own fee, which is between you and them.</li>
+</ul>
+<p>We agree the price and what it includes with you before you pay anything. The app does not take payments and
+we do not hold card details. Before an organisation's admin account can see its teachers' students, this page will say what it can see.</p>
 
 <h3>Teachers are responsible for their own students</h3>
 <p>If you use Tehfīz with students, you decide what is recorded about them and you are
@@ -582,6 +608,17 @@ Suspension keeps your records intact.</p>
 <p>If we change this page in a way that affects what we store or who can see it, we will
 say so on the site before the change takes effect.</p>
 
+<h3 id="changes">What changed on 24 December 2026</h3>
+<ul>
+  <li>Zoho is named as a company that delivers some of our emails and hosts our mailbox. Resend was the only one named before.</li>
+  <li>The page says plainly that introduction emails include a student's code.</li>
+  <li>The terms cover organisation subscriptions and paid sessions.</li>
+  <li>What people set up and did in the apps is now on all their devices, so we store more than before: settings,
+    puzzle scores and milestones (for students with a code, under the code), teachers' own practice, teachers' billing records
+    without names, and lessons not sent yet. Children's names are still never sent to us.</li>
+  <li>Name sync also carries the “bill to” names and payment details from Invoices, through the teacher's own Google Drive.</li>
+</ul>
+
 <h2 id="credits">Credits</h2>
 <p>The Quran text, page layout and word data come from
 <a href="https://quran.com">quran.com</a> and the Quran Foundation.</p>
@@ -598,11 +635,8 @@ Used to find look-alike verses in the Twin Twisters puzzle.</p>
 <a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a>.</p>
 <p>We read everything sent to that address and aim to reply within a few days.</p>
 
-<footer>
-  Tehfīz · تحفيظ — Hifz feedback tools for teachers and students ·
-  <a href="/">tehfiz.com</a>
-</footer>
-
-</div>
+</main>
+<footer class="end"><div class="wrap"><a class="brand" href="/"><img src="/site/img/icon.png?v=2" width="32" height="32" alt="">Tehfīz</a><a href="/teachers/">Teachers</a><a href="/professionals/">Professionals</a><a href="/puzzles/">Puzzles</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="/privacy/#safeguarding">Keeping children safe</a><a href="https://www.instagram.com/tehfiz.hifz/">Instagram</a><a class="give" href="https://patreon.com/tehfiz">Support on Patreon</a><a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a></div></footer>
+<script src="/site/site.js?v=3"></script>
 </body>
 </html>

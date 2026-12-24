@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   teacher-space.js — TehfizSpace — sp1
+   teacher-space.js — TehfizSpace — sp2
    Loaded by the teacher app in <head>, before lesson-store.js and anything
    else that reads what a teacher keeps on this device.
 
@@ -35,12 +35,12 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'sp1';
+const VERSION = 'sp2';
 const OWNER = 'tehfiz_space_owner', PRE = 'tehfiz_space:', TOKEN = 'tehfiz_sync_token', TEACHER = 'tehfiz_sync_teacher';
 const TAB = 'tehfiz_space_tab', NOTE = 'tehfiz_space_note', LIVE = 'tehfiz_live_lesson', NOBODY = 'unknown';
 /* A teacher's own. Look, keys, page style and the like belong to the device. */
 const EXACT = ['tehfiz_sync_roster', 'tehfiz_sync_queue', 'tehfiz_sync_sent', 'tehfiz_sync_removed',
-  'qrt4_sessions', 'qrt4_order', 'qrt4_gone', 'qrt4_db', LIVE,
+  'qrt4_sessions', 'qrt4_order', 'qrt4_gone', 'qrt4_db', 'tehfiz_drafts', LIVE,
   'tehfiz_cal_plans', 'tehfiz_cal_dismissed', 'tehfiz_teach_hours', 'tehfiz_invoice_defaults',
   'tehfiz_remind_tpl', 'tehfiz_remind_opts', 'tehfiz_profile_prompt_dismissed', 'tehfiz_admin_exclude'];
 const STARTS = ['tehfiz_names_', 'tehfiz_prof_', 'tehfiz_inv_', 'tehfiz_rate_', 'tehfiz_sent_'];

@@ -1,5 +1,7 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   account.js — TehfizLearner — l14
+   account.js — TehfizLearner — l16
+   l16: naming a child as the last step of signing in closes the panel
+   l15: the Puzzles line says rounds are kept with the account (they are, since pz22)
    l14 (Emad): one Google account per browser. Signing out signs out of
    teaching and Puzzles too; a teacher signed in here is offered their own
    account first; every signed-in state shows a way to sign out.
@@ -89,7 +91,7 @@
 'use strict';
 if (window.TehfizLearner) return;
 
-const VERSION = 'l14';
+const VERSION = 'l19';
 const KEY = 'tehfiz_learner';
 const A = () => window.TehfizAccount;
 const C = () => window.TehfizClaim;
@@ -486,7 +488,7 @@ function rolesHtml() {
     // l6 (Emad): Puzzles come with your own hifz record, no tick needed.
     (hasRole('learner')
       ? '<p class="tla-check tla-role" style="padding-left:24px"><span><strong>Puzzles</strong><br>Included with your hifz record</span></p>'
-      : box('puzzles', 'Puzzles', 'Quran memorisation puzzles. Your scores stay on this device')) +
+      : box('puzzles', 'Puzzles', 'Quran memorisation puzzles. Your rounds are kept with your account')) +
     (hasRole('puzzles') ? '<div class="tcl-row"><a class="tcl-btn" href="/puzzles/">Open Puzzles</a></div>' : '');
 }
 function childrenHtml() {
@@ -563,13 +565,13 @@ function navLabel() {
 function paintNav() {
   const b = document.getElementById('tclNavBtn'), w = navLabel();
   if (!b || !w) return;
-  b.innerHTML = '\u{1F464}<span class="tla-navl">' + esc(w) + '</span><span class="tla-navc">\u25BE</span>';
+  b.innerHTML = '<svg class="tzh-ic" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="tla-navl">' + esc(w) + '</span><span class="tla-navc">\u25BE</span>';
   b.title = 'Account · ' + w;
 }
 function lastChecked() {
   const t = C() && C().lastPull && C().lastPull();
   if (!t) return 'Not checked yet';
-  try { return 'Last checked ' + new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch { return ''; }
+  try { return 'Last checked ' + new Date(t).toLocaleTimeString([], typeof tehfizTimeOpts === 'function' ? tehfizTimeOpts() : { hour: 'numeric', minute: '2-digit' }); } catch { return ''; }
 }
 let dropOpen = false;
 function closeDrop() { const d = document.getElementById('tlaDrop'); if (d) d.remove(); dropOpen = false; }
@@ -675,7 +677,7 @@ async function stayParent() {
     if (!hasRole('parent')) await A().addRole('parent').catch(() => {});
     if (r) {
       await openRecord(r, true);
-      if (!labels()[r.id]) { host = 'panel'; tgt = r; step = 'label'; err = ''; C().showView('learner'); }   // what you call them, on this device
+      if (!labels()[r.id]) { host = 'panel'; tgt = r; naming = true; step = 'label'; err = ''; C().showView('learner'); }   // what you call them, on this device
     }
     else show('account');
   } catch (e) { fail(e); }
@@ -696,7 +698,7 @@ function parentDoneHtml() {
   const h = handBack || {};
   return E() + W() + '<p class="tcl-lead"><strong>Done: ' + esc(h.code || 'this record') + ' is in your account</strong></p>' +
     '<p class="tcl-lead">' + (h.email ? esc(h.email) + ' now follows it. ' : '') +
-    'On your own phone, open tehfiz.com/app/student, tap 👤 and choose <em>Continue with Google</em> with the same account.</p>' +
+    'On your own phone, open tehfiz.com/app/student, tap the account button at the top right and choose <em>Continue with Google</em> with the same account.</p>' +
     '<button class="tcl-btn tcl-primary" data-tla="give-back">Give the device back</button>' +
     '<p class="tcl-note" style="font-style:normal">Signs your Google account out here. Your child carries on with their code and PIN.</p>' +
     '<button class="tcl-btn" data-tla="stay-parent">This is my device: stay signed in</button>' +
@@ -777,7 +779,8 @@ async function unlink() {
     // l6: one sign-in at a time, and this device now uses the code.
     A().signOut(); forgetLocal();
     if (C().close) C().close();
-    if (host === 'settings') redraw();
+    step = 'signin'; busy = false;   // l17: it worked; the old step said "Only a record with a teacher can…" now that the record is out of the account
+    if (host === 'settings') { redraw(); closeSettings(); }
     if (window.TehfizJourney && window.TehfizJourney.refresh) window.TehfizJourney.refresh();
     toast('Unlinked. Sign in with ' + d.code + ' and your PIN from now on');
   } catch (e) { fail(e); }
@@ -1015,7 +1018,7 @@ async function clashChild() {
     const dev = readJ(KEY_DEV, {}) || {}; if (tok && !dev[d.id]) { dev[d.id] = tok; writeJ(KEY_DEV, dev); }
     busy = false;
     tgt = recs.find((x) => x.id === d.id) || null;
-    if (tgt && !labels()[tgt.id]) return show('label');
+    if (tgt && !labels()[tgt.id]) { naming = true; return show('label'); }
     if (tgt) await openRecord(tgt);
   } catch (e) { fail(e); }
 }
@@ -1027,9 +1030,10 @@ async function linkInvite() {
   await loadRecords();
   busy = false;
   tgt = recs.find((x) => x.id === d.id) || null;
-  if (tgt && !labels()[tgt.id]) return show('label');
+  if (tgt && !labels()[tgt.id]) { naming = true; return show('label'); }
   await openRecord(tgt);
 }
+let naming = false;   // l16: the name is asked as the last step of signing in
 async function saveLabel() {
   const v = ((document.getElementById('tlaLabel') || {}).value || '').trim();
   if (!v) { err = 'Type a name, or go back.'; return redraw(); }
@@ -1037,6 +1041,7 @@ async function saveLabel() {
   refreshPeople();
   const opened = cur();
   if (!opened || opened.id !== tgt.id) { await openRecord(tgt).catch(() => {}); return; }
+  if (naming) { naming = false; if (C().close) C().close(); if (host === 'settings') closeSettings(); return; }   // l16: part of signing in, so done
   show('children');
 }
 async function forget() {
@@ -1132,7 +1137,7 @@ document.addEventListener('click', async (e) => {
   }
   if (a === 'new-child') return newChild();
   if (a === 'open-rec') { const r = recs.find((x) => x.id === t.dataset.rid); if (r) openRecord(r, true).catch(fail); return; }
-  if (a === 'ask-label') { tgt = recs.find((x) => x.id === t.dataset.rid) || null; return show('label'); }
+  if (a === 'ask-label') { naming = false; tgt = recs.find((x) => x.id === t.dataset.rid) || null; return show('label'); }
   if (a === 'child-teachers') {
     tgt = recs.find((x) => x.id === t.dataset.rid) || null;
     if (tgt && tgt.kind === 'child' && !tgt.teachers) { show('request'); if (!requests) loadRequests().then(redraw); return; }

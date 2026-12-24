@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-shared.js — s35
+   tehfiz-shared.js — s36
    Loaded by BOTH apps (teacher /app/teacher/, viewer /app/student/) before
    their own scripts, from /app/shared/tehfiz-shared.js?v=<version>.
 
@@ -18,7 +18,7 @@
    · Nothing here may run against the page at load time: this file runs in the
      <head>, before <body> exists. Declarations and pure tables only.
    ═══════════════════════════════════════════════════════════════════════ */
-const TEHFIZ_SHARED_VERSION = 's35';
+const TEHFIZ_SHARED_VERSION = 's36';
 
 /* s35 (Emad): a mouse drag that starts inside a window (selecting a code in its
    field, say) and ends outside it is not a click outside. The browser reports
@@ -943,6 +943,18 @@ function strengthBand(v, model){
   const M = model||STRENGTH_MODEL;
   if(v==null) return {label:'Not enough recited', color:'var(--ink3)', key:'none'};
   return M.bands.find(b=>v>=b.min) || M.bands[M.bands.length-1];
+}
+
+// s36: a band's colour for TEXT. The yellow of Steady is too light to read on a
+// light page, so its words take the dark yellow the level labels already use.
+function bandInk(b){ return b && b.key==='steady' ? 'var(--lvl1-ink)' : (b && b.color) || ''; }
+// s36: a lesson's length in words. "18:00" beside a clock time read as another one.
+function durationText(x){
+  const c=String(x||'').trim().split(':').map(Number);
+  if(c.length<2 || c.length>3 || c.some(v=>isNaN(v))) return String(x||'');
+  const [h,m,sec]=c.length===3?c:[0,c[0],c[1]], n=Math.round(h*60+m+sec/60);
+  if(n<1) return 'under a minute';
+  return n<60 ? n+' min' : Math.floor(n/60)+' h'+(n%60?' '+(n%60)+' min':'');
 }
 
 // Mistakes falling inside a segment's own range (first-match-wins containment).
@@ -2813,8 +2825,8 @@ function _rvStrength(s, ml){
                  title="Show only this segment's mistakes below">
       <div class="seg-stat-head"><span class="seg-stat-name">${esc(name)}</span><span class="seg-stat-stage">${esc(stage)}</span></div>
       <div class="seg-stat-body">
-        <span class="seg-stat-score" style="color:${b.color};">${v==null||bandOnly(sg)?'—':v+'%'}</span>
-        <span class="seg-stat-band" style="color:${b.color};">${b.label}</span>
+        <span class="seg-stat-score" style="color:${bandInk(b)};">${v==null||bandOnly(sg)?'—':v+'%'}</span>
+        <span class="seg-stat-band" style="color:${bandInk(b)};">${b.label}</span>
         ${isTeacherGraded(sg)?'<span class="seg-stat-clean" title="The teacher\u2019s own grade">teacher\u2019s grade</span>':''}
         ${clean?`<span class="seg-stat-clean">${clean.clean}/${clean.total} clean (${clean.pct}%)</span>`:''}
       </div>
@@ -2825,7 +2837,7 @@ function _rvStrength(s, ml){
     </div>`;
   }).join('');
 
-  return strengthCardHTML(score, 'Memorization strength' + (graded ? ' \u00b7 teacher\u2019s grade' : ''), sub, gradedBand(s, score), bandOnly(s))
+  return strengthCardHTML(score, 'Memorisation strength' + (graded ? ' \u00b7 teacher\u2019s grade' : ''), sub, gradedBand(s, score), bandOnly(s))
        + (segCards?`<div class="seg-stats">${segCards}</div>`:'');
 }
 
@@ -2858,7 +2870,7 @@ var TehfizLessonReport = {
   },
 };
 
-const STRENGTH_TIP = 'Memorization strength, shown as a percentage.\n\n'
+const STRENGTH_TIP = 'Memorisation strength, shown as a percentage.\n\n'
   + 'It is a SCORE, not a proportion of the Quran retained.\n\n'
   + 'Scores are only comparable within the same model. Recited segments score '
   + 'under strength-v2; spot checks score under spot-v1, which uses the same '
@@ -2982,11 +2994,11 @@ function strengthCardHTML(v, label, sub, band, noPct){
   return `<div class="str-card str-${b.key}" title="${STRENGTH_TIP}">
     <div class="str-dial">
       ${strengthArcSVG(v, b.color)}
-      <div class="str-val" style="color:${b.color};">${v==null||noPct?'—':v+'%'}</div>
+      <div class="str-val" style="color:${bandInk(b)};">${v==null||noPct?'—':v+'%'}</div>
     </div>
     <div class="str-meta">
       <div class="str-title">${label}<span class="str-info" onclick="TehfizLessonReport.strengthHelp()">?</span></div>
-      <div class="str-band" style="color:${b.color};">${b.label}</div>
+      <div class="str-band" style="color:${bandInk(b)};">${b.label}</div>
       ${sub?`<div class="str-sub">${sub}</div>`:''}
     </div>
   </div>`;
@@ -3001,7 +3013,7 @@ function donutSVG(slices,total){
 function _rvHeader(s, t){
   return `<div class="rv-head">
     <h2>${esc(s.student)}</h2>
-    <p class="rv-sub">${esc(sessionNameOf(s))} · ${sessionDateText(s)}${sessionTimeText(s)?` ${sessionTimeText(s)}`:''}${(s.duration&&s.duration!=='00:00')?` · ${s.duration}`:''}${
+    <p class="rv-sub">${esc(sessionNameOf(s))} · ${sessionDateText(s)}${sessionTimeText(s)?` ${sessionTimeText(s)}`:''}${(s.duration&&s.duration!=='00:00')?` · ${esc(durationText(s.duration))}`:''}${
       /* Shown only when the teacher DECLARED it. The inferred value adds
          nothing a reader cannot see from the mistakes below, and printing a
          guess as a statement is how "no tajweed marked" becomes "tajweed was
@@ -3055,7 +3067,7 @@ function _rvSpotTest(spotTest, ml, cfg){
       const head = `<span class="spot-row-n">#${i+1}</span>
         <span class="spot-row-ref">${sp.surahName} <span>${sp.surah}:${sp.ayah}${reach?` → ${esc(reach)}`:''}</span></span>
         <span class="spot-row-count">Mistakes: ${mc}</span>
-        ${st?`<span class="spot-row-score" style="color:${strengthBand(st.score).color};" title="Only comparable with other spot checks — a cold start is harder than carrying on">${st.score}%</span>`:''}
+        ${st?`<span class="spot-row-score" style="color:${bandInk(strengthBand(st.score))};" title="Only comparable with other spot checks — a cold start is harder than carrying on">${st.score}%</span>`:''}
         <span class="spot-row-outcome" style="color:${color};">${label}</span>`;
       // No mistakes: a plain row. A <details> with an empty body is a
       // disclosure arrow that does nothing when tapped.

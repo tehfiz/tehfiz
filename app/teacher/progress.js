@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   progress.js — TehfizProgress — g6 (15 Dec 2026)
+   progress.js — TehfizProgress — g7 (24 Dec 2026)
 
    g6: the report's practice line (hook 'practice', TehfizProfile.practiceLine).
 
@@ -37,7 +37,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'g6';
+const VERSION = 'g7';
 const sync = () => window.TehfizSync || null;
 const E = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -59,7 +59,7 @@ function lastLocal(id) {
 }
 function agoText(t) {
   if (!t) return 'no lessons on this device';
-  const n = Math.floor((Date.now() - t) / 86400000);
+  const n = daysBetween(t, Date.now());   // g7: by date
   return n <= 0 ? 'last lesson today' : n === 1 ? 'yesterday' : n < 14 ? n + ' days ago' : n < 60 ? Math.round(n / 7) + ' weeks ago' : Math.round(n / 30) + ' months ago';
 }
 function matches() {

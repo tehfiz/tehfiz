@@ -85,7 +85,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'pm15';
+const VERSION = 'pm16';
 const KEY = 'tehfiz_past';
 const E = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -543,6 +543,10 @@ function init() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 
+window.addEventListener('storage', (e) => {   // pm16: another tab, or another device
+  if (e.key !== KEY) return;
+  try { const v = JSON.parse(localStorage.getItem(KEY) || '{}'); if (Object.keys(v).some((k) => v[k] !== opt[k])) set(v); } catch { /* leave it */ }
+});
 window.TehfizPast = { set, openSheet, isOn: () => opt.on, refresh: () => refresh(true), version: VERSION, testHere: null, lessonsFor, pagesOf, sevRank, bar };
 
 /* ── styles (.pm-*) ─────────────────────────────────────────────────────── */

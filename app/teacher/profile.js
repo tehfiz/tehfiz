@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   profile.js — TehfizProfile — p33
-   Loaded by the teacher app only, from /app/teacher/profile.js?v=p33.
+   profile.js — TehfizProfile — p35
+   Loaded by the teacher app only, from /app/teacher/profile.js?v=p35.
 
    p33: "Login" is now "Student and parents"; every invitation (student, parent,
    an adult's own Google account) opens TehfizLearners.inviteSheet.
@@ -119,7 +119,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_PROFILE_VERSION = 'p33';
+const TEHFIZ_PROFILE_VERSION = 'p35';
 const K_TT = 'tehfiz_prof_tt';            // {sid: {days: {'1': {t:'17:00', len:45}, …}, lessons: [{at, len}]}}, 0 = Sunday — a cache
 const K_LSQ = 'tehfiz_prof_lsq';          // {sid: true} single lessons not yet on the server (p7)
 const K_MAPQ = 'tehfiz_prof_mapq';        // {sid: {pages, recent_auto, ayahs}} not yet on the server
@@ -628,12 +628,17 @@ function tzListHtml(cur) {
 function overviewHtml(s) {
   const next = nextCardHtml(s);
 
-  const list = (sync().localSessionsFor(sid) || []).slice()
+  /* p35: with the lessons sent from other devices (lessonsOf), so a second device
+     doesn't say there are none. This device's copy of a lesson wins. */
+  const here = sync().localSessionsFor(sid) || [], mine = new Set(here.map((x) => String(x.id)));
+  const list = here.concat(lessonsOf(sid).filter((x) => !mine.has(String(x.id))))
     .sort((a, b) => String(b.isoDate || b.dateYMD || '').localeCompare(String(a.isoDate || a.dateYMD || '')));
   const last = list[0];
   let lastHtml;
   if (!last) {
-    lastHtml = '<span class="tpf-mut">No sessions logged for ' + esc(nameOf(s)) + ' on this device yet.</span>';
+    const c = lessonCache[sid];
+    lastHtml = '<span class="tpf-mut">' + (!s.session_count ? 'No sessions logged for ' + esc(nameOf(s)) + ' yet.'
+      : c && c.busy ? 'Loading\u2026' : 'The lessons sent for ' + esc(nameOf(s)) + ' could not be loaded. They show here once you are online.') + '</span>';
   } else {
     const t = typeof corrTally === 'function' ? corrTally(last.mistakes || []) : null;
     const lv = t ? [['c1', 'Lvl 1'], ['c2', 'Lvl 2'], ['c3', 'Lvl 3']].filter(([k]) => t[k]).map(([k, l]) => t[k] + ' at ' + l) : [];
@@ -645,7 +650,7 @@ function overviewHtml(s) {
     lastHtml = '<span style="font-size:15px;">' + esc(when) + (stages.length ? ' · ' + esc(stages.join(' + ')) : '') +
         ' · ' + n + ' mistake' + (n === 1 ? '' : 's') + '</span>' +
       (lv.length ? '<span class="tpf-mut">' + esc(lv.join(', ')) + '</span>' : '') +
-      '<span class="tpf-mut">' + list.length + ' session' + (list.length === 1 ? '' : 's') + ' on this device · ' +
+      '<span class="tpf-mut">' + (here.length ? here.length + ' session' + (here.length === 1 ? '' : 's') + ' on this device · ' : '') +
         (s.session_count || 0) + ' sent</span>';
   }
   const lastCard = '<div class="tpf-card"><span class="tpf-h">Last session</span>' + lastHtml +
@@ -808,7 +813,7 @@ function billingHtml(s) {
       '<label class="tpf-f" style="flex:0 1 140px">' + labelHint('Next step from (min over)', 'after') + '<input class="tpf-in" inputmode="numeric" data-tpfin="after" value="' + esc(st.after != null ? st.after : '') + '" placeholder="' + esc(d.after ? d.after : '0 = any') + '"></label>' +
     '</div>' +
     '<label class="tpf-chk"><input type="checkbox" data-tpfin="free"' + (free ? ' checked' : '') + '> Not billed (free or trial)</label>' +
-    '<div class="tpf-row"><span class="tpf-mut" style="flex:1">Blank fields follow your billing defaults. Kept on this device.</span>' +
+    '<div class="tpf-row"><span class="tpf-mut" style="flex:1">Blank fields follow your billing defaults.</span>' +
       '<button class="tpf-btn" data-tpf="bdefaults">Billing defaults</button></div></div>';
 
   const isRange = bp.kind === 'range';
@@ -939,6 +944,9 @@ function renderNow() {
   }
   if (focusIn) { const el = root.querySelector('[data-tpfin="' + focusIn + '"]'); if (el && el.type !== 'checkbox') el.focus({ preventScroll: true }); }
   if (nameEdit && focusIn !== 'name') { const n = root.querySelector('[data-tpfin="name"]'); if (n) { n.focus({ preventScroll: true }); n.select(); } }
+  // p35: on a phone the tabs scroll sideways; the open one is brought into the row.
+  const row = root.querySelector('.tpf-tabs'), cur = row && row.querySelector('[aria-selected="true"]');
+  if (cur && row.scrollWidth > row.clientWidth) row.scrollLeft = cur.offsetLeft - row.offsetLeft - (row.clientWidth - cur.offsetWidth) / 2;
   const newMain = root.querySelector('.tpf-main'); if (newMain && keepTop) newMain.scrollTop = keepTop;
   if (tzScroll && $('tpfTzList')) $('tpfTzList').scrollTop = tzScroll;
   const mapEl = $('tpfMap');
@@ -1279,6 +1287,7 @@ function warmLessons(id) {
   lessonCache[id] = { busy: true, at: Date.now(), list: c && c.list };
   window.TehfizPast.lessonsFor(id).then((ls) => {
     lessonCache[id] = { at: Date.now(), list: ls || [] };
+    if (isOpen && id === sid && tab === 'overview' && !nameEdit && !ask) render();   // p35: Last session
     // The rotation strip redraws with the full list (rotation-strip.js).
     try { window.dispatchEvent(new CustomEvent('tehfiz-rotation', { detail: { sid: id } })); } catch (e) {}
   })

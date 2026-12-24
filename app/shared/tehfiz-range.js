@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   tehfiz-range.js — TehfizReportRange — r6 (17 Nov 2026)
+   tehfiz-range.js — TehfizReportRange — r7 (24 Dec 2026)
 
    The progress report for part of the Quran, and the report's one time filter.
 
@@ -27,7 +27,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'r6';  // r5: named TehfizReportRange; the teacher app's lesson range picker is TehfizRange
+const VERSION = 'r8';  // r5: named TehfizReportRange; the teacher app's lesson range picker is TehfizRange
 const K_WIN = 'tehfiz_range_window';
 const WINDOWS = [['4w', '4 weeks', 28], ['3m', '3 months', 91], ['6m', '6 months', 182], ['1y', '1 year', 365], ['all', 'All', 0], ['dates', 'Dates\u2026', null]];
 const K_DATES = 'tehfiz_range_dates';   // r3: {from, to} as YYYY-MM-DD; either may be empty
@@ -38,6 +38,10 @@ const FEW_PAGES = 5;           // below this many pages heard, the score shows a
 let win = (() => { try { const v = localStorage.getItem(K_WIN); return WINDOWS.some((w) => w[0] === v) ? v : '3m'; } catch { return '3m'; } })();
 let dates = (() => { try { const d = JSON.parse(localStorage.getItem(K_DATES) || '{}'); return { from: d.from || '', to: d.to || '' }; } catch { return { from: '', to: '' }; } })();
 let range = { kind: 'all' };   // {kind:'juz', juz} | {kind:'surah', surah} | {kind:'custom', a, b} (absolute verses)
+window.addEventListener('storage', (e) => {   // r7: another tab, or another device
+  if (e.key !== K_WIN) return;
+  const v = localStorage.getItem(K_WIN); if (WINDOWS.some((w) => w[0] === v) && v !== win) { win = v; redraw(); }
+});
 let customOpen = false, group = 'juz', openRow = null, changed = null, miniOpen = false;
 
 const E = (s) => (typeof esc === 'function' ? esc(s) : String(s == null ? '' : s));
@@ -214,7 +218,7 @@ function priorOf(S) { const s = summarise(S); return s.wsum ? s.ssum / s.wsum : 
 /* ── words ──────────────────────────────────────────────────────────────── */
 function ago(d) {
   if (!d) return '—';
-  const n = Math.max(0, Math.floor((Date.now() - d) / 86400000));
+  const n = Math.max(0, daysBetween(d, Date.now()));   // r8: by date, so yesterday evening is not "today"
   if (n === 0) return 'today';
   if (n === 1) return 'yesterday';
   if (n < 31) return n + ' days ago';
@@ -237,7 +241,7 @@ const partName = (k) => (k === 'spot' ? 'Spot test' : (typeof sessionTypeLabel =
 function scoreCell(sc, approx) {
   if (sc == null) return '<span class="rg-dim">not heard</span>';
   const b = strengthBand(sc);
-  return '<b class="rg-sc">' + (approx ? '≈ ' : '') + sc + '</b> <span class="rg-band" style="color:' + (b.color || 'var(--ink2)') + '">' +
+  return '<b class="rg-sc">' + (approx ? '≈ ' : '') + sc + '</b> <span class="rg-band" style="color:' + (bandInk(b) || 'var(--ink2)') + '">' +
     E(approx ? 'few pages' : b.label) + '</span>';
 }
 const spotText = (sp) => (sp.tests ? sp.tests + ' test' + (sp.tests === 1 ? '' : 's') + ' · ' + sp.pass + ' of ' + sp.done + ' clean' : '<span class="rg-dim">none</span>');

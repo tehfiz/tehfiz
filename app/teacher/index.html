@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz teacher app — v4_470
+     Tehfiz teacher app — v4_474
      Deployed from the `tehfiz` repo at app/teacher/index.html (the repo root
      is the web root). Locally, tehfiz-api/public/ is a clone of that repo:
      test with `npm run dev`, then commit and push from inside public/.
@@ -9,33 +9,34 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_470"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_478"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
 (function(){try{var d=document.documentElement,t=localStorage.getItem('tehfiz_theme'),m=localStorage.getItem('tehfiz_mode');
 if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
 if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
-<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s27">
-<script src="/app/shared/tehfiz-shared.js?v=s35"></script>
+<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s28">
+<script src="/app/shared/tehfiz-shared.js?v=s36"></script>
 <!-- v4_374: the progress report, shared with the viewer, runs here too (TehfizProgress, progress.js). -->
-<script src="/app/shared/tehfiz-report.js?v=rp10"></script>
+<script src="/app/shared/tehfiz-report.js?v=rp11"></script>
 <!-- v4_469: before anything reads a teacher's things on this device -->
-<script src="/app/teacher/teacher-space.js?v=sp1"></script>
+<script src="/app/teacher/teacher-space.js?v=sp2"></script>
 <script src="/app/teacher/lesson-store.js?v=ls2"></script>
 <script src="/app/shared/tehfiz-ornament.js?v=o2"></script>
 <script src="/app/shared/tehfiz-header.js?v=h17"></script>
 <script src="/app/shared/tehfiz-callink.js?v=cl2"></script>
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
-<script src="/app/shared/tehfiz-keys.js?v=k2"></script>
-<script src="/app/shared/tehfiz-practice.js?v=pr21"></script>
-<script src="/app/shared/tehfiz-puzzles.js?v=pz22"></script>
+<script src="/app/shared/tehfiz-cloud.js?v=c1"></script>
+<script src="/app/shared/tehfiz-keys.js?v=k3"></script>
+<script src="/app/shared/tehfiz-practice.js?v=pr23"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz26"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <!-- Installable app (v4_305): manifest, icons, and the service worker TehfizPWA registers. -->
 <link rel="manifest" href="/app/teacher/manifest.webmanifest">
 <meta name="theme-color" content="#17191c">
-<link rel="icon" type="image/png" sizes="32x32" href="/app/shared/icons/teacher-32.png">
-<link rel="apple-touch-icon" href="/app/shared/icons/teacher-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/app/shared/icons/teacher-32.png?v=2">
+<link rel="apple-touch-icon" href="/app/shared/icons/teacher-180.png?v=2">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tehf&#299;z">
@@ -1346,6 +1347,12 @@ body.seg-arming .word-btn:hover,body.seg-arming .qcf-word:hover{outline:2px soli
 /* Settings modal too — same reason (its Mistake Types editor especially
    needs to sit above the quick-form sheet, not behind it) */
 #settingsModal{z-index:500;}
+/* v4_475: the tab's content scrolls, and the buttons under it always show whole. */
+@media (min-height:500px){
+  #settingsModal .modal{display:flex;flex-direction:column;overflow:hidden;}
+  #settingsModal .modal>*{flex:none;}
+  #settingsModal .modal>.vtabs-wrap{flex:0 1 auto;min-height:0;}
+}
 .modal{background:var(--parchment);border:1px solid var(--border2);border-radius:12px;padding:20px;max-width:520px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:var(--shadow-lg);}
 .modal.wide{max-width:840px;}
 .modal-title{font-size:15px;font-weight:600;margin-bottom:3px;}
@@ -1927,7 +1934,7 @@ body.compact-ui .quick-form::before{
 <div class="topbar tzh-bar" id="topbar">
   <button class="tzh-btn tzh-menu-btn" id="tzhMenuBtn" type="button" aria-haspopup="true" aria-expanded="false"
     aria-label="Menu" onclick="TehfizHeader.toggleMenu()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span class="tzh-wide">Menu</span></button>
-  <span class="tzh-brand tzh-wide">Tehf&#299;z</span>
+  <span class="tzh-brand tzh-wide"><a href="/" target="_blank" rel="noopener" title="Open the Tehf&#299;z website" style="display:inline-block;line-height:0;vertical-align:middle"><img src="/app/shared/icons/mark-bar.png" alt="Tehf&#299;z website" width="57" height="40" style="display:inline-block;vertical-align:middle"></a></span>
   <div class="topbar-nav tzh-nav" id="topbarNav"></div>
   <button class="tzh-btn tzh-goto" id="tzhGoto" type="button" aria-label="Go to a page or verse" onclick="TehfizHeader.openGoto()">
     <span class="tzh-goto-txt"><span class="tzh-goto-main" id="tzhGotoMain">&mdash;</span><span class="tzh-goto-sub" id="tzhGotoSub"></span></span>
@@ -2507,7 +2514,7 @@ body.compact-ui .quick-form::before{
       <!-- TAB: Strength -->
       <div id="scp-strength" style="display:none;">
         <p style="font-size:13px;color:var(--ink2);margin-bottom:10px;line-height:1.7;">
-          <strong>Memorization strength</strong> is a single 0–100 figure for how solid a passage was.
+          <strong>Memorisation strength</strong> is a single 0–100 figure for how solid a passage was.
           It combines <em>how often</em> the student slipped with <em>how much help</em> each slip needed,
           measured per verse recited — so a whole juz and half a page can be compared fairly.
         </p>
@@ -2533,7 +2540,7 @@ body.compact-ui .quick-form::before{
             under 10 verses, where a single mistake would swing the score wildly.
           </div>
           <div style="padding:7px 10px;background:var(--parchment2);border-radius:6px;font-size:12px;color:var(--ink3);line-height:1.6;">
-            New memorization naturally carries more mistakes per verse than long-term revision,
+            New memorisation naturally carries more mistakes per verse than long-term revision,
             so compare a score against the same stage — sabaq with sabaq, manzil with manzil —
             rather than across them.
           </div>
@@ -2670,7 +2677,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_470';
+const APP_VERSION = 'v4_478';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -3639,11 +3646,20 @@ function renderTajweedGuide(){
   _tjGuideBuilt = true;
 }
 
+/* v4_475: on a phone the tabs are one row that scrolls sideways; the open one is
+   brought into it. Only the row moves, never the page. */
+function tabIntoView(b){
+  const row=b && b.parentElement;
+  if(!row || row.scrollWidth<=row.clientWidth) return;
+  const x=b.getBoundingClientRect().left-row.getBoundingClientRect().left+row.scrollLeft;
+  row.scrollLeft=x-(row.clientWidth-b.offsetWidth)/2;
+}
 function switchScTab(tab){
   ['keys','types','levels','tajweed','multi','segments','strength','sync'].forEach(t=>{
     document.getElementById(`sct-${t}`).classList.toggle('active', t===tab);
     document.getElementById(`scp-${t}`).style.display = t===tab ? '' : 'none';
   });
+  tabIntoView(document.getElementById(`sct-${tab}`));
   if(tab==='types') renderMistakeTypesGuide();
   if(tab==='tajweed') renderTajweedGuide();
 }
@@ -3655,6 +3671,7 @@ const MISTAKE_TYPE_DESCRIPTIONS = {
   'skipped':'Student skipped a word or phrase entirely without reciting it.',
   'added-word':'Student inserted an extra word that isn\'t in the text.',
   'word-order':'Words were recited correctly but in the wrong order.',
+  'harakaat':'The right word with a wrong vowel on it, such as a fatha for a kasra.',
   'makhraj':'Incorrect pronunciation of a letter from its point of articulation (makhraj).',
   'tajweed-general':'Incorrect application of a tajweed rule not covered by a more specific type below.',
   'madd':'Elongation held for the wrong duration — too short or too long.',
@@ -3686,7 +3703,8 @@ function renderMistakeTypesGuide(){
 }
 function openShortcuts(){
   document.getElementById('shortcutsModal').classList.add('open');
-  switchScTab('keys');
+  // v4_475: a phone has no keys to press, so Help starts on the mistake types there.
+  switchScTab(matchMedia('(hover:none) and (pointer:coarse)').matches ? 'types' : 'keys');
 }
 function openShortcutsToTypes(){
   document.getElementById('shortcutsModal').classList.add('open');
@@ -9942,7 +9960,7 @@ function buildTextReport(s){
     : sessionInputsWithPages(sessionStrengthInputs(_segs, s.mistakes||[]), _segs);
   const _sVal = gradedValue(s, strengthFromInputs(_sInp));   // the teacher's grade wins (s13)
   if(_sVal!=null || _segs.length){
-    t+='💪 *Memorization Strength*\n';
+    t+='💪 *Memorisation Strength*\n';
     if(_sVal!=null){
       t+=`   Session : ${gradeText(s,_sVal)}${isTeacherGraded(s)?' (teacher)':''}`;
       t+=`   (${(+_sInp.pages||0).toFixed(1)} pages, ${_sInp.verses} ayat, ${_sInp.mistakes} mistake${_sInp.mistakes!==1?'s':''})\n`;
@@ -12611,6 +12629,7 @@ function switchSetTab(tab){
     const p=document.getElementById(`stp-${t}`);
     if(p) p.style.display = t===tab ? '' : 'none';
   });
+  tabIntoView(document.getElementById(`stt-${tab}`));
 }
 
 function syncTeachHours(){
@@ -12926,7 +12945,7 @@ document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>
 <div class="modal-bg" id="settingsModal">
   <div class="modal" style="max-width:560px;padding-bottom:12px;">
     <div class="modal-title">⚙︎ Settings</div>
-    <div class="modal-sub">Preferences are saved on this device.</div>
+    <div class="modal-sub">When you are signed in, these are the same on all your devices.</div>
 
         <div class="vtabs-wrap" style="max-height:62vh;">
       <div class="vtabs-rail">
@@ -19837,12 +19856,14 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
   if (window.TehfizPractice) window.TehfizPractice.init({
     app: 'teacher',
     past: false,
+    /* v4_474: each teacher's own practice, which follows them to their other devices (cloud-keys.js) */
+    who: () => { try { const t = localStorage.getItem('tehfiz_sync_token') && JSON.parse(localStorage.getItem('tehfiz_sync_teacher') || 'null'); return t && t.id ? 't:' + t.id : null; } catch (e) { return null; } },
     /* v4_463: puzzle rounds are kept with the teacher's own account (same email), unless they signed
-       out of it on the Puzzles page; then they are only counted (tehfiz-puzzles.js pz22). */
+       out of it on the Puzzles page; then they are kept here and only counted (tehfiz-puzzles.js pz26). */
     player: () => {
       try {
         const token = localStorage.getItem('tehfiz_sync_token'), t = JSON.parse(localStorage.getItem('tehfiz_sync_teacher') || 'null');
-        return token && t && t.id && localStorage.getItem('tehfiz_account_nopickup') !== '1' ? { key: 't:' + t.id, token } : null;
+        return token && t && t.email && window.TehfizCloud ? { key: TehfizCloud.person(t.email), token: localStorage.getItem('tehfiz_account_nopickup') !== '1' && window.TehfizSync && TehfizSync.isActive() ? token : null } : null;
       } catch (e) { return null; }
     },
     goVerse: (s, a) => TehfizHeader.goVerse(s, a),
@@ -19881,20 +19902,20 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 </script>
 <script src="/app/teacher/sessions-sent.js?v=m10"></script>
 <script src="/app/teacher/finish-session.js?v=f26"></script>
-<script src="/app/teacher/invoices.js?v=i12"></script>
+<script src="/app/teacher/invoices.js?v=i13"></script>
 <script src="/app/teacher/connected-apps.js?v=ca1"></script>
 <script src="/app/teacher/rotation-strip.js?v=rs2"></script>
 <script src="/app/shared/tehfiz-map.js?v=mp10"></script>
 <script src="/app/shared/tehfiz-time.js?v=t5"></script>
-<script src="/app/shared/tehfiz-range.js?v=r6"></script>
-<script src="/app/teacher/progress.js?v=g6"></script>
-<script src="/app/teacher/past.js?v=pm15"></script>
+<script src="/app/shared/tehfiz-range.js?v=r8"></script>
+<script src="/app/teacher/progress.js?v=g7"></script>
+<script src="/app/teacher/past.js?v=pm16"></script>
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
-<script src="/app/teacher/profile.js?v=p33"></script>
+<script src="/app/teacher/profile.js?v=p35"></script>
 <script src="/app/teacher/learners.js?v=lr7"></script>
-<script src="/app/teacher/insights.js?v=in2"></script>
+<script src="/app/teacher/insights.js?v=in3"></script>
 <script src="/app/teacher/manage.js?v=mg1"></script>
-<script src="/app/shared/tehfiz-account.js?v=a6"></script>
+<script src="/app/shared/tehfiz-account.js?v=a7"></script>
 <script src="/app/teacher/account-tab.js?v=tat5"></script>
 <script src="/app/teacher/range-picker.js?v=rg6"></script>
 <script src="/app/teacher/lesson-editor.js?v=le11"></script>
@@ -19902,7 +19923,10 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/teacher/remind.js?v=r3"></script>
 <script src="/app/teacher/tz-converter.js?v=tc1"></script>
 <script src="/app/teacher/grades.js?v=g5"></script>
-<script src="/app/teacher/name-sync.js?v=n6"></script>
+<script src="/app/teacher/name-sync.js?v=n7"></script>
 <script src="/app/teacher/lesson-live.js?v=ll2"></script>
+<!-- v4_474: settings, records and unsent lessons on all the teacher's devices -->
+<script src="/app/teacher/cloud-keys.js?v=ck1"></script>
+<script src="/app/teacher/drafts.js?v=dr1"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   invoices.js — TehfizInvoices — i12
-   Loaded by the teacher app only, from /app/teacher/invoices.js?v=i12.
+   invoices.js — TehfizInvoices — i13
+   Loaded by the teacher app only, from /app/teacher/invoices.js?v=i13.
 
    i11: with a live PunchClock key (Settings → Connected apps), a one-line
    note says the teacher bills in PunchClock. Nothing else changes.
@@ -28,9 +28,11 @@
        per-student Hours panel uses, for every student at once
      · the arithmetic, rates and rounding: TehfizSync.billing — the same
        functions the Hours panel's invoice uses, so the two cannot disagree
-     · bill-to names, status and payment details: this device only
-       (localStorage 'tehfiz_inv_*'), like the per-student rates already are.
-       Names of students never leave the device; neither do these.
+     · status, rates and defaults: this browser (localStorage 'tehfiz_inv_*',
+       'tehfiz_rate_*') and the teacher's own place on our server, so they are
+       on their other devices (i13, cloud-keys.js)
+     · bill-to names and payment details: this browser, and with name sync on
+       the teacher's own Google Drive (name-sync.js n7). Never our server.
 
    Self-contained: namespace window.TehfizInvoices, DOM in #tinvRoot and
    #tinvPrint, storage prefix 'tehfiz_inv_', CSS prefixed .tinv-. It calls:
@@ -39,7 +41,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_INVOICES_VERSION = 'i12';
+const TEHFIZ_INVOICES_VERSION = 'i13';
 const K_BILLTO = 'tehfiz_inv_billto', K_STATUS = 'tehfiz_inv_status', K_PAY = 'tehfiz_inv_payment';
 const K_LASTEND = 'tehfiz_inv_lastend';   // {sid: 'YYYY-MM-DD'} end of the last period printed
 const K_RANGE = 'tehfiz_inv_range';       // the last custom range used on the list {from, to}
@@ -57,10 +59,16 @@ function esc(x) {
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 function sync() { return window.TehfizSync || null; }
+/* i13: where the names and payment details on invoices are */
+function driveOn() { return !!(window.TehfizNameSync && TehfizNameSync.isOn()); }
+function WHERE() { return 'Rates and status are the same on all your devices. “Bill to” names and payment details ' + (driveOn() ? 'go through your own Google Drive, with your student names.' : 'are on this device only; name sync (Students) takes them to your others through your own Google Drive.'); }
 function bill() { return sync() && sync().billing; }
 function toast(m) { if (typeof showToast === 'function') showToast(m); }
 function readJ(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch { return d; } }
-function writeJ(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+function writeJ(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+  if (k === K_BILLTO || k === K_PAY) window.dispatchEvent(new CustomEvent('tehfiz:invoice-names'));   // i13: to the teacher's own Drive (name-sync.js)
+}
 
 /* ── small helpers ──────────────────────────────────────────────────────── */
 function ymNow() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
@@ -516,7 +524,7 @@ function editHtml(L) {
     '<label class="tinv-chk"><input type="checkbox" data-tinvin="free" data-sid="' + esc(L.sid) + '"' + (L.free ? ' checked' : '') +
       '> Not billed (free or trial)</label>' +
     '<button class="tinv-sb strong" data-tinv="edit-done" data-sid="' + esc(L.sid) + '">Done</button>' +
-    '<span class="tinv-note" style="width:100%;">Blank fields follow your billing defaults. Kept on this device.</span>' +
+    '<span class="tinv-note" style="width:100%;">Blank fields follow your billing defaults.</span>' +
   '</div>';
 }
 
@@ -566,7 +574,7 @@ function mainHtml() {
         '<span>Rate / hour</span><span class="r">Amount</span><span style="padding-left:6px;">Status</span><span></span></div>' +
       lines.map(rowHtml).join('') +
     '</div>' +
-    '<span class="tinv-note">Times come from sessions you sent, by the date on the session. Rates, “bill to”, payment details and status are kept on this device.' +
+    '<span class="tinv-note">Times come from sessions you sent, by the date on the session. ' + WHERE() +
       (data.truncated ? ' Only the first 1000 sessions of this period are itemised' + (isRange ? ', so a long range may be missing some.' : '.') : '') + '</span>';
 }
 
@@ -640,7 +648,7 @@ function defaultsHtml() {
       '<label class="tinv-f">Days to pay<input id="tinvDDue" inputmode="numeric" value="' + esc(p.due) + '"></label>' +
     '</div>' +
     '<label class="tinv-f">How to pay<textarea id="tinvDHow" placeholder="Bank transfer to [bank] · [account title] · IBAN […]">' + esc(p.howto) + '</textarea></label>' +
-    '<span class="tinv-note">Printed on every invoice, with the reference to quote. Kept on this device only.</span>' +
+    '<span class="tinv-note">Printed on every invoice, with the reference to quote. ' + (driveOn() ? 'Kept on your devices and in your own Google Drive, not on Tehfīz’s server.' : 'Kept on this device only. Turn on name sync (Students) to have it on your other devices.') + '</span>' +
     '<div class="foot"><button class="tinv-btn" data-tinv="dlg-close">Cancel</button><button class="tinv-btn pri" data-tinv="defaults-save">Save</button></div>' +
     '</div></div>';
 }

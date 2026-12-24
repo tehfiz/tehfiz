@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
    tehfiz-keys.js — TehfizKeys — k2
-   Loaded by both apps, from /app/shared/tehfiz-keys.js?v=k2.
+   Loaded by both apps, from /app/shared/tehfiz-keys.js?v=k3.
 
    The keyboard shortcuts that work anywhere on the mushaf: one list of
    actions, each with its default key, registered once by the app —
@@ -39,7 +39,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_KEYS_VERSION = 'k2';
+const TEHFIZ_KEYS_VERSION = 'k3';
 const K_STORE = 'tehfiz_keys';
 const RESERVED = new Set(['Escape', 'Enter', ' ', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown',
   'Home', 'End', 'Backspace', 'Delete', '?']);
@@ -194,7 +194,7 @@ function rowHtml(a) {
 }
 function settingsHtml() {
   let last = null, out = '<div class="tzk">' +
-    '<div class="tzk-sub">Tap Change, then press the key you want. ✕ removes a key, so it is free for something else. Saved on this device.</div>';
+    '<div class="tzk-sub">Tap Change, then press the key you want. ✕ removes a key, so it is free for something else. Kept with your sign-in.</div>';
   const rows = list(); let open = false;
   rows.forEach((a) => {
     if (a.group !== last) {
@@ -215,6 +215,7 @@ function settingsHtml() {
 }
 function paintPanes() { panes.forEach((el) => { if (el.isConnected) el.innerHTML = settingsHtml(); }); panes = panes.filter((el) => el.isConnected); }
 function repaint() { helpBodies.forEach((tb) => { tb.innerHTML = helpHtml(); }); paintPanes(); }
+window.addEventListener('storage', (e) => { if (e.key === K_STORE && !capture) repaint(); });   // k3: another tab, or another device
 function stopCapture() { capture = null; }
 function startCapture(id) {
   ed = { id, msg: null }; paintPanes();
