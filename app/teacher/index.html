@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_488"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_490"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -33,7 +33,7 @@ if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia
 <script src="/app/shared/tehfiz-sounds.js?v=sd2"></script>
 <script src="/app/shared/tehfiz-puzzles.js?v=pz34"></script>
 <script src="/app/shared/tehfiz-compete-rules.js?v=cr3"></script>
-<script src="/app/shared/tehfiz-compete.js?v=cp7"></script>
+<script src="/app/shared/tehfiz-compete.js?v=cp9"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <!-- Installable app (v4_305): manifest, icons, and the service worker TehfizPWA registers. -->
 <link rel="manifest" href="/app/teacher/manifest.webmanifest">
@@ -2680,7 +2680,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_488';
+const APP_VERSION = 'v4_490';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -13257,7 +13257,8 @@ const K = {
 };
 
 const RETRY_MS = 60000;          // queue flush interval while online
-const MAX_ATTEMPTS = 20;         // then the item parks and waits for a manual retry
+const MAX_ATTEMPTS = 20;         // then every half hour (v4_490: it used to wait for a manual retry, for ever)
+const SLOW_MS = 30 * 60000;
 
 /* In production the apps and the Worker are the same origin (HANDOFF §3.4),
    so a relative path is correct. Opening the file directly from disk has no
@@ -13329,7 +13330,7 @@ let footerClientId = null;      // the session the footer's Send button last act
 /* ── API ────────────────────────────────────────────────────────────────── */
 
 class ApiError extends Error {
-  constructor(message, status) { super(message); this.status = status; }
+  constructor(message, status, code) { super(message); this.status = status; this.code = code; }
   /* 4xx means the request itself is wrong — retrying sends the same wrong
      request forever. Only transport failures and 5xx are worth queueing. */
   get retryable() { return !this.status || this.status >= 500; }
@@ -13358,7 +13359,7 @@ async function api(path, opts = {}) {
     if (headers.Authorization === 'Bearer ' + token) signOut(true);   // v4_469: not for an answer to an earlier sign-in
     throw new ApiError('signed out', 401);
   }
-  if (!res.ok) throw new ApiError((data && data.error) || ('http ' + res.status), res.status);
+  if (!res.ok) throw new ApiError((data && data.error) || ('http ' + res.status), res.status, data && data.code);
   return data;
 }
 
@@ -13936,7 +13937,8 @@ async function pushOnce(clientId, studentId) {
   return data.session;
 }
 
-function enqueue(clientId, studentId, err) {
+/* slow: the server said it can't save any more today (its daily limit), so asking every minute is no use. */
+function enqueue(clientId, studentId, err, slow) {
   const existing = queue.find((q) => String(q.clientId) === String(clientId));
   if (existing) {
     existing.studentId = studentId;
@@ -13946,6 +13948,8 @@ function enqueue(clientId, studentId, err) {
     queue.push({ clientId: String(clientId), studentId, attempts: 1,
                  lastError: err, queuedAt: Date.now() });
   }
+  const it = existing || queue[queue.length - 1];
+  it.next = slow || it.attempts >= MAX_ATTEMPTS ? Date.now() + SLOW_MS : 0;
   writeJSON(K.queue, queue);
 }
 
@@ -13966,8 +13970,9 @@ async function send(clientId, studentId) {
     return true;
   } catch (err) {
     if (err.retryable) {
-      enqueue(clientId, studentId, err.message);
-      toast(err.status === 0 ? 'Offline — queued for sending' : 'Send failed — queued');
+      enqueue(clientId, studentId, err.message, err.code === 'limit');
+      toast(err.code === 'limit' ? 'Kept on this device: Tehfiz can’t save any more today. It sends itself after ' + new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ', while the app is open'
+        : err.status === 0 ? 'Offline — queued for sending' : 'Send failed — queued');
     } else {
       showError('Could not send: ' + err.message);
     }
@@ -13989,13 +13994,13 @@ async function flushQueue() {
   flushing = true;
   try {
     for (const item of [...queue]) {
-      if (item.attempts >= MAX_ATTEMPTS) continue;
+      if (item.next > Date.now()) continue;
       try {
         await pushOnce(item.clientId, item.studentId);
         dequeue(item.clientId);
       } catch (err) {
         if (err.retryable) {
-          enqueue(item.clientId, item.studentId, err.message);
+          enqueue(item.clientId, item.studentId, err.message, err.code === 'limit');
           break;                       // still down; stop hammering
         }
         dequeue(item.clientId);        // 4xx: will never succeed, drop it
@@ -14014,7 +14019,7 @@ async function flushQueue() {
    again. Without this, a session past MAX_ATTEMPTS was skipped by flushQueue
    and the Retry button did nothing at all for it. */
 function retryQueueNow() {
-  queue.forEach((q) => { q.attempts = 0; });
+  queue.forEach((q) => { q.attempts = 0; q.next = 0; });
   writeJSON(K.queue, queue);
   return flushQueue();
 }
@@ -19928,7 +19933,7 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
 <script src="/app/teacher/profile.js?v=p35"></script>
 <script src="/app/teacher/learners.js?v=lr7"></script>
-<script src="/app/teacher/insights.js?v=in6"></script>
+<script src="/app/teacher/insights.js?v=in7"></script>
 <script src="/app/teacher/manage.js?v=mg2"></script>
 <script src="/app/shared/tehfiz-account.js?v=a8"></script>
 <script src="/app/teacher/account-tab.js?v=tat5"></script>

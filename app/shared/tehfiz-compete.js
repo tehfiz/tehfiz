@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   tehfiz-compete.js — competitive mode of Tehfiz Puzzles — cp7 (25 Dec 2026)
+   tehfiz-compete.js — competitive mode of Tehfiz Puzzles — cp9 (25 Dec 2026)
 
    Emad, 22 and 25 Dec: Puzzles has two modes, Casual (the four puzzles, any
    range) and Compete: whole Quran only, questions from all four puzzles mixed.
@@ -50,7 +50,7 @@
 (function () {
 'use strict';
 if (!window.TehfizPuzzles || !TehfizPuzzles.plug) return;
-const VERSION = 'cp7';
+const VERSION = 'cp9';
 const R = window.TehfizCompeteRules; if (!R) return;
 const { MIX, BLITZ_MS, RIGHT, STRIKES } = R, DATA_URL = '/app/shared/data/compete.json?v=cr1';
 const AHEAD = 5, AT_ONCE = 3, TICKET_OLD = 3 * 3600e3;   // the server takes a ticket for 4 hours
@@ -71,8 +71,15 @@ const level = (g) => R.level(g.right);
 const signed = () => { const p = K.player(); return p && p.token && location.protocol !== 'file:' ? p : null; };
 async function api(what, body, q) {
   const p = signed(), r = await K.call(p && p.token, body, q, '/api/puzzles/compete/' + what), j = await r.json().catch(() => ({}));
-  if (!r.ok || !j.ok) throw Object.assign(new Error(j.error || 'no answer'), { status: r.ok ? 404 : r.status });
+  if (!r.ok || !j.ok) throw Object.assign(new Error(j.error || 'no answer'), { status: r.ok ? 404 : r.status, code: j.code });
   return j;
+}
+/* cp8 (Emad: "Check the connection", and the connection was fine): what went wrong, in words. No status: nothing came back. */
+function whyNot(e) {
+  if (e.code === 'limit') { const d = new Date(); d.setUTCHours(24, 0, 0, 0); return 'Tehfiz cannot save any more today. It works again from ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + '.'; }
+  if (e.status === 401) return 'Your sign-in has run out. Sign in again.';
+  if (e.status) return `Something went wrong at Tehfiz, not with your connection. Try again in a little while. (${e.status})`;
+  return navigator.onLine === false ? 'You are offline. Connect and try again.' : 'No answer from Tehfiz. Try again.';
 }
 const late = (ms) => new Promise((_, no) => setTimeout(() => no(new Error('late')), ms));
 
@@ -239,12 +246,33 @@ const entry = (g) => ({ kind: g.comp, mode: null, label: g.vs ? 'Challenge' : 'W
 
 /* ── the leaderboard ────────────────────────────────────────────────────── */
 /* g.rk: what became of the round: {st: 'send' | 'ok' | 'no', r: the server's answer, why}. */
+/* cp9: a round that could not be sent is kept here, for as long as its ticket is good, and goes the next time the
+   Competitive home or its end screen is reached. */
+const KEEP_MS = 29 * 3600e3, keepKey = () => 'tehfiz_puzzle_comp_send:' + ((signed() || {}).key || '');
+const kept = () => { try { return JSON.parse(localStorage.getItem(keepKey()) || '[]').filter((x) => x && x.ticket && Date.now() - x.at < KEEP_MS); } catch (e) { return []; } };
+const setKept = (l) => { try { if (l.length) localStorage.setItem(keepKey(), JSON.stringify(l.slice(-20))); else localStorage.removeItem(keepKey()); } catch (e) { /* full, or private */ } };
+const unkeep = (t) => { const l = kept(); if (l.some((x) => x.ticket === t)) setKept(l.filter((x) => x.ticket !== t)); };
+function keepRound(g) { if (signed() && !kept().some((x) => x.ticket === g.eng.ticket)) setKept(kept().concat({ ticket: g.eng.ticket, mode: g.comp, answers: g.answers, at: Date.now() })); }
+let sendingKept = false;
+async function sendKept() {   // true: something new is on the server
+  if (sendingKept || !signed()) return false;
+  sendingKept = true; let did = false; const who = keepKey();
+  for (const x of kept()) {
+    if (keepKey() !== who) break;
+    try { const r = await api('finish', { ticket: x.ticket, mode: x.mode, answers: x.answers }); if (keepKey() !== who) break; setMe(r.me); did = true; }
+    catch (e) { if (!e.status || e.status >= 500 || e.status === 401 || e.status === 429) break; }   // still not now
+    unkeep(x.ticket);
+  }
+  sendingKept = false; return did;
+}
 async function sendRound(g) {
   if (g.vs || !g.score) return;
   if (!g.eng.ticket) { g.rk = { st: signed() ? 'off' : 'guest' }; return; }
   g.rk = { st: 'send' };
-  try { g.rk = { st: 'ok', r: await api('finish', { ticket: g.eng.ticket, mode: g.comp, answers: g.answers }) }; setMe(g.rk.r.me); B.got = {}; }
-  catch (e) { g.rk = { st: 'no', again: !e.status || e.status >= 500, why: e.status === 429 ? 'That is enough rounds for the leaderboard today.' : '' }; }
+  try { g.rk = { st: 'ok', r: await api('finish', { ticket: g.eng.ticket, mode: g.comp, answers: g.answers }) }; setMe(g.rk.r.me); B.got = {}; unkeep(g.eng.ticket); }
+  catch (e) {
+    if (!e.status || e.status >= 500) keepRound(g); else unkeep(g.eng.ticket);
+    g.rk = { st: 'no', again: !e.status || e.status >= 500, why: e.status === 429 ? 'That is enough rounds for the leaderboard today.' : (!e.status || e.status >= 500 ? 'Your score is kept on this device and goes to the leaderboard by itself later. ' : 'This round is not on the leaderboard. ') + whyNot(e) }; }
   drawRank(g); if (K.game() === g) tell();
 }
 function drawRank(g) { const b = K.$('tzcRank'); if (b && K.game() === g && g.stage === 'end') b.innerHTML = rankHtml(g); }
@@ -296,13 +324,16 @@ async function loadBoard() {
   let got; try { const r = await api('board', null, '?mode=' + B.mode + '&span=' + B.span); got = { at: Date.now(), r }; if (who === B.who) { me = r.me; if (!me && who) me = (await api('me', {})).me; meOff = false; } } catch (e) { got = got && got.r ? got : { at: Date.now(), err: true }; meOff = !me; }   // the first time: a name is made for them
   if (who === B.who) B.got[k] = got;
   drawBoard(); drawName(); drawBadges(); tell();
+  if (got.r && kept().length && await sendKept()) { B.got = {}; loadBoard(); }
 }
 const setMe = (x) => { me = Object.assign({ badges: me && me.badges }, x); };   // a finished round's answer has no badges in it
 function drawBoard() { const b = K.$('tzcBoard'); if (b) b.innerHTML = boardHtml(); }
 async function doMe(what, g) {   // join, leave, again (another alias), name, alias
   if (meBusy) return; meBusy = true; meErr = '';
-  try { setMe((await api('me', { do: what })).me); leaving = false; B.got = {}; if (what === 'join') sfx('seal'); if (g && what === 'join') { const r = await api('board', null, '?mode=' + g.comp + '&span=week').catch(() => null), a = await api('board', null, '?mode=' + g.comp + '&span=all').catch(() => null), of = (j) => j && (j.rows.find((x) => x.you) || j.mine); g.rk.r.rank = { week: of(r), all: of(a) }; } }
-  catch (e) { meErr = e.status === 429 ? 'That is enough new names for today.' : 'That did not work. Check the connection and try again.'; }
+  // on a phone the first request after a pause can go down a dead line: asked once more, which does no harm
+  const ask = () => api('me', { do: what });
+  try { setMe((await ask().catch((e) => { if (e.status) throw e; return ask(); })).me); leaving = false; B.got = {}; if (what === 'join') sfx('seal'); if (g && what === 'join') { const r = await api('board', null, '?mode=' + g.comp + '&span=week').catch(() => null), a = await api('board', null, '?mode=' + g.comp + '&span=all').catch(() => null), of = (j) => j && (j.rows.find((x) => x.you) || j.mine); g.rk.r.rank = { week: of(r), all: of(a) }; } }
+  catch (e) { meErr = e.status === 429 ? 'That is enough new names for today.' : whyNot(e); }
   meBusy = false;
   if (g) { drawRank(g); tell(); } else { drawBoard(); drawName(); loadBoard(); }
 }

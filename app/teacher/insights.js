@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   insights.js — TehfizInsights — in6 (25 Dec 2026)
-   Loaded by the teacher app, from /app/teacher/insights.js?v=in6.
+   insights.js — TehfizInsights — in7 (25 Dec 2026)
+   Loaded by the teacher app, from /app/teacher/insights.js?v=in7.
 
    Admin → Overview, People and Puzzles: who is using what (Emad, 23 Dec);
    Recitation: where students slip, and what teachers type and change.
@@ -21,6 +21,7 @@
    Counts on Overview are counts of rows in People: each links to its list.
    Students are codes everywhere here; the server has no names for them.
 
+   in7: Read earlier lessons writes only what the page needs, not every lesson's numbers again.
    in6: Recitation (it was a plain list in index.html): the 30 juz, one juz page by page, how much
         help each kind of mistake took, tajweed, and Custom options: the mistake types and
         interventions teachers type, and the types they add or switch off (migration 0035).
@@ -35,7 +36,7 @@
 (function () {
 'use strict';
 if (window.TehfizInsights) return;
-const VERSION = 'in6';
+const VERSION = 'in7';
 
 let ctx = null, host = null, view = 'overview';
 let days = 30, seq = 0;
@@ -457,7 +458,7 @@ async function readOld() {
   try {
     do {
       say('Reading… ' + plural(n, 'lesson') + ' done. Keep this page open.');
-      const r = await ctx.api('/api/admin/backfill-stats', { method: 'POST', body: { after, limit: 20 } });
+      const r = await ctx.api('/api/admin/backfill-stats', { method: 'POST', body: { after, limit: 20, only: 'custom' } });
       n += r.scanned || 0; bad += (r.failures || []).length; after = r.cursor;
     } while (after);
     R.said = 'Read ' + plural(n, 'lesson') + '.' + (bad ? ' ' + plural(bad, 'lesson') + ' could not be read.' : '');
