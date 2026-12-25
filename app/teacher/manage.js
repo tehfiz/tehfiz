@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   manage.js — TehfizManage — mg1 (23 Dec 2026)
-   Loaded by the teacher app, from /app/teacher/manage.js?v=mg1.
+   manage.js — TehfizManage — mg2 (25 Dec 2026)
+   Loaded by the teacher app, from /app/teacher/manage.js?v=mg2.
 
    Admin → Parents and learners, Students, Teacher requests (Emad, 23 Dec).
    Draws from /api/admin/manage/… (API src/manage.js, migration 0029),
@@ -20,12 +20,14 @@
    Anything that cannot be undone asks for the email or the code to be typed,
    and the server checks it again.
 
+   mg2: on a narrow screen the two long lists are two-line rows, and the whole row opens the record.
+
    Self-contained: CSS prefix .tmg-, clicks through [data-tmg].
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
 if (window.TehfizManage) return;
-const VERSION = 'mg1';
+const VERSION = 'mg2';
 
 let ctx = null, host = null, view = 'accounts', seq = 0, busy = false;
 let cache = {};
@@ -81,6 +83,8 @@ const field = (id, label, extra) => '<label class="tmg-f"><span>' + label + '</s
 /* A table on a wide screen; on a phone each row is a block, its cells labelled. */
 const table = (head, rows) => '<table class="tmg-t"><thead><tr>' + head.map((h) => '<th scope="col">' + h + '</th>').join('') + '</tr></thead><tbody>' +
   rows.map((r) => '<tr><th scope="row">' + r[0] + '</th>' + r.slice(1).map((c, i) => '<td data-l="' + esc(head[i + 1]) + '"><span>' + c + '</span></td>').join('') + '</tr>').join('') + '</tbody></table>';
+/* The same list for a narrow screen: two lines a row, the whole row a button. */
+const slim = (rows) => '<div class="tmg-slim">' + rows.map((r) => '<button type="button" data-tmg="open" data-id="' + esc(r.id) + '"><span class="a"><b>' + r.t + '</b><span>' + r.r + '</span></span><i>' + r.s + '</i></button>').join('') + '</div>';
 const search = (label) => '<input class="tmg-in" type="search" data-tmg-q placeholder="' + label + '" aria-label="' + label + '" value="' + esc(V[view].q) + '">';
 
 /* Choosing a teacher: type a name or email. The list is every teacher who is
@@ -112,9 +116,10 @@ function accountRows(list) {
     return [kids.map((r) => code(r.code)).join(' '), own ? (kids.length ? 'and own record' : 'Own record') + (own.teachers ? '' : ', no teacher yet') : ''].filter(Boolean).join(' ') || '<span class="tmg-dim">None</span>';
   };
   return '<p class="tmg-sub">' + plural(rows.length, 'account') + ', most recently active first. Children show by code: their names never reach us.</p>' +
-    (rows.length ? table(['Who', 'Type', 'Records', 'Last active', 'Status'], rows.slice(0, s.show).map((a) => [
+    (rows.length ? '<div class="tmg-wide">' + table(['Who', 'Type', 'Records', 'Last active', 'Status'], rows.slice(0, s.show).map((a) => [
       link('open', esc(a.name || a.email), D({ id: a.id })) + (a.name ? '<i>' + esc(a.email) + '</i>' : ''), typeOf(a), recs(a), ago(a.last_active),
-      (a.suspended_at ? tag('Suspended', 1) : tag('Active')) + (a.open_requests ? ' ' + tag('Asked for a teacher', 1) : '')]))
+      (a.suspended_at ? tag('Suspended', 1) : tag('Active')) + (a.open_requests ? ' ' + tag('Asked for a teacher', 1) : '')])) + '</div>' + slim(rows.slice(0, s.show).map((a) => ({ id: a.id, t: esc(a.name || a.email), r: ago(a.last_active),
+        s: [typeOf(a), a.records.some((r) => r.relation === 'parent') ? plural(a.records.filter((r) => r.relation === 'parent').length, 'child', 'children') : '', a.suspended_at ? tag('Suspended', 1) : '', a.open_requests ? tag('Asked for a teacher', 1) : ''].filter(Boolean).join(' · ') })))
       : '<p class="tmg-none">Nobody matches.</p>') + more(rows.length);
 }
 const more = (n) => (n > V[view].show ? '<p>' + btn('more', 'Show ' + Math.min(100, n - V[view].show) + ' more') + '</p>' : '');
@@ -208,9 +213,10 @@ function studentRowsHtml(list) {
   const rows = list.filter(isStu[s.filter]).filter((x) => !q || [x.code, x.owner && x.owner.name, ...x.teachers.flatMap((t) => [t.name, t.email]), ...x.parents.flatMap((p) => [p.name, p.email])]
     .some((v) => String(v || '').toLowerCase().includes(q)));
   return '<p class="tmg-sub">' + plural(rows.length, 'student') + ', newest first.</p>' +
-    (rows.length ? table(['Code', 'Teacher', 'Parents', 'Signs in with', 'App opened', 'State'], rows.slice(0, s.show).map((x) => [
+    (rows.length ? '<div class="tmg-wide">' + table(['Code', 'Teacher', 'Parents', 'Signs in with', 'App opened', 'State'], rows.slice(0, s.show).map((x) => [
       link('open', code(x.code), D({ id: x.id })), x.teachers.length ? esc(x.teachers.map((t) => t.name).join(', ')) : '<span class="tmg-dim">None</span>',
-      num(x.parents.length), signs(x), ago(x.opened_at), state(x)])) : '<p class="tmg-none">Nobody matches.</p>') + more(rows.length);
+      num(x.parents.length), signs(x), ago(x.opened_at), state(x)])) + '</div>' + slim(rows.slice(0, s.show).map((x) => ({ id: x.id, t: code(x.code), r: x.opened_at ? 'opened ' + ago(x.opened_at).toLowerCase() : 'not opened',
+        s: [x.teachers.length ? esc(x.teachers.map((t) => t.name).join(', ')) : '', state(x) === tag('Fine') ? '' : state(x)].filter(Boolean).join(' · ') || signs(x) }))) : '<p class="tmg-none">Nobody matches.</p>') + more(rows.length);
 }
 function studentsHtml(d) {
   const n = n_(d.students, isStu);
@@ -343,7 +349,8 @@ async function paint() {
   }
 }
 function render(v, h, c) { style(); view = v; host = h; ctx = c; return home(); }
-function home() { const b = host.querySelector('.tmg'); if (b) b.scrollTop = 0; return paint(); }
+/* From the top, whichever box scrolls: this one, or on a phone the page around it. */
+function home() { for (let x = host.querySelector('.tmg') || host; x; x = x.parentElement) x.scrollTop = 0; return paint(); }
 
 /* Run one change. While it runs nothing else can; what went wrong shows in the
    open panel, which keeps what was typed. */
@@ -490,7 +497,12 @@ function style() {
 .tmg-facts{margin:0;display:flex;flex-direction:column;gap:5px;} .tmg-facts>div{display:grid;grid-template-columns:84px minmax(0,1fr);gap:8px;} .tmg-facts dt{color:var(--ink3);} .tmg-facts dd{margin:0;overflow-wrap:anywhere;}
 .tmg-mail{background:var(--parchment2);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;font-size:13px;} .tmg-mail i{color:var(--ink3);overflow-wrap:anywhere;} .tmg-mail p{white-space:pre-wrap;overflow-wrap:anywhere;}
 .tmg button:focus-visible,.tmg-btn:focus-visible,.tmg-in:focus-visible{outline:2px solid var(--ink);outline-offset:2px;}
+
+.tmg-slim{display:none;} .tmg-slim>button{display:block;width:100%;box-sizing:border-box;min-height:52px;text-align:left;background:none;border:0;border-bottom:1px solid var(--tmg-line);padding:10px 0;color:inherit;font:inherit;cursor:pointer;} .tmg-slim>:last-child{border-bottom:0;}
+.tmg-slim .a{display:flex;gap:12px;justify-content:space-between;align-items:baseline;} .tmg-slim .a>b{font-weight:500;min-width:0;overflow-wrap:anywhere;} .tmg-slim .a>span{flex:none;color:var(--ink2);font-size:13px;} .tmg-slim i{display:block;color:var(--ink3);font-size:13px;overflow-wrap:anywhere;}
+@media(max-width:980px){.tmg-wide{display:none;} .tmg-slim{display:block;}}
 @media(max-width:760px){
+  .tmg-in{font-size:16px;min-height:44px;} .tmg-link{min-height:36px;}
   .tmg-tiles{grid-template-columns:repeat(2,minmax(0,1fr));} .tmg-btn{min-height:40px;} .tmg-act{flex-wrap:wrap;} .tmg-act>div{flex-basis:200px;}
   .tmg-t,.tmg-t tbody,.tmg-t tr,.tmg-t tbody th,.tmg-t td{display:block;} .tmg-t thead{display:none;}
   .tmg-t tr{border-bottom:1px solid var(--tmg-line);padding:9px 0;} .tmg-t tbody tr:last-child{border-bottom:0;} .tmg-t tbody th,.tmg-t td{border:0;padding:2px 0;}

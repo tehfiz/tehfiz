@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-account.js — TehfizAccount — a7
+   tehfiz-account.js — TehfizAccount — a8
    a5 (Emad): one Google account per browser. Signing out here signs out of
    teaching as well, signing in as someone else replaces whoever was signed in,
    in every tab, and the hifz record the account had open closes with it.
@@ -33,7 +33,7 @@
 'use strict';
 if (window.TehfizAccount) return;
 
-const VERSION = 'a7';
+const VERSION = 'a8';
 const GOOGLE_CLIENT_ID = '142230941138-hk9t4a97vngre0rik8lvtfm7drec66kt.apps.googleusercontent.com';
 const K = { token: 'tehfiz_account_token', me: 'tehfiz_account_me', api: 'tehfiz_account_api' };
 
@@ -213,7 +213,7 @@ async function changeRole(body) { keep(await api('/api/account/roles', { method:
    what was agreed with the server go. */
 function leftHere() {
   const id = window.TehfizCloud && acct ? TehfizCloud.person(acct.email) : null; if (!id) return;
-  ['tehfiz_puzzle_log', 'tehfiz_puzzle_prefs', 'tehfiz_puzzles_map'].forEach((k) => {
+  ['tehfiz_puzzle_log', 'tehfiz_puzzle_prefs', 'tehfiz_puzzle_comp_ms', 'tehfiz_puzzles_map'].forEach((k) => {
     const v = get(k + ':' + id); if (v != null && get(k) == null) set(k, v);
     set(k + ':' + id, null);
   });

@@ -1,6 +1,16 @@
 <!DOCTYPE html>
 <!-- ═══════════════════════════════════════════════════════════════════
-     Tehfiz Puzzles — z18 (24 Dec 2026)
+     Tehfiz Puzzles — z26 (25 Dec 2026)
+     z26: only the tags (sd2, pz34, cp7: sounds from the first tap).
+     z25: only the tags (cp6, pz33: a badge pops up when it is won, and is shared from the leaderboard row).
+     z24 (Emad): in Competitive, "My memorised" in the bar is a locked "Whole Quran" that says why (pz32).
+     z23: only the tags (pz31, cp5: leaderboard badges).
+     z22: only the tags (pz30, cp4, a8: competitive milestones of their own, the switch in the middle).
+     z21: only the tags (cp3, cr3, pz29: Compete’s own look, Blitz 2 minutes, Spot the Spot by page and by surah).
+     z20: only the tags (pz28: the milestone pop-up shows the picture; cp2: the leaderboard name on the Compete home;
+         cr2: fairer strikes in Spot the Spot).
+     z19: Compete (module pz27, tehfiz-compete.js cp1): Blitz and Arcade, the leaderboard, and challenge
+         links (#challenge=… opens the challenge). Sounds.
      z18: only the tags of the shared files.
      z16: module pz25 (questions made ahead, answer times); connects early to the two hosts the
          questions come from.
@@ -57,7 +67,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="z18">
+<meta name="tehfiz-version" content="z26">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Tehfiz Puzzles: Quran memorisation games</title>
 <meta name="description" content="Free Quran puzzles for people memorising the Quran: find where a passage is, pick the next ayah, tell look-alike ayahs apart, and finish the ayah. No sign-up needed.">
@@ -121,6 +131,11 @@ body{font-family:var(--ui-font,'IBM Plex Sans',system-ui,sans-serif);}
 .zp-topb{height:34px;padding:0 12px;border-radius:7px;border:1px solid rgba(255,255,255,.3);background:transparent;color:#e8e9ea;font:500 13px var(--ui-font,system-ui);cursor:pointer;margin-left:6px;}
 .zp-gear{width:36px;padding:0;font-size:17px;line-height:1;}
 .zp-set h3{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--ink3,#626973);text-transform:uppercase;letter-spacing:.06em;}
+.zp-lockw{position:relative;display:inline-block;}
+.zp-lock{display:inline-flex;align-items:center;gap:7px;border-style:dashed;color:#c4c6c9;cursor:help;}
+.zp-tip{position:absolute;top:calc(100% + 8px);right:0;z-index:5;width:250px;box-sizing:border-box;padding:10px 13px;border-radius:10px;background:#fff;color:#17191c;font:500 13.5px/1.45 var(--ui-font,system-ui);box-shadow:0 6px 24px rgba(0,0,0,.4);visibility:hidden;opacity:0;transition:opacity .15s;}
+.zp-lockw.on .zp-tip,.zp-lock:focus-visible+.zp-tip{visibility:visible;opacity:1;}
+@media(hover:hover){.zp-lockw:hover .zp-tip{visibility:visible;opacity:1;}}
 @media(max-width:520px){.zp-mem{display:none;}}
 /* z6: account button, app switcher, settings tabs */
 .zp-av{width:34px;padding:0;border-radius:50%;font-weight:700;font-size:14px;}
@@ -185,10 +200,13 @@ async function fetchPageCached(p) {
 }
 </script>
 <script src="/app/shared/tehfiz-map.js?v=mp10"></script>
-<script src="/app/shared/tehfiz-puzzles.js?v=pz26"></script>
+<script src="/app/shared/tehfiz-sounds.js?v=sd2"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz34"></script>
+<script src="/app/shared/tehfiz-compete-rules.js?v=cr3"></script>
+<script src="/app/shared/tehfiz-compete.js?v=cp7"></script>
 <script src="/app/shared/tehfiz-header.js?v=h17"></script>
 <script src="/app/shared/tehfiz-cloud.js?v=c1"></script>
-<script src="/app/shared/tehfiz-account.js?v=a7"></script>
+<script src="/app/shared/tehfiz-account.js?v=a8"></script>
 <script>
 (function () {
 'use strict';
@@ -264,10 +282,12 @@ function homeExtra() {
     ' Quran text: api.quran.com. Look-alike ayahs: Quranic Universal Library.</p>';
   return `<div class="zp-cards">${mine}${learn}</div>${note}`;
 }
-function topHtml() {
+const LOCK = '<svg width="13" height="14" viewBox="0 0 13 14" aria-hidden="true"><path d="M3.500 6V4a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.600"/><rect x="1" y="6" width="11" height="7.500" rx="1.800" fill="currentColor"/></svg>';
+function topHtml(comp) {   // comp: Competitive is on the screen
   const inst = window.TehfizPWA && TehfizPWA.canOffer && TehfizPWA.canOffer() && !(TehfizPWA.isStandalone && TehfizPWA.isStandalone());
   return (inst ? '<button class="zp-topb" data-a="zpinstall">Install</button>' : '') +
-    (codeM ? '' : '<button class="zp-topb zp-mem" data-a="zpjuz">My memorised</button>') +
+    (codeM ? '' : comp ? `<span class="zp-lockw zp-mem"><button class="zp-topb zp-lock" data-a="zplock" aria-describedby="zpLockT">${LOCK}Whole Quran</button><span class="zp-tip" id="zpLockT" role="tooltip">Competitive always uses the whole Quran, so everyone’s score is comparable. Your own range is waiting in Casual.</span></span>`
+      : '<button class="zp-topb zp-mem" data-a="zpjuz">My memorised</button>') +
     (me() ? '<span class="zp-top-apps">' + apps() + '</span>' : '');
 }
 /* z7: the account button and ⚙ are pz19's one bar; these say what they show and do here */
@@ -412,8 +432,14 @@ document.getElementById('zpSheet').addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.getElementById('zpSheet').classList.contains('open')) { e.preventDefault(); e.stopImmediatePropagation(); closeJuz(); } }, true);
 
-function onHomeAction(a) {
+/* The lock's hint: a tap opens and closes it, as does a tap anywhere else or Esc. */
+const unhint = (but) => document.querySelectorAll('.zp-lockw.on').forEach((x) => { if (x !== but) x.classList.remove('on'); });
+document.addEventListener('click', (e) => unhint(e.target.closest && e.target.closest('.zp-lockw')), true);
+window.addEventListener('keydown', (e) => {   // on the window: the puzzles keep Esc to themselves on the document
+  if (e.key !== 'Escape') return; unhint(); if (document.activeElement.matches('.zp-lock')) document.activeElement.blur(); }, true);
+function onHomeAction(a, b) {
   if (a === 'zpjuz') openJuz();
+  else if (a === 'zplock') b.parentNode.classList.toggle('on');
   else if (a === 'zpset') openSet('look');
   else if (a === 'zpinstall' && window.TehfizPWA) TehfizPWA.install();
 }
@@ -429,6 +455,9 @@ TehfizPuzzles.init({ app: 'puzzles', standalone: true, who: null, goVerse: null,
   cloudApplied: (keys) => { if (keys.includes(K_MAP)) TehfizPuzzles.redrawHome(); } });
 document.getElementById('zpLoad').remove();
 TehfizPuzzles.home();
+/* z19: a challenge link, /puzzles/#challenge=…: the same questions, and a score to beat */
+function challenge() { if (TehfizPuzzles.challenge && TehfizPuzzles.challenge(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
+challenge(); window.addEventListener('hashchange', challenge);
 if (me() && A().refresh) A().refresh();   // roles may have changed in another app (e.g. became a learner)
 /* z7: sign-ins this browser already has. A teacher: the same email's account (no Google step).
    A child's code + PIN: no account, but their record's map. */

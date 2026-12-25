@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_478"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_488"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -30,7 +30,10 @@ if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia
 <script src="/app/shared/tehfiz-cloud.js?v=c1"></script>
 <script src="/app/shared/tehfiz-keys.js?v=k3"></script>
 <script src="/app/shared/tehfiz-practice.js?v=pr23"></script>
-<script src="/app/shared/tehfiz-puzzles.js?v=pz26"></script>
+<script src="/app/shared/tehfiz-sounds.js?v=sd2"></script>
+<script src="/app/shared/tehfiz-puzzles.js?v=pz34"></script>
+<script src="/app/shared/tehfiz-compete-rules.js?v=cr3"></script>
+<script src="/app/shared/tehfiz-compete.js?v=cp7"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <!-- Installable app (v4_305): manifest, icons, and the service worker TehfizPWA registers. -->
 <link rel="manifest" href="/app/teacher/manifest.webmanifest">
@@ -2677,7 +2680,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_478';
+const APP_VERSION = 'v4_488';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -2729,11 +2732,21 @@ function _recomputeMistakeTypeColors(list){
   });
   return list;
 }
+/* v4_488: the built-in types this teacher switched off. They are saved in the
+   same list as {id, off:true}, because a type that is merely missing looks the
+   same as one added to the library since, and those are adopted below: every
+   switched-off type used to come back the next time the app opened. */
+let _mistakeTypesOff = new Set();
 function _loadMistakeTypesActive(){
+  _mistakeTypesOff = new Set();
   try{
     const raw = localStorage.getItem('tehfiz_mistake_types_v1');
     if(raw){
-      const parsed = JSON.parse(raw);
+      let parsed = JSON.parse(raw);
+      if(Array.isArray(parsed)){
+        parsed.forEach(t=>{ if(t && t.off && t.id!=='tajweed-general') _mistakeTypesOff.add(t.id); });
+        parsed = parsed.filter(t=>t && !t.off);
+      }
       if(Array.isArray(parsed) && parsed.length){
         // One-time migration: custom types briefly lived in their own
         // 'custom' category — that no longer exists, so anything still
@@ -2764,7 +2777,7 @@ function _loadMistakeTypesActive(){
 
         const have = new Set(parsed.map(t=>t.id));
         MISTAKE_TYPE_LIBRARY.forEach(lib=>{
-          if(have.has(lib.id)) return;
+          if(have.has(lib.id) || _mistakeTypesOff.has(lib.id)) return;
           const inCat = parsed.filter(t=>t.category===lib.category).length;
           if(inCat >= MISTAKE_TYPE_MAX_PER_CATEGORY) return;
           // Insert after the last of its own category so the row order stays
@@ -2788,7 +2801,8 @@ let mistakeTypesActive = _recomputeMistakeTypeColors(_loadMistakeTypesActive());
 TehfizLessonReport.use({ types: () => mistakeTypesActive });
 function saveMistakeTypesActive(){
   _recomputeMistakeTypeColors(mistakeTypesActive);
-  try{ localStorage.setItem('tehfiz_mistake_types_v1', JSON.stringify(mistakeTypesActive)); }catch{}
+  const off = [..._mistakeTypesOff].filter(id=>!mistakeTypesActive.some(t=>t.id===id)).map(id=>({id, off:true}));
+  try{ localStorage.setItem('tehfiz_mistake_types_v1', JSON.stringify(mistakeTypesActive.concat(off))); }catch{}
 }
 
 // Helper functions
@@ -8605,7 +8619,7 @@ function buildSessionObj(){
          tajweed mistake from a hifz one — it has no catalog of its own — so a
          null correction would render as "no intervention needed". It is also
          step one of the hifz/tajweed reporting split. */
-      mistakeTypes:[...mistakeTypesActive,MISTAKE_TYPE_OTHER].map(t=>({id:t.id,label:t.label,category:t.category,color:t.color,bgColor:t.bgColor,borderColor:t.borderColor})),
+      mistakeTypes:[...mistakeTypesActive,MISTAKE_TYPE_OTHER].map(t=>({id:t.id,label:t.label,category:t.category,color:t.color,bgColor:t.bgColor,borderColor:t.borderColor,...(t.active===false?{active:false}:{})})),
       correctionTypes:CORRECTION_TYPES.map(c=>({id:c.id,label:c.label,shortLabel:c.shortLabel}))
     },
     mistakes:[...mistakes],
@@ -10200,6 +10214,7 @@ function resetSettings(){
   if(_sessionHasMistakes()){
     showMistakeTypeLockedWarning();
   } else {
+    _mistakeTypesOff=new Set();
     mistakeTypesActive=_defaultActiveMistakeTypes();
     saveMistakeTypesActive();
     _addingCustomTypeCategory=null;
@@ -12545,6 +12560,7 @@ function toggleMistakeTypeActive(id, category){
   const idx=mistakeTypesActive.findIndex(t=>t.id===id);
   if(idx>=0){
     mistakeTypesActive.splice(idx,1);
+    _mistakeTypesOff.add(id);
   } else {
     const inCat=mistakeTypesActive.filter(t=>t.category===category && (_isCustomType(t.id)?t.active!==false:true)).length;
     if(inCat>=MISTAKE_TYPE_MAX_PER_CATEGORY){
@@ -12554,6 +12570,7 @@ function toggleMistakeTypeActive(id, category){
     }
     const libEntry=MISTAKE_TYPE_LIBRARY.find(t=>t.id===id);
     if(!libEntry) return;
+    _mistakeTypesOff.delete(id);
     mistakeTypesActive.push({...libEntry});
   }
   saveMistakeTypesActive();
@@ -15826,13 +15843,6 @@ function renderShell() {
     }
     return loadView('sessions', sessionsUrl(), renderSessions);
   }
-  if (tab === 'overview') {
-    if (!teachers) load();
-    const ex = localStorage.getItem(K.excl) || '';
-    return loadView('overview',
-      '/api/admin/stats' + (ex ? '?excludeTeacher=' + encodeURIComponent(ex) : ''),
-      renderOverview);
-  }
   if (tab === 'integrity') return loadView('integrity', '/api/admin/integrity', renderIntegrity).then(() => { if (bk) bkPaint(); bkLoad(); });
   if (tab === 'email') {
     // v4_342: Email is a page of its own (it was a box under the teacher list).
@@ -15870,9 +15880,9 @@ function renderShell() {
   renderList();
 }
 
-/* v4_463: Overview, People and Puzzles are drawn by teacher/insights.js. The
-   old Insights section (hardest pages and types) is now Recitation. */
-const INSIGHTS = { usage: 'overview', people: 'people', puzzles: 'puzzles' };
+/* v4_463: Overview, People and Puzzles are drawn by teacher/insights.js. v4_488:
+   Recitation too (its key here is still 'overview'). */
+const INSIGHTS = { usage: 'overview', people: 'people', puzzles: 'puzzles', overview: 'recitation' };
 /* v4_464: Parents and learners, Students and Teacher requests are drawn by
    teacher/manage.js. */
 const MANAGE = { accounts: 'accounts', students: 'students', requests: 'requests' };
@@ -15881,6 +15891,19 @@ function setWaiting(n) {
   waiting = n;
   const b = $('tadReqBadge');
   if (b) { b.textContent = n || ''; b.hidden = !n; b.title = n + ' waiting'; }
+  navState();
+}
+/* v4_488: on a phone the sections are behind one button that says where you
+   are and how many teachers and requests wait. */
+function navState(open) {
+  const main = document.querySelector('.tad-main'), b = $('tadSec');
+  if (!main || !b) return;
+  if (open !== undefined) main.classList.toggle('tad-menu', open);
+  const on = main.classList.contains('tad-menu'), dot = $('tadSysDot'), n = waiting + (teachers ? counts().pending : 0);
+  b.setAttribute('aria-expanded', on);
+  b.innerHTML = '<span>' + esc((TAB_META[tab] || TAB_META.usage)[0]) + '</span>' +
+    (n ? '<em>' + n + ' waiting</em>' : '') + (dot && !dot.hidden ? '<em>Backups need a look</em>' : '') +
+    '<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 }
 const insightsCtx = {
   api, errHtml, netMsg: NET_MSG,
@@ -16007,10 +16030,13 @@ async function saveAuto(body) {
   autoBusy = false; renderAuto();
 }
 
+const nOf = (n, one) => (Number(n) || 0).toLocaleString('en') + ' ' + one + (Number(n) === 1 ? '' : 's');
+const cap1 = (w) => { w = String(w || ''); return esc(w.charAt(0).toUpperCase() + w.slice(1)); };
 function renderCounts() {
   // The sidebar's Teachers item carries the number waiting for approval.
   const nb = $('tadPendBadge'), cc = counts();
   if (nb) { nb.textContent = cc.pending || ''; nb.hidden = !cc.pending; }
+  navState();
   const host = $('tadChips');
   if (!host) return;
   const c = cc;
@@ -16063,18 +16089,14 @@ function renderList() {
           /* Counts are all zero and "seen never" reads like a fault. Say what
              is actually true instead. */
           ? 'Invited ' + esc(when(t.created_at)) + ' · has not signed in yet'
-          : (t.student_count || 0) + ' students &middot; ' +
-            (t.session_count || 0) + ' sessions &middot; seen ' + esc(when(t.last_seen_at))) +
+          : nOf(t.student_count, 'student') + ' &middot; ' +
+            nOf(t.session_count, 'session') + (t.profile_updated_at ? '' : ' &middot; no profile yet') + ' &middot; seen ' + esc(when(t.last_seen_at))) +
         '</span>' +
       '</div>' +
-      /* Whether they have filled the form in, at a glance. Reads "—" rather
-         than nothing for an unfilled profile: an empty cell is ambiguous
-         between "not filled in" and "this column does not apply to them". */
-      '<button class="tad-prof' + (t.profile_updated_at ? ' on' : '') + '" ' +
-        'data-tad="tprof" data-id="' + esc(t.id) + '" ' +
-        'title="' + (t.profile_updated_at ? 'View profile' : 'No profile submitted yet') + '">' +
-        (t.profile_updated_at ? 'profile' : '\u2014') + '</button>' +
-      '<span class="tad-status tad-st-' + esc(t.status) + '">' + esc(t.status) + '</span>' +
+      '<span class="tad-status tad-st-' + esc(t.status) + '">' + cap1(t.status) + '</span>' +
+      '<span class="tad-rowbtns">' +
+      (t.profile_updated_at
+        ? '<button class="tad-btn" data-tad="tprof" data-id="' + esc(t.id) + '" aria-expanded="' + (openProfileId === t.id) + '">Profile</button>' : '') +
       /* Withdraw is offered only for a row nobody has used. The server refuses
          it for anyone who has signed in regardless — this just does not dangle
          a button that cannot work. */
@@ -16088,7 +16110,7 @@ function renderList() {
             '" data-email="' + esc(t.email) + '">Manage</button>') +
       '<button class="tad-btn' + action.cls + '"' + (busy ? ' disabled' : '') +
         ' data-tad="set" data-id="' + esc(t.id) + '" data-to="' + action.to + '">' +
-        (busy ? '…' : action.label) + '</button>' +
+        (busy ? '…' : action.label) + '</button></span>' +
     '</div>' + teacherProfileBlock(t);
   }).join('');
 }
@@ -16243,8 +16265,7 @@ function bcPanel() {
     (!a ? '<p class="tad-note">Checking\u2026</p>'
       : !ready ? '<p class="tad-note bc-warn">Mail is not configured on the server \u2014 ' +
                  'RESEND_API_KEY and MAIL_FROM must be set before anything can be sent.</p>'
-      : '<p class="tad-note">One message each \u2014 nobody sees anyone else\u2019s address. ' +
-        'Use <code>{{name}}</code> anywhere in the body for the teacher\u2019s name.</p>') +
+      : '<p class="tad-note">Use <code>{{name}}</code> anywhere in the body for the teacher\u2019s name.</p>') +
     (a ? '<label class="bc-fmt"><input type="checkbox" data-tad="bcfmt"' + (bcFormat ? ' checked' : '') +
         '> Formatted email</label>' +
       (bcFormat ? '<p class="tad-note bc-syntax">Blank line = new paragraph \u00b7 <code>## Heading</code> \u00b7 ' +
@@ -16306,9 +16327,12 @@ function bcPanel() {
 }
 /* v4_342: the Email page — the composer, and the past broadcasts beside it
    on a wide screen (below it on a phone). */
+let bcTab = 'new';   // v4_488: on a phone, one of the three at a time
 function bcPage() {
-  return '<div class="bc-page"><div class="bc-main">' + bcPanel() + '</div>' +
-    '<aside class="bc-side">' + bcSubsHtml() + (bcHist ? bcHistoryHtml() : '<p class="tad-note">Loading past broadcasts\u2026</p>') + '</aside></div>' +
+  return '<div class="tad-chips bc-tabs" role="group" aria-label="Email">' + [['new', 'New message'], ['subs', 'Subscribers'], ['sent', 'Sent']].map(([k, l]) =>
+      '<button class="tad-chip' + (bcTab === k ? ' on' : '') + '" aria-pressed="' + (bcTab === k) + '" data-tad="bctab" data-k="' + k + '">' + l + '</button>').join('') + '</div>' +
+    '<div class="bc-page show-' + bcTab + '"><div class="bc-main">' + bcPanel() + '</div>' +
+    '<aside class="bc-side"><div class="bc-s-subs">' + bcSubsHtml() + '</div><div class="bc-s-sent">' + (bcHist ? bcHistoryHtml() : '<p class="tad-note">Loading past broadcasts\u2026</p>') + '</div></aside></div>' +
     bcPreviewHtml();
 }
 
@@ -16495,6 +16519,7 @@ async function bcRetryFailed(id) {
   } catch (err) { bcLog = ['Not sent: ' + ((err && err.message) || 'unknown')]; bcBusy = ''; renderList(); }
 }
 function bcReuse(id) {
+  bcTab = 'new';
   const b = (bcHist || []).find((x) => x.id === id);
   if (!b) return;
   bcSubject = b.subject || ''; bcText = b.body || ''; bcFooter = b.footer || ''; bcFormat = b.format === 'md';
@@ -16589,7 +16614,7 @@ function teacherManagePanel(id, email) {
     '<div class="tad-sub-h">Change email address</div>' +
     '<p class="tad-note">A rename. Every session, student and hours figure stays ' +
       'exactly where it is — they simply sign in with the new Google account. ' +
-      '<strong>Whoever controls the new address gets this teacher\\u2019s students.</strong></p>' +
+      '<strong>Whoever controls the new address gets this teacher\u2019s students.</strong></p>' +
     '<div class="tad-frow">' +
       '<input class="tad-sel" id="tem-' + esc(id) + '" autocomplete="off" placeholder="New address">' +
       '<input class="tad-sel" id="tec-' + esc(id) + '" autocomplete="off" ' +
@@ -17031,7 +17056,7 @@ function studentItems() {
   return (pickerStudents || []).map((s) => ({
     value: s.id,
     label: s.code,
-    sub: s.orphan ? 'orphaned' : (s.session_count + ' sessions'),
+    sub: s.orphan ? 'no teacher' : nOf(s.session_count, 'session'),
   }));
 }
 
@@ -17080,7 +17105,7 @@ function renderSessions(data) {
       '</div>' +
       '<div class="tad-frow">' +
         '<div class="tad-chips" style="margin:0;">' +
-          '<button class="tad-chip' + (sessionFilter === 'live' ? ' on' : '') + '" data-tad="qfilter" data-k="live">Live</button>' +
+          '<button class="tad-chip' + (sessionFilter === 'live' ? ' on' : '') + '" data-tad="qfilter" data-k="live">Current</button>' +
           '<button class="tad-chip' + (sessionFilter === 'deleted' ? ' on' : '') + '" data-tad="qfilter" data-k="deleted">Deleted</button>' +
         '</div>' +
         (active ? '<button class="tad-mini" data-tad="fclear">Clear filters</button>' : '') +
@@ -17091,20 +17116,19 @@ function renderSessions(data) {
     '<div class="tad-scroll">' + (rows.length ? rows.map((s) =>
       '<div class="tad-row">' +
         '<div class="tad-row-main">' +
-          '<span class="tad-code">' + esc2(s.session_name || '(no name)') + '</span>' +
-          (s.hidden_at ? '<span class="tad-tag">hidden</span>' : '') +
-          (s.deleted_at ? '<span class="tad-tag warn">deleted ' + fmtDate(s.deleted_at) + '</span>' : '') +
+          '<span class="tad-code">' + esc2(s.session_name || 'No name') + '</span>' +
+          (s.hidden_at ? '<span class="tad-tag">Hidden</span>' : '') +
+          (s.deleted_at ? '<span class="tad-tag warn">Deleted ' + fmtDate(s.deleted_at) + '</span>' : '') +
         '</div>' +
         '<div class="tad-row-sub">' +
-          esc2(s.student_code || shortId(s.student_id)) + ' · ' +
-          esc2(s.teacher_email || shortId(s.teacher_id)) + ' · ' +
+          '<button class="tad-link mono" data-tad="student" data-id="' + esc2(s.student_id) + '">' + esc2(s.student_code || shortId(s.student_id)) + '</button> · ' +
+          (s.teacher_email ? '<button class="tad-link" data-tad="person" data-k="teacher" data-id="' + esc2(s.teacher_id) + '">' + esc2(s.teacher_name || s.teacher_email) + '</button>' : 'a teacher who has left') + ' · ' +
           fmtDate(s.started_at || s.created_at) +
-          (s.mistake_count != null ? ' · ' + s.mistake_count + ' mistakes' : '') +
+          (s.mistake_count != null ? ' · ' + nOf(s.mistake_count, 'mistake') : '') +
           (s.strength_score != null
-            /* Never shown bare: a v1 66 and a v2 80 are on different scales
-               and must never be read side by side as comparable. */
-            ? ' · strength ' + s.strength_score + ' (' + esc2(s.strength_model || '?') + ')' : '') +
-          (s.page_rows ? ' · ' + s.page_rows + ' pages indexed' : '') +
+            /* An old score is on another scale, so it says so rather than
+               being read beside a new one. */
+            ? ' · strength ' + s.strength_score + (/^v?1/.test(String(s.strength_model || '')) ? ' (older scale)' : '') : '') +
         '</div>' +
       '</div>').join('')
       : '<div class="tad-empty">' + (active
@@ -17113,61 +17137,6 @@ function renderSessions(data) {
           : 'Nothing here.') + '</div>') +
     '</div>';
 
-}
-
-function renderOverview(data) {
-  const t = data.totals || {};
-  const pages = (data.pages || []).slice().sort((a, b) => (b.rate || 0) - (a.rate || 0));
-  const hardest = pages.slice(0, 15);
-  const excluded = localStorage.getItem(K.excl) || '';
-  const exName = excluded
-    ? ((teachers || []).find((x) => x.id === excluded) || {}).email || excluded
-    : '';
-
-  $('tadBody').innerHTML =
-    '<div class="tad-filters">' +
-      '<div class="tad-frow">' +
-        '<label class="tad-flab">Exclude</label>' +
-        defineCombo('exclTeacher', {
-          items: teacherItems(), value: excluded,
-          anyLabel: 'Nobody — count everyone', placeholder: 'Search name or email',
-          onPick: (v) => {
-            if (v) localStorage.setItem(K.excl, v); else localStorage.removeItem(K.excl);
-            delete cache.overview;
-            renderShell();
-          },
-        }) +
-      '</div>' +
-      /* Named plainly rather than shown as a quiet filter chip: a figure that
-         silently omits an account is worse than one that includes it, because
-         nothing about the number says it is partial. */
-      '<div class="tad-dim">' + (excluded
-        ? 'Leaving out ' + esc2(exName) + '. Their sessions are still stored — this only ' +
-          'affects the totals below.'
-        : 'Counting every teacher. Exclude a test account here to keep it out of the trends.') +
-      '</div>' +
-    '</div>' +
-    '<div class="tad-stats">' +
-      '<div class="tad-stat"><b>' + (t.sessions || 0) + '</b><span>sessions</span></div>' +
-      '<div class="tad-stat"><b>' + (t.students || 0) + '</b><span>students</span></div>' +
-      '<div class="tad-stat"><b>' + (t.teachers || 0) + '</b><span>teachers</span></div>' +
-      '<div class="tad-stat"><b>' + (data.pages || []).length + '</b><span>pages seen</span></div>' +
-    '</div>' +
-    '<div class="tad-scroll">' +
-      '<div class="tad-sub-h">Hardest pages — mistakes per recitation</div>' +
-      (hardest.length ? hardest.map((p) =>
-        '<div class="tad-subrow"><span class="tad-code">p' + p.page + '</span>' +
-          '<span class="tad-dim">' + p.recitations + ' recitations · ' +
-          p.mistakes + ' mistakes</span>' +
-          '<b>' + (p.rate == null ? '—' : p.rate.toFixed(2)) + '</b>' +
-        '</div>').join('')
-        : '<div class="tad-empty">No page data yet. Sessions index as they are sent.</div>') +
-      '<div class="tad-sub-h">Mistakes by help given</div>' +
-      ((data.mistakes || []).length ? data.mistakes.map((m) =>
-        '<div class="tad-subrow">' + esc2(m.level) + ' / ' + esc2(m.type) +
-          '<b>' + m.n + '</b></div>').join('')
-        : '<div class="tad-empty">None recorded.</div>') +
-    '</div>';
 }
 
 /* ── BACKUPS (v4_342, migration 0012) ─────────────────────────────────────
@@ -17188,6 +17157,7 @@ async function bkLoad() {
   try { bk = await api('/api/admin/backups'); } catch (err) { bk = { error: (err && err.message) || 'Could not load' }; }
   const st = bkState(bk), dot = $('tadSysDot');
   if (dot) dot.hidden = !(st && st.warn);
+  navState();
   bkPaint();
 }
 function bkPaint() {
@@ -17221,40 +17191,36 @@ function renderIntegrity(data) {
        the screen with no way to reach it. */
     '<div class="tad-scroll">' +
     '<div class="tad-sub-h">Backups</div><div id="tadBackups"><p class="tad-note">Loading\u2026</p></div>' +
-      '<div class="tad-sub-h" style="margin-top:14px;">Integrity</div>' +
+      '<div class="tad-sub-h">Left-over data</div>' +
     '<div class="tad-stats">' +
-      '<div class="tad-stat"><b>' + (c.orphan_payloads || 0) + '</b><span>orphan payloads</span></div>' +
-      '<div class="tad-stat"><b>' + (c.orphan_students || 0) + '</b><span>orphan students</span></div>' +
-      '<div class="tad-stat"><b>' + (c.tombstones || 0) + '</b><span>tombstones</span></div>' +
-      '<div class="tad-stat"><b>' + (c.stranded_page_rows || 0) + '</b><span>stranded rows</span></div>' +
+      '<div class="tad-stat"><span>Recitations without a session</span><b>' + (c.orphan_payloads || 0) + '</b></div>' +
+      '<div class="tad-stat"><span>Page counts without a session</span><b>' + (c.stranded_page_rows || 0) + '</b></div>' +
+      '<div class="tad-stat"><span>Students without a teacher</span><b>' + (c.orphan_students || 0) + '</b></div>' +
+      '<div class="tad-stat"><span>Deleted sessions</span><b>' + (c.tombstones || 0) + '</b></div>' +
     '</div>' +
     '<div>' +
-      '<div class="tad-sub-h">Orphaned payloads' +
-        (c.orphan_bytes ? ' — ' + Math.round(c.orphan_bytes / 1024) + ' KB' : '') + '</div>' +
-      '<p class="tad-note">Recitation data with no session row. It appears in no other ' +
-        'list in either app, because there is no row to list. Anything written in the ' +
-        'last day is left alone — it may belong to a push still in flight.</p>' +
+      '<div class="tad-sub-h">Recitations without a session' +
+        (c.orphan_bytes ? ' (' + Math.max(1, Math.round(c.orphan_bytes / 1024)) + ' KB)' : '') + '</div>' +
+      '<p class="tad-note">Recitation data that belongs to no session, so no other list shows it. Anything from the ' +
+        'last day is left alone, as it may still be on its way in.</p>' +
       (orphans.some((o) => o.purgeable)
-        ? '<button class="tad-mini tad-danger" data-tad="sweeporphans">Purge ' +
-            orphans.filter((o) => o.purgeable).length + ' orphaned payload' +
-            (orphans.filter((o) => o.purgeable).length === 1 ? '' : 's') + '</button>'
+        ? '<button class="tad-mini tad-danger" data-tad="sweeporphans">Delete ' +
+            nOf(orphans.filter((o) => o.purgeable).length, 'left-over recitation') + '</button>'
         : '') +
       (orphans.length ? orphans.map((o) =>
         '<div class="tad-subrow"><span class="tad-code">' + esc2(shortId(o.student_id)) + '</span>' +
-          '<span class="tad-dim">' + esc2(o.key) + ' · ' + o.bytes + ' b · ' +
-          fmtDate(o.created_at) + '</span>' +
-          (o.purgeable ? '' : '<span class="tad-tag">too recent</span>') +
-        '</div>').join('') : '<div class="tad-empty">None. Storage is clean.</div>') +
-      '<div class="tad-sub-h">Tombstones</div>' +
-      '<p class="tad-note">Deleted sessions. The row survives so a re-push cannot ' +
-        'recreate it; its recitation content is erased.</p>' +
+          '<span class="tad-dim">' + fmtDate(o.created_at) + ' · ' + Math.max(1, Math.round((o.bytes || 0) / 1024)) + ' KB · ' + esc2(o.key) + '</span>' +
+          (o.purgeable ? '' : '<span class="tad-tag">Too recent</span>') +
+        '</div>').join('') : '<div class="tad-empty">None.</div>') +
+      '<div class="tad-sub-h">Deleted sessions</div>' +
+      '<p class="tad-note">The recitation is erased. Only a marker stays, so an old device cannot bring the session back.</p>' +
       (tombs.length ? tombs.map((t) =>
         '<div class="tad-subrow"><span class="tad-code">' + esc2(t.student_code || shortId(t.student_id)) + '</span>' +
           '<span class="tad-dim">deleted ' + fmtDate(t.deleted_at) + '</span>' +
           (t.still_has_content
             /* Predates the deletion fix: a row the teacher believes is gone
                that still describes what was recited. */
-            ? '<span class="tad-tag warn">still has content</span>' : '') +
+            ? '<span class="tad-tag warn">Still has content</span>' : '') +
         '</div>').join('') : '<div class="tad-empty">None.</div>') +
     '</div></div>';
 }
@@ -17273,6 +17239,8 @@ function setTab(t) {
      keep restating every strength figure in the app behind their back. */
   if (tab === 'calib' && typeof window.calibEnd === 'function') window.calibEnd();
   tab = t;
+  const c = document.querySelector('.tad-content');
+  if (c) c.scrollTop = 0;   // on a phone the whole section scrolls
   renderShell();
 }
 
@@ -17289,8 +17257,7 @@ const TAB_META = {
     'Every student, including ones no teacher can see. A student with no active ' +
     'teacher still has a working code and can still sign in.'],
   sessions: ['Sessions',
-    'Every session across every teacher. Deleted ones are kept as markers with ' +
-    'their content erased, and are the only place tombstones are visible.'],
+    'Every session from every teacher, newest first. A deleted one leaves only its date and student code.'],
   usage: ['Overview',
     'Who is using Tehf\u012bz, and which parts of it.'],
   people: ['People',
@@ -17299,22 +17266,21 @@ const TAB_META = {
   puzzles: ['Puzzles',
     'How much each puzzle is played, how hard it is, and who comes back.'],
   overview: ['Recitation',
-    'Aggregated from sessions as they were sent. Strength scores are not averaged ' +
-    'here — a v1 and a v2 score are on different scales.'],
+    'Where students slip, how much help they need, and what teachers type when no option fits.'],
   integrity: ['System',
-    'The nightly backups, and the things no list can show: recitation data with no session row, and ' +
-    'deleted sessions. Both are invisible everywhere else in both apps.'],
+    'The nightly backups, and data left behind by deleted or half-sent sessions.'],
   calib: ['Grades & calibration',
     'How teachers\u2019 own grades compare with the computed strength, and the weights behind it. ' +
-    'Changing a weight re-reads every session on this device \u2014 it does not only affect new ones.'],
+    'Changing a weight re-reads every session on this device, not only new ones.'],
   email: ['Email',
-    'One message to each person \u2014 nobody sees anyone else\u2019s address. ' +
+    'One message to each person: nobody sees anyone else\u2019s address. ' +
     'Anyone who unsubscribed is left out automatically.'],
 };
 
 function renderShellChrome() {
   const meta = TAB_META[tab] || TAB_META.usage;
   $('tadTitle').textContent = meta[0];
+  navState();
   // Calibration has no server data to refresh; the rest do.
   $('tadRefresh').style.display = '';
   /* v4_342: a section's own buttons sit beside its title, not in the tabs. */
@@ -17335,6 +17301,7 @@ function open() {
   $('tadOverlay').classList.add('tad-on');
   document.documentElement.classList.add('tad-lock');
   query = ''; filter = 'auto'; addOpen = false; errorMsg = ''; tab = 'usage';
+  navState(false);
   sessionFilter = 'live';
   // Caches are per-open. Leaving them would show a database state from
   // whenever the panel was last used, which for an admin tool is worse than
@@ -17380,7 +17347,11 @@ document.addEventListener('click', async (e) => {
     if (MANAGE[tab] && window.TehfizManage) TehfizManage.reset();
     return tab === 'teachers' ? load() : renderShell();
   }
+  if (act === 'sections') return navState(!document.querySelector('.tad-main').classList.contains('tad-menu'));
+  if (act === 'person') return insightsCtx.go('people', TehfizInsights.open(t.dataset.k, t.dataset.id));
+  if (act === 'student') return insightsCtx.go('students', { id: t.dataset.id });
   if (act === 'tab') {
+    navState(false);
     // A tab-bar click always widens: the scope, if any, was set by a student
     // row and should not survive navigating away and back.
     if (t.dataset.t === 'sessions') {
@@ -17434,6 +17405,7 @@ document.addEventListener('click', async (e) => {
     if (addOpen) { const i = $('tadPreEmail'); if (i) i.focus(); }
     return;
   }
+  if (act === 'bctab')    { bcRead(); bcTab = t.dataset.k; return renderList(); }
   if (act === 'bcall')    return bcSetAll(true);
   if (act === 'bcnone')   return bcSetAll(false);
   if (act === 'bcone')    return bcToggleOne(t.dataset.id);
@@ -17528,8 +17500,8 @@ function mount() {
     '<div class="tad-overlay" id="tadOverlay">' +
       '<div class="tad-panel tad-full" role="dialog" aria-modal="true" aria-labelledby="tadTitle">' +
         /* v4_342: one full-screen page — a bar across the top, the sections
-           down the side on a wide screen (one row that scrolls sideways on a
-           phone), and the section itself. CSV and Broadcast used to sit among
+           down the side on a wide screen (behind one button on a phone,
+           v4_488), and the section itself. CSV and Broadcast used to sit among
            the tabs as buttons; they now live in their sections. */
         '<div class="tad-top"><span class="tad-brand">TEHF\u012aZ</span><span class="tad-crumb">Admin</span>' +
           '<span class="tad-sp"></span>' +
@@ -17537,7 +17509,8 @@ function mount() {
           '<button class="tad-back" data-tad="close" aria-label="Close admin">\u2715<span> Back to the app</span></button>' +
         '</div>' +
         '<div class="tad-main">' +
-          '<nav class="tad-nav" aria-label="Admin sections">' +
+          '<button class="tad-sec" id="tadSec" data-tad="sections" aria-expanded="false" aria-controls="tadNav"></button>' +
+          '<nav class="tad-nav" id="tadNav" aria-label="Admin sections">' +
             // v4_463: two groups; Overview first.
             [['', 'Insights'], ['usage', 'Overview'], ['people', 'People'], ['puzzles', 'Puzzles'], ['overview', 'Recitation'],
              ['', 'Manage'], ['teachers', 'Teachers'], ['accounts', 'Parents and learners'], ['students', 'Students'], ['requests', 'Teacher requests'], ['sessions', 'Sessions'],
@@ -17818,7 +17791,7 @@ function grPaint() {
   /* v4_367: always here, not only while there are no grades. */
   if (gr.rows && !gr.busy) {
     h += '<div class="gr-card"><h4>Rebuild analytics</h4><p class="tad-note" style="margin:0 0 10px;">Reads every stored session again and rewrites ' +
-      'what Overview and this page are worked out from, grades included. Sessions themselves are not changed. Safe to run again.</p>' +
+      'what Recitation and this page are worked out from, grades included. Sessions themselves are not changed. Safe to run again.</p>' +
       '<button class="tad-mini" data-tad="grbackfill">Rebuild analytics</button>' +
       (gr.done ? '<p class="tad-note" style="margin:8px 0 0;"><b>' + esc(gr.done) + '</b></p>' : '') + '</div>';
   }
@@ -17887,16 +17860,22 @@ html.tad-lock,html.tad-lock body{overflow:hidden;}
 .tad-content .tad-head{margin-bottom:4px;flex-wrap:wrap;}
 .tad-content .tad-title{font-size:19px;}
 .tad-acts{display:flex;gap:8px;flex-wrap:wrap;}
+.tad-sec{display:none;}
 @media(max-width:760px){
   .tad-main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);}
-  .tad-nav{flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:.5px solid var(--border2);
-    padding:6px 8px;scrollbar-width:none;}
-  .tad-nav-h{display:none;}
-  .tad-nav::-webkit-scrollbar{display:none;}
-  .tad-nav .tad-tab{flex:none;white-space:nowrap;border-radius:999px;min-height:38px;}
-  .tad-nav .tad-tab.on{background:var(--ink);color:var(--parchment);box-shadow:none;}
-  .tad-content{padding:10px 12px 12px;}
-  .tad-back span{display:none;}
+  .tad-sec{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;background:var(--parchment2);border:0;
+    border-bottom:.5px solid var(--border2);color:var(--ink);font:600 15px var(--ui-font);text-align:left;cursor:pointer;}
+  .tad-sec span{margin-right:auto;} .tad-sec em{font:500 12.5px var(--ui-font);background:var(--lvl1-yellow-bg);color:var(--amber);border-radius:999px;padding:2px 9px;}
+  .tad-nav{display:none;border-right:0;padding:4px 8px 24px;background:var(--parchment);}
+  .tad-menu .tad-nav{display:flex;} .tad-menu .tad-content{display:none;} .tad-menu .tad-sec svg{transform:rotate(180deg);}
+  .tad-nav .tad-tab{flex:none;min-height:46px;font-size:15px;} .tad-nav .tad-tab.on{background:var(--parchment2);box-shadow:none;} .tad-nav-h{font-size:13px;padding:12px 12px 4px;}
+  .tad-badge{font-size:12.5px;line-height:20px;}
+  /* The whole section scrolls as one page. The parts inside used to scroll by
+     themselves under a fixed title, which left a small window on a phone. */
+  .tad-content{display:block;overflow-y:auto;padding:12px 12px 24px;}
+  .tad-content .tad-body{display:block;}
+  .tad-content .tad-body .tin,.tad-content .tad-body .tmg,.tad-content .tad-body .tad-scroll,.tad-content .tad-body .tad-list{overflow:visible;min-height:0;}
+  .tad-back span,.tad-content .tad-title{display:none;}   /* the button above already says it */
 }
 .tad-filters[hidden]{display:none;}
 .bk-list{display:flex;flex-direction:column;}
@@ -17964,8 +17943,10 @@ html.tad-lock,html.tad-lock body{overflow:hidden;}
 /* .tad-panel is also used for boxes INSIDE the list — the broadcast composer,
    a teacher's profile. As the window's own class it made them full-height flex
    columns, so with a long recipient list the message box was squeezed to a
-   sliver (v4_309). Inside the window they are ordinary blocks. */
-.tad-body .tad-panel{height:auto;display:block;flex:none;max-width:none;box-shadow:none;
+   sliver (v4_309). Inside the window they are ordinary blocks. No max-height
+   either: the phone rule for the window (92vh) cut the composer short and its
+   footer and buttons lay over the lists below (v4_480). */
+.tad-body .tad-panel{height:auto;max-height:none;display:block;flex:none;max-width:none;box-shadow:none;
   border:1px solid var(--border2);border-radius:8px;margin:8px 0;padding:12px 14px;}
 .tad-row{padding:9px 0;border-bottom:.5px solid var(--border);}
 .tad-row-main{display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
@@ -18283,8 +18264,42 @@ html.tad-lock,html.tad-lock body{overflow:hidden;}
   .tad-row{flex-wrap:wrap;}
   .tad-who{flex:1 1 100%;}
   .tad-row-main,.tad-row-sub{flex:1 1 100%;}
-  .tad-body:has(#tadAuto){overflow-y:auto;}
-  .tad-body:has(#tadAuto) .tad-list{overflow:visible;flex:none;min-height:0;}
+}
+
+/* ══ v4_488: the older admin sections in the look of the newer ones ═══════
+   Teachers, Sessions, Grades, Email and System. Scoped to .tad-content, so
+   nothing outside the admin window changes. */
+.tad-content .tad-note{font-size:13px;line-height:1.5;} .tad-content .tad-dim{font-size:13px;}
+.tad-content .tad-sub-h{font-size:15px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink);margin:18px 0 6px;} .tad-content .tad-scroll>.tad-sub-h:first-child{margin-top:4px;}
+.tad-content .tad-flab,.tad-content .bc-lab,.tad-content .calib-sub,.tad-content .tad-prow span{font-size:13px;font-weight:400;text-transform:none;letter-spacing:0;color:var(--ink2);}
+.tad-content .bc-who-h{font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink2);}
+.tad-content .tad-mini,.tad-content .tad-btn,.tad-content .tad-chip,.tad-content .calib-save,.tad-content .calib-plain{border-width:1px;border-radius:8px;min-height:38px;padding:0 12px;font-size:13px;}
+.tad-content .tad-chip{background:var(--parchment);} .tad-content .tad-chip:hover{background:var(--parchment3);}
+.tad-content .tad-chip.on,.tad-content .tad-chip.on:hover{background:var(--ink);border-color:var(--ink);color:var(--parchment);font-weight:400;} .tad-content .tad-n{font-family:inherit;font-size:13px;}
+.tad-content .tad-sel,.tad-content .tad-search,.tad-content .tad-combo-input,.tad-content .bc-in{border-width:1px;border-radius:8px;min-height:38px;font-size:14px;background:var(--parchment);box-sizing:border-box;}
+.tad-content .tad-filters,.tad-content .tad-auto-row,.tad-content .tad-cap{border-radius:10px;padding:12px 14px;}
+.tad-content .tad-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;}
+.tad-content .tad-stat{border-radius:10px;padding:13px 15px;display:flex;flex-direction:column;justify-content:space-between;gap:3px;} .tad-content .tad-stat b{font:600 24px/1.25 var(--ui-font);} .tad-content .tad-stat span{font-size:13px;text-transform:none;letter-spacing:0;color:var(--ink2);}
+.tad-content .tad-tag,.tad-content .tad-status{font:12.5px var(--ui-font);text-transform:none;letter-spacing:0;border-radius:6px;padding:2px 8px;white-space:nowrap;}
+.tad-content .tad-empty{font-style:normal;text-align:left;padding:14px 0;}
+.tad-content .tad-subrow{border-left:0;border-bottom:1px solid var(--border);padding:8px 0;}
+.tad-content .tad-list>.tad-row,.tad-content .tad-scroll>.tad-row{flex-wrap:wrap;padding:11px 0;border-bottom-width:1px;}
+.tad-content .tad-who strong{font-size:14px;font-weight:600;} .tad-content .tad-who span{font-size:13px;} .tad-content .tad-who{flex:1 1 260px;}
+.tad-rowbtns{display:inline-flex;flex-wrap:wrap;gap:6px;}
+.tad-content .tad-manage{flex:1 0 100%;box-sizing:border-box;border-radius:10px;padding:12px 14px 14px;margin-top:4px;}
+.tad-content .tad-row-main,.tad-content .tad-row-sub{flex:1 1 100%;} .tad-content .tad-row-main .tad-code{font:600 14px var(--ui-font);}
+.tad-link{background:none;border:0;padding:0;min-height:28px;font:inherit;color:var(--ink);text-decoration:underline;text-decoration-color:var(--ink3);text-underline-offset:3px;cursor:pointer;} .tad-link.mono{font-family:'IBM Plex Mono',monospace;}
+.tad-content .bc-tabs{display:none;} .tad-content .bk-pill{font-size:12.5px;} .tad-content .bc-tag,.tad-content .bc-h-top span,.tad-content .bc-h-fail,.tad-content .bc-subem small,.tad-content .bc-syntax code{font-size:12.5px;}
+.tad-content .gr-t,.tad-content .gr-t th,.tad-content .gr-mx,.tad-content .gr-mx th,.tad-content .gr-kpi span,.tad-content .gr-pill{font-size:12.5px;} .tad-content .gr-card h4{font-size:15px;} .tad-content .gr-card{padding:14px 16px;}
+.tad-content .tad-local-h{font-size:14px;text-transform:none;letter-spacing:0;}
+@media(max-width:760px){
+  .tad-content .tad-sel,.tad-content .tad-search,.tad-content .tad-combo-input,.tad-content .bc-in,.tad-content input[type=number],.tad-content select,.tad-content textarea{font-size:16px;min-height:44px;}
+  .tad-content .tad-mini,.tad-content .tad-btn,.tad-content .tad-chip,.tad-content .calib-save,.tad-content .calib-plain{min-height:42px;}
+  .tad-content .gr-filters .tad-sel{flex:1 1 140px;max-width:none;} .tad-content input[type=range]{min-height:36px;}
+  .tad-content .tad-frow .tad-combo,.tad-content .tad-frow .tad-sel{max-width:none;flex:1 1 200px;} .tad-content .tad-link{min-height:36px;}
+  .tad-content .tad-who{flex:1 1 60%;} .tad-content .tad-rowbtns{flex:1 1 100%;}
+  .tad-content .bc-tabs{display:flex;margin:4px 0 10px;}
+  .bc-page.show-new .bc-side,.bc-page.show-subs .bc-main,.bc-page.show-subs .bc-s-sent,.bc-page.show-sent .bc-main,.bc-page.show-sent .bc-s-subs{display:none;}
 }
 </style>
 
@@ -19913,9 +19928,9 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
 <script src="/app/teacher/profile.js?v=p35"></script>
 <script src="/app/teacher/learners.js?v=lr7"></script>
-<script src="/app/teacher/insights.js?v=in3"></script>
-<script src="/app/teacher/manage.js?v=mg1"></script>
-<script src="/app/shared/tehfiz-account.js?v=a7"></script>
+<script src="/app/teacher/insights.js?v=in6"></script>
+<script src="/app/teacher/manage.js?v=mg2"></script>
+<script src="/app/shared/tehfiz-account.js?v=a8"></script>
 <script src="/app/teacher/account-tab.js?v=tat5"></script>
 <script src="/app/teacher/range-picker.js?v=rg6"></script>
 <script src="/app/teacher/lesson-editor.js?v=le11"></script>

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Tehfīz homepage, v0_79 (larger logo), was v0_78 (the new logo), was v0_77 (24 Dec 2026: the practice step covers from the missed word itself, with ؟ on it. v0_72: spot tests get their own part under teachers; the practice step at the top keeps the missed word covered, as the Spot drill does; Privacy in the top menu. v0_71: redesigned from scratch for teachers, students, parents and organisations. Before: v0_70, for teachers). Shares /site/site.css and /site/site.js with /professionals/. Deploys to index.html at the root of the `tehfiz` repo. -->
+<!-- Tehfīz homepage, v0_80 (Turnstile bot check on the Get updates box), was v0_79 (larger logo), was v0_78 (the new logo), was v0_77 (24 Dec 2026: the practice step covers from the missed word itself, with ؟ on it. v0_72: spot tests get their own part under teachers; the practice step at the top keeps the missed word covered, as the Spot drill does; Privacy in the top menu. v0_71: redesigned from scratch for teachers, students, parents and organisations. Before: v0_70, for teachers). Shares /site/site.css and /site/site.js with /professionals/. Deploys to index.html at the root of the `tehfiz` repo. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -358,7 +358,7 @@
 
 <section class="band last"><div class="wrap">
 <div><h2>Try it in your next lesson</h2><p class="lead">Your first marked lesson takes as long as the lesson does.</p><div class="acts"><a class="btn" href="/app/teacher/">I teach</a><a class="btn alt" href="/app/student/">I’m a student</a><a class="btn alt" href="/app/student/?start=learner">I’m a parent</a></div></div>
-<form id="updates" novalidate><h2>Hear what is new</h2><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"><label for="upd-email">An occasional email when Tehfīz changes. We ask you to confirm your address, and you can unsubscribe from any of them.</label><div class="row"><input id="upd-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com"><button class="btn" type="submit">Get updates</button></div><p id="upd-msg" role="status" class="fine"></p><p class="fine">Short clips and tips for hifz teachers are on Instagram, <a href="https://www.instagram.com/tehfiz.hifz/">@tehfiz.hifz</a>.</p></form>
+<form id="updates" novalidate><h2>Hear what is new</h2><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px"><label for="upd-email">An occasional email when Tehfīz changes. We ask you to confirm your address, and you can unsubscribe from any of them.</label><div class="row"><input id="upd-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com"><button class="btn" type="submit">Get updates</button></div><div id="upd-check"></div><p id="upd-msg" role="status" class="fine"></p><p class="fine">Short clips and tips for hifz teachers are on Instagram, <a href="https://www.instagram.com/tehfiz.hifz/">@tehfiz.hifz</a>.</p></form>
 </div></section>
 </main>
 <footer class="end"><div class="wrap"><a class="brand" href="/"><img src="/site/img/icon.png?v=2" width="32" height="32" alt="">Tehfīz</a><a href="/teachers/">Teachers</a><a href="/professionals/">Professionals</a><a href="/puzzles/">Puzzles</a><a href="/help/">Help</a><a href="/privacy/">Privacy</a><a href="/privacy/#safeguarding">Keeping children safe</a><a href="https://www.instagram.com/tehfiz.hifz/">Instagram</a><a class="give" href="https://patreon.com/tehfiz">Support on Patreon</a><a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a><p class="fine" style="color:inherit;width:100%;max-width:none">The screens on this page are the real app, with sample students.</p></div></footer>
@@ -421,13 +421,36 @@ document.getElementById('kids').innerHTML=[110,300,490].map((x,t)=>[0,1,2,3,4,5]
 const tree=document.querySelector('.tree');new IntersectionObserver((e,o)=>{if(e.at(-1).isIntersecting){tree.classList.add('in');o.disconnect()}},{threshold:.4}).observe(tree);
 
 /* Get updates (0017): the server answers the same either way, so the page
-   cannot tell anyone whether an address was already on the list. */
-const uf=document.getElementById('updates'),ue=document.getElementById('upd-email'),um=document.getElementById('upd-msg'),ub=uf.querySelector('button');
+   cannot tell anyone whether an address was already on the list.
+   v0_80: Cloudflare Turnstile, so bots can't fill the box in. Its script loads
+   only once someone starts on the box, and only when the server has a site
+   key (GET /api/subscribe). Most people see nothing; a few are asked to tick. */
+const uf=document.getElementById('updates'),ue=document.getElementById('upd-email'),um=document.getElementById('upd-msg'),ub=uf.querySelector('button'),uc=document.getElementById('upd-check');
+let tsKey,tsId=null,tsTok='',tsWait=null,tsLoading=null;
+const tsReady=()=>tsLoading||(tsLoading=(async()=>{
+  try{tsKey=(await (await fetch('/api/subscribe')).json()).turnstile}catch(_){tsKey=null}
+  if(!tsKey)return;
+  await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';sc.async=true;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)}).catch(()=>{tsKey=null});
+  if(!tsKey||!window.turnstile)return;
+  tsId=turnstile.render(uc,{sitekey:tsKey,action:'subscribe',appearance:'interaction-only',
+    callback:t=>{tsTok=t;if(tsWait){tsWait(t);tsWait=null}},
+    'expired-callback':()=>{tsTok=''},'error-callback':()=>{tsTok=''}});
+})());
+ue.addEventListener('focus',tsReady,{once:true});
+const tsToken=async()=>{await tsReady();if(!tsKey)return '';if(tsTok)return tsTok;
+  um.textContent='Checking you are not a robot…';
+  return new Promise(ok=>{tsWait=ok;setTimeout(()=>{if(tsWait){tsWait=null;ok('')}},60000)})};
 uf.addEventListener('submit',async e=>{e.preventDefault();
   const v=ue.value.trim();
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)){um.textContent='Please enter a full email address.';ue.focus();return}
   ub.disabled=true;um.textContent='Sending…';
-  try{const r=await fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:v,website:uf.elements.website.value})});
+  try{const tok=await tsToken();
+    if(tsKey&&!tok){um.textContent='Please finish the check above, then press Get updates again.';ub.disabled=false;return}
+    um.textContent='Sending…';
+    const r=await fetch('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:v,website:uf.elements.website.value,turnstile:tok})});
+    // A token works once, so the next try needs a fresh one.
+    if(tsId!==null){tsTok='';try{turnstile.reset(tsId)}catch(_){}}
+    if(r.status===403){um.textContent='The check that you are not a robot did not go through. Please try again.';ub.disabled=false;return}
     if(!r.ok)throw new Error(r.status);
     um.textContent='Check your inbox for an email from Tehfīz, and press the button in it to confirm.';ue.value='';
   }catch(_){um.textContent='That did not go through. Check your connection and try again.'}

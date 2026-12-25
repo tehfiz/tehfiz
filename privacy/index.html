@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-     Tehfiz privacy & terms — v0_28 (larger logo), was v0_27 (the new logo), was v0_26 (v0_26: removing a parent stops the calendar link; puzzle scores go with a record that is unlinked. v0_25: settings, puzzle rounds, teachers' own practice, billing records and unsent lessons are kept with us, so they are on every device; bill-to names and payment details can go through the teacher's own Drive)
+     Tehfiz privacy & terms — v0_34 (25 Dec 2026: the short names teachers type for a mistake or an intervention are counted), was v0_33 (25 Dec 2026: leaderboard badges), was v0_32 (25 Dec 2026: Compete is now called Competitive), was v0_31 (25 Dec 2026: when a leaderboard name is made), was v0_30 (25 Dec 2026: Cloudflare Turnstile on the updates box), was v0_29 (25 Dec 2026: the Blitz and Arcade leaderboard, challenge links), was v0_28 (larger logo), was v0_27 (the new logo), was v0_26 (v0_26: removing a parent stops the calendar link; puzzle scores go with a record that is unlinked. v0_25: settings, puzzle rounds, teachers' own practice, billing records and unsent lessons are kept with us, so they are on every device; bill-to names and payment details can go through the teacher's own Drive)
      (v0_24: style sheet link only; Privacy in the top menu since v0_20; v0_23 adds one opening paragraph on what Tehfīz is; otherwise text as v0_19)
      (v0_19: Zoho named beside Resend, with what each carries; who creates accounts; organisation subscriptions and paid sessions; booking form now on /professionals/; the header, footer and lettering of the new homepage)
      (v0_18: puzzle rounds are counted with how long each answer took, without a name)
@@ -76,7 +76,7 @@
   <h1>Privacy &amp; Terms</h1>
   <p class="sub">Tehfīz is used by children. This page explains what that means for the
   information we hold — and, more importantly, what we have deliberately arranged not to hold.</p>
-  <p class="updated">Last updated: 24 December 2026. What changed: <a href="#changes">see the end of this page</a>.</p>
+  <p class="updated">Last updated: 25 December 2026. What changed: <a href="#changes">see the end of this page</a>.</p>
 </div>
 
 <div class="toc">
@@ -220,6 +220,12 @@ an account. We may also invite people to it, or add someone who has asked us dir
   <tr><td>How you were added</td><td>The homepage, an invitation from us, or added by us at your request</td></tr>
 </table>
 
+<p>To stop automated programs filling in the homepage box, it uses Cloudflare Turnstile. When you start typing
+in the box, your browser runs a short check and sends Cloudflare technical details such as your IP address and
+browser, and occasionally asks you to tick a box. Cloudflare uses them only to tell people from programs; we
+receive only whether the check passed. Cloudflare says it does not use this data for advertising. Turnstile is
+not loaded anywhere else on the site.</p>
+
 <p>Every update email has an unsubscribe link. If you use it, we keep your address and the date
 so that we do not write to you again. To have your address removed completely, email
 <a href="mailto:contact@tehfiz.com">contact@tehfiz.com</a>.</p>
@@ -247,6 +253,8 @@ and they choose a 4-digit PIN. Adults who sign in with Google are described in t
       student sees these too</td></tr>
   <tr><td>Practice and puzzles</td><td>Practice summaries, puzzle scores, streaks and milestones, under the
       code. See <a href="#practice">Practice and puzzles</a></td></tr>
+  <tr><td>Leaderboard</td><td>A made-up name and Blitz and Arcade scores. Public only if the student joins. See
+      <a href="#leaderboard">the leaderboard</a></td></tr>
   <tr><td>Settings</td><td>How the app looks and works for the student: colours, page style, the clock and the
       like, so they are the same on every device they sign in on</td></tr>
   <tr><td>Devices signed in</td><td>Stored as a one-way fingerprint, so that resetting a student's PIN
@@ -283,6 +291,8 @@ can follow a child's record from theirs (see <a href="#parents">Parents</a>).</p
   <tr><td>Your puzzles</td><td>If you play the puzzles while signed in: each round (which puzzle, when, which
       part of the Quran, the score, and how much of the round you finished), your milestones, and what you marked as
       memorised there. See <a href="#practice">Practice and puzzles</a></td></tr>
+  <tr><td>Leaderboard</td><td>A made-up name and Blitz and Arcade scores, if you play those while signed in. Public only if you
+      join, and with your own name only if you choose it. See <a href="#leaderboard">the leaderboard</a></td></tr>
   <tr><td>Your settings</td><td>How the apps look and work for you, so they are the same on every device</td></tr>
   <tr><td>Your hifz record</td><td>The same nameless record a student has (see above): a code,
       what you have memorised, which you mark yourself until you have a teacher, your practice,
@@ -360,8 +370,32 @@ last chosen. What was played on a device before signing in joins them.</p>
   <li><strong>A child's record that a parent keeps:</strong> they are kept under that record's code and deleted with it.</li>
 </ul>
 
-<p>Only the person playing, and we who run Tehfīz, can see them. The day's totals, which have no names in them, stay
-after a deletion. How long your answers took is only in those totals. The answers themselves never leave your device.</p>
+<p>Only the person playing, and we who run Tehfīz, can see them, unless you join the leaderboard below. The day's totals, which have no names in them, stay
+after a deletion. How long your answers took is only in those totals. The answers themselves never leave your device, except in a
+Blitz or Arcade round played while signed in, as explained next.</p>
+
+<h3 id="leaderboard">Blitz, Arcade and the leaderboard</h3>
+
+<p><strong>The leaderboard is public, and nobody is on it unless they choose to be.</strong> It shows a name, the best score
+and how many answers were right, for this week and for all time. Anyone can look at it without signing in.</p>
+
+<ul>
+  <li><strong>Students who sign in with a code are shown under a made-up name</strong>, such as “Patient Hoopoe 27”. We make it the first time they open Competitive, and only they see it until they join.
+    They can ask for another one but cannot type one, so a real name cannot appear. Their code is never shown.</li>
+  <li><strong>Adults signed in with Google</strong> are shown under a made-up name too. They can choose to show the name on
+    their account instead, and change back at any time.</li>
+  <li><strong>Leaving:</strong> choose Leave under the leaderboard and your scores are taken off it straight away. Deleting your account
+    or a student's code deletes them too, along with the made-up name and any badges.</li>
+</ul>
+
+<p>When you finish a Blitz or Arcade round while signed in, your device sends us your answers and how long each took, so that we can
+work out the score ourselves and nobody can send a false one. We do not keep the answers. We keep the score, the number of right
+answers and the time of the round for about a week, under the made-up name, so that you can still join with that week's best score. If
+you join, your best scores stay until you leave. If you finish a week in the first three, we keep a badge for it: which week, which mode
+and which place. It shows beside your name while you are on the leaderboard. If you leave, only you see it. We can take a score or a player off the leaderboard.</p>
+
+<p><strong>A challenge link</strong> holds the mode, the score, the number of right answers and a code for the questions. It does not say who
+sent it, and we do not receive anything when you make one. A round played from a challenge never goes on the leaderboard.</p>
 
 <p><strong>Tehfīz Puzzles</strong> (tehfiz.com/puzzles) works without signing in: what you
 mark as memorised and your scores stay on your device, and your rounds are only counted, as above. Signing in there is optional and
@@ -475,8 +509,12 @@ are hardest across everyone using Tehfīz, which is what lets the tools improve.
   <li>It records page numbers and categories of mistake. It contains
     <strong>no note text and no words of the recitation</strong>, and, like
     everything else here, no name.</li>
-  <li>A teacher's own custom mistake labels are not stored in it; anything
-    outside our standard list is recorded simply as “other”.</li>
+  <li>When nothing in our list fits, a teacher can type a short name for the mistake
+    or for the help they gave, or add a mistake type of their own. We count those short
+    names, and which of our mistake types teachers switch off, so we can improve the
+    list. Our page of them shows no teacher and no student. Anything that looks like a
+    sentence, an email address, a link or a phone number is counted without its words.
+    Teachers should not type a student's name there.</li>
   <li><strong>It is deleted with the session.</strong> When a session is
     deleted, its index goes at the same moment — there is no summary left
     behind that outlives the record it came from.</li>
@@ -495,7 +533,8 @@ teachers, students, learners, parents and players were active: numbers only.</p>
 <p>Four companies process data on our behalf, and no one else:</p>
 
 <ul>
-  <li><strong>Cloudflare</strong> — hosts the site, the application and the database.</li>
+  <li><strong>Cloudflare</strong> — hosts the site, the application and the database, and runs the
+    check on the homepage updates box (Turnstile) that tells people from automated programs.</li>
   <li><strong>Google</strong> — verifies sign-ins for teachers, parents and adult learners. Google sees that you signed in
     to Tehfīz; it does not receive any recitation data. If you turn on name sync, Google
     also stores your name list and your invoice names and payment details in your own Drive, as described above.</li>
@@ -608,7 +647,18 @@ Suspension keeps your records intact.</p>
 <p>If we change this page in a way that affects what we store or who can see it, we will
 say so on the site before the change takes effect.</p>
 
-<h3 id="changes">What changed on 24 December 2026</h3>
+<h3 id="changes">What changed on 25 December 2026</h3>
+
+<ul>
+  <li>Puzzles has two new modes, Blitz and Arcade, with a public leaderboard that people can choose to join. Students are only ever
+    shown under a made-up name. See <a href="#leaderboard">the leaderboard</a>.</li>
+  <li>The homepage updates box now has a Cloudflare Turnstile check against automated sign-ups. See
+    <a href="#updates">update emails</a>.</li>
+  <li>Our <a href="#aggregate">statistics</a> now count the short names teachers type for a mistake or for the help they gave, when
+    nothing in our list fits. Before, these were recorded only as “other”.</li>
+</ul>
+
+<h3>What changed on 24 December 2026</h3>
 <ul>
   <li>Zoho is named as a company that delivers some of our emails and hosts our mailbox. Resend was the only one named before.</li>
   <li>The page says plainly that introduction emails include a student's code.</li>
