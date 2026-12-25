@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_490"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_491"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -2680,7 +2680,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_490';
+const APP_VERSION = 'v4_491';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -13257,7 +13257,7 @@ const K = {
 };
 
 const RETRY_MS = 60000;          // queue flush interval while online
-const MAX_ATTEMPTS = 20;         // then every half hour (v4_490: it used to wait for a manual retry, for ever)
+const MAX_ATTEMPTS = 20;         // then every half hour (v4_491: it used to wait for a manual retry, for ever)
 const SLOW_MS = 30 * 60000;
 
 /* In production the apps and the Worker are the same origin (HANDOFF §3.4),
@@ -16446,12 +16446,24 @@ async function bcSendAll() {
   // v4_341: the server logs the send and keeps the place; each call after the
   // first only names the broadcast. A stopped send resumes from that place.
   bcLog = []; bcBusy = 'Sending\u2026'; renderList();
+  const body = { subject, text, footer: bcFooter, emails, ...(bcFormat ? { format: 'md' } : {}) };
+  /* v4_491: a send without saving that stopped part way carries on from its place. */
+  if (bcUnloggedSaved(body)) { await bcUnlogged(body); return; }
   let r;
   try {
-    r = await api('/api/admin/broadcast', { method: 'POST',
-      body: { subject, text, footer: bcFooter, emails, ...(bcFormat ? { format: 'md' } : {}) } });
+    r = await api('/api/admin/broadcast', { method: 'POST', body });
   } catch (err) {
     bcLog = ['Not sent: ' + ((err && err.message) || 'unknown')]; bcBusy = ''; renderList(); return;
+  }
+  /* v4_491: the database's daily limit of rows written is reached, so the
+     server can't log the send. Offer to send without saving. */
+  if (r.code === 'db_full') {
+    bcBusy = ''; renderList();
+    if (!confirm('The database\u2019s daily limit is reached until 5 AM, so this email can\u2019t be saved under Past broadcasts.\n\n' +
+                 'Send it to ' + emails.length + ' recipient' + (emails.length === 1 ? '' : 's') + ' anyway, without saving it? Nobody gets it twice, even if you press Send again.')) {
+      bcLog = ['Not sent. Nothing went to anyone.']; renderList(); return;
+    }
+    await bcUnlogged(body); return;
   }
   if (r.error && !r.paused) {
     bcLog = [r.error === 'all_unsubscribed' ? 'Everyone selected has unsubscribed. Nothing was sent.' : 'Not sent: ' + r.error];
@@ -16511,6 +16523,50 @@ async function bcResume(id) {
 }
 /* The same message again, to just the addresses that failed — logged as a
    broadcast of its own. */
+/* v4_491: sending without saving, while the database refuses writes. The
+   place is kept here (and in this browser, so a closed tab or a second press
+   of Send carries on); the server sends one page per call and Resend drops a
+   repeat of the same message to the same address within 24 hours. */
+const BC_UNLOGGED_KEY = 'tehfiz_bc_unlogged';
+const bcUnloggedSig = (b) => JSON.stringify([b.subject, b.text, b.footer || '', b.format || '', b.emails]);
+function bcUnloggedSaved(b) {
+  try {
+    const st = JSON.parse(localStorage.getItem(BC_UNLOGGED_KEY) || 'null');
+    // Resend remembers a mail for 24 hours; after 20 it is safer to start fresh.
+    return st && st.sig === bcUnloggedSig(b) && Date.now() - st.at < 20 * 3600e3 ? st : null;
+  } catch (_) { return null; }
+}
+async function bcUnlogged(body) {
+  const st = bcUnloggedSaved(body) || { sig: bcUnloggedSig(body), at: Date.now(), pos: 0, sent: 0, failures: [], skipped: [] };
+  const save = () => { try { localStorage.setItem(BC_UNLOGGED_KEY, JSON.stringify(st)); } catch (_) {} };
+  let total = (body.emails || []).length, r = null;
+  bcLog = []; save();
+  try {
+    do {
+      bcBusy = 'Sent ' + st.sent + ' of ' + total + ' (not saved)\u2026'; renderList();
+      r = await api('/api/admin/broadcast', { method: 'POST', body: { ...body, unlogged: true, pos: st.pos } });
+      if (r.error) throw new Error(r.error);
+      total = r.total; st.pos = r.pos; st.sent += r.sent;
+      st.failures = st.failures.concat(r.failures || []); st.skipped = st.skipped.concat(r.skipped || []);
+      save();
+    } while (r.cursor != null && !r.paused);
+    if (r.paused) {
+      bcLog = ['Sent to ' + st.sent + ' of ' + total + ' so far. Resend\u2019s ' + (r.paused.reason === 'monthly' ? 'monthly' : 'daily') + ' email limit is reached.',
+               'After ' + bcWhen(r.paused.until) + ', keep this message and the same recipients, and press Send to all again. It carries on from #' + (st.pos + 1) + ', and nobody gets it twice.'];
+    } else {
+      try { localStorage.removeItem(BC_UNLOGGED_KEY); } catch (_) {}
+      bcTested = false;
+      bcLog = ['Sent to ' + st.sent + ' of ' + total + '. The database was full, so this one isn\u2019t under Past broadcasts.'];
+      const skippedAll = (r.skippedAtStart || []).concat(st.skipped);
+      if (skippedAll.length) bcLog.push('Skipped (unsubscribed): ' + skippedAll.join(', '));
+    }
+    if (st.failures.length) bcLog.push('Failed: ' + st.failures.join(', '));
+  } catch (err) {
+    bcLog = ['Stopped after ' + st.sent + ' of ' + total + ': ' + ((err && err.message) || 'unknown'),
+             'Press Send to all again with the same message and recipients to carry on. Nobody gets it twice.'];
+  }
+  bcBusy = ''; renderList();
+}
 async function bcRetryFailed(id) {
   const b = (bcHist || []).find((x) => x.id === id);
   if (!b || !b.failures.length || bcBusy) return;
