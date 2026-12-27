@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-shared.js — s42
+   tehfiz-shared.js — s44
    Loaded by BOTH apps (teacher /app/teacher/, viewer /app/student/) before
    their own scripts, from /app/shared/tehfiz-shared.js?v=<version>.
 
@@ -18,7 +18,7 @@
    · Nothing here may run against the page at load time: this file runs in the
      <head>, before <body> exists. Declarations and pure tables only.
    ═══════════════════════════════════════════════════════════════════════ */
-const TEHFIZ_SHARED_VERSION = 's42';
+const TEHFIZ_SHARED_VERSION = 's44';
 
 /* s35 (Emad): a mouse drag that starts inside a window (selecting a code in its
    field, say) and ends outside it is not a click outside. The browser reports
@@ -2567,7 +2567,7 @@ window.TehfizMushaf = (function(){
       first.parentNode.insertBefore(box, first);
     }
     const r = api.rows('vc-btn tz-vseg');
-    box.innerHTML = `<div class="view-controls"><span class="tzh-vp-l">MUSHAF</span><div class="tz-vseg-row" role="group" aria-label="Mushaf">${r.mushaf}</div></div>` +
+    box.innerHTML = `<div class="view-controls"><span class="tzh-vp-l">MUSHAF</span><div class="tz-vseg-row" role="group" aria-label="Mushaf">${r.mushaf}</div>${window.TehfizHeader && TehfizHeader.gearHtml ? TehfizHeader.gearHtml() : ''}</div>` +
       (r.lines ? `<div class="view-controls"><span class="tzh-vp-l">LINES</span><div class="tz-vseg-row" role="group" aria-label="Lines on a page">${r.lines}</div></div>` : '') +
       (r.note ? `<p class="mz-note"></p>` : '');
     if(r.note) box.querySelector('.mz-note').textContent = r.note;
@@ -2604,16 +2604,9 @@ function mushafBufferBlock(pg, heightPx, halfDeficitLines){
 // buffer panel below fills that visual gap so every page reads as the same height.
 const STANDARD_LINES_PER_PAGE = 15;
 
-const MSL_LINE_HEIGHT_EM = 2.55;
-/* s7: Line spacing (TehfizLines). "As printed" keeps 2.55em, the proportions of
-   the printed Madinah page and what paper always uses; "Compact" sets 2.2em,
-   measured 26 Oct to leave about .45em between the tallest marks of adjacent
-   lines. CSS reads --msl-h; every height calculation asks mslLineEm(). */
-const MSL_LINE_HEIGHT_COMPACT_EM = 2.2;
-function mslLineEm(){
-  return document.documentElement.getAttribute('data-tz-lines') === 'compact'
-    ? MSL_LINE_HEIGHT_COMPACT_EM : MSL_LINE_HEIGHT_EM;
-}
+/* Height of a mushaf line in em (TehfizLines, s43). CSS reads the same number
+   as --msl-h; every height calculation asks mslLineEm(). */
+function mslLineEm(){ return window.TehfizLines ? TehfizLines.em() : 2.1; }
 
 function mushafPageHeader(pg,juzNum,vv){
   const pageJuz=mzJuzOfPage(pg);
@@ -4425,56 +4418,81 @@ function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace
 })();
 
 /* ═══ TehfizLines ═══════════════════════════════════════════════════════
-   Line spacing (s7): 'printed' (default — the printed page's proportions,
-   2.55em lines) or 'compact' (2.2em, about 13% shorter pages; measured to keep
-   the tallest marks of adjacent lines apart). Storage key
-   'tehfiz_line_spacing', shared by both apps. Applied as
-   <html data-tz-lines="compact"> (absent = as printed); CSS reads --msl-h and
-   the Islimi frame switches to the copy drawn for the shorter page (ornament
-   o2). Paper always prints as printed (TehfizPrint). DOM: #lineSpacingChoice. */
+   Line spacing: the height of a mushaf line in em, on a slider (s43).
+   PRINT is the printed page's own spacing. Measured 27 Dec 2026 on eleven
+   pages of the 1421H Madinah print (the scan QUL proofreads against): line to
+   line is 0.111 to 0.112 of the text's width on every one, which is 2.1em
+   here. A photo of the 16-line Taj print gives the same 2.1.
+   Storage key 'tehfiz_line_spacing', shared by both apps: a number, or one of
+   the two names used before s43, 'compact' (2.2) and 'printed' (2.55, which had
+   that name without having been measured). Nothing stored = PRINT.
+   Applied as --msl-h on <html>, and data-tz-lines="compact" when the Islimi
+   border drawn for the shorter page is the nearer one. Paper keeps 2.55em, so
+   printed reports stay as they were (TehfizPrint).
+   Sliders are any .tz-ls element (row()): View, the phone's menu, Settings. */
 (function(){
-  var KEY = 'tehfiz_line_spacing';
-  var OPTS = [
-    { id:'printed', name:'As printed', note:'The printed page' },
-    { id:'compact', name:'Compact',    note:'About 13% shorter pages' }
-  ];
-  var printing = false;
-  function valid(id){ return OPTS.some(function(o){ return o.id === id; }); }
+  var KEY = 'tehfiz_line_spacing', PRINT = 2.1, MIN = 2, MAX = 2.6, PAPER = 2.55, OLD = { compact:2.2, printed:2.55 };
+  var printing = false, live = null, anchor = null, frame = 0, done = 0;
   function get(){
     var v = null;
     try { v = localStorage.getItem(KEY); } catch(e) {}
-    return valid(v) ? v : 'printed';
+    v = OLD[v] || parseFloat(v);
+    return v >= MIN && v <= MAX ? v : PRINT;
   }
-  function apply(id){
-    if (id === 'compact' && !printing) document.documentElement.setAttribute('data-tz-lines', 'compact');
-    else document.documentElement.removeAttribute('data-tz-lines');
+  function em(){ return printing ? PAPER : live || get(); }
+  function apply(){
+    var d = document.documentElement, v = em();
+    d.style.setProperty('--msl-h', v + 'em');
+    if (v < 2.38) d.setAttribute('data-tz-lines', 'compact'); else d.removeAttribute('data-tz-lines');
   }
-  function set(id){
-    if (!valid(id)) return;
-    var a = _tzCaptureWordAnchor();
-    try { localStorage.setItem(KEY, id); } catch(e) {}
-    apply(id); render();
-    _tzRelayoutMushaf(a);
+  function sync(){
+    var v = live || get();
+    document.querySelectorAll('.tz-ls').forEach(function(el){
+      var r = el.querySelector('input'), b = el.querySelector('button');
+      if (+r.value !== v) r.value = v;
+      r.setAttribute('aria-valuetext', v === PRINT ? 'As printed' : Math.abs(Math.round((v / PRINT - 1) * 100)) + '% ' + (v < PRINT ? 'closer' : 'wider') + ' than the print');
+      b.setAttribute('aria-pressed', v === PRINT);
+    });
+  }
+  /* While the thumb moves: one relayout a frame, always back to the word that
+     was at the top when it was picked up. Saved when it is let go. */
+  function show(v){
+    if (!anchor) anchor = _tzCaptureWordAnchor();
+    live = Math.min(MAX, Math.max(MIN, Math.round(v * 100) / 100));
+    sync();
+    if (!frame) frame = requestAnimationFrame(function(){ frame = 0; apply(); _tzRelayoutMushaf(anchor); });
+    clearTimeout(done);
+    done = setTimeout(save, 600);
+  }
+  function save(){
+    clearTimeout(done);
+    if (live === null) return;
+    try { localStorage.setItem(KEY, String(live)); } catch(e) {}
+    live = null;
+    (function rest(){ if (frame) setTimeout(rest, 50); else setTimeout(function(){ if (live === null && !frame) anchor = null; }, 120); })();
+  }
+  function row(btn){
+    var v = live || get();
+    return '<span class="tz-ls"><input type="range" min="' + MIN + '" max="' + MAX + '" step="0.05" value="' + v + '" list="tzLsMark" aria-label="Line spacing"' +
+      ' title="Space between the lines"><button type="button" class="' + btn + '" aria-pressed="' + (v === PRINT) + '" title="The spacing of the printed page">As printed</button></span>';
   }
   function render(){
-    var el = document.getElementById('lineSpacingChoice');
-    if (!el) return;
-    var cur = get();
-    el.innerHTML = OPTS.map(function(o){
-      return '<button type="button" class="tz-theme-opt tz-lines-opt' + (o.id === cur ? ' on' : '') + '" data-tzl="' + o.id + '"' +
-        ' aria-pressed="' + (o.id === cur) + '"><span class="tz-lines-sw ' + o.id + '"></span>' +
-        '<span class="tz-theme-name">' + o.name + '<small>' + o.note + '</small></span></button>';
-    }).join('');
+    if (!document.getElementById('tzLsMark')) document.body.insertAdjacentHTML('beforeend', '<datalist id="tzLsMark"><option value="' + PRINT + '"></option></datalist>');
+    var v = document.getElementById('viewPagesChoice'), box = v && v.closest('.view-controls');
+    if (box && !document.getElementById('linesControls'))
+      box.insertAdjacentHTML('beforebegin', '<div class="view-controls" id="linesControls"><span class="tzh-vp-l">LINE SPACING</span>' + row('vc-btn') + '</div>');
+    var st = document.getElementById('lineSpacingChoice');
+    if (st && !st.firstChild) st.innerHTML = row('vc-btn');
+    sync();
   }
-  function forPrint(on){ printing = !!on; apply(get()); }
-  document.addEventListener('click', function(e){
-    var b = e.target.closest && e.target.closest('.tz-lines-opt');
-    if (b && b.dataset.tzl) set(b.dataset.tzl);
-  });
-  window.addEventListener('storage', function(e){ if (e.key === KEY) { apply(get()); render(); _tzRelayoutMushaf(null); } });
-  apply(get());
+  function forPrint(on){ printing = !!on; apply(); }
+  document.addEventListener('input', function(e){ if (e.target.closest && e.target.closest('.tz-ls')) show(+e.target.value); });
+  document.addEventListener('change', function(e){ if (e.target.closest && e.target.closest('.tz-ls')) save(); });
+  document.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('.tz-ls button')) { show(PRINT); save(); } });
+  window.addEventListener('storage', function(e){ if (e.key === KEY) { apply(); sync(); _tzRelayoutMushaf(null); } });
+  window.TehfizLines = { get:get, em:em, row:row, render:render, forPrint:forPrint };
+  apply();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
-  window.TehfizLines = { get:get, set:set, render:render, forPrint:forPrint };
 })();
 
 /* ═══ TehfizClock ═══════════════════════════════════════════════════════
@@ -4518,6 +4536,7 @@ function _tzRelayoutMushaf(anchor){
   if (typeof applyMushafZoomToDOM !== 'function' || typeof computeMushafZoomMetrics !== 'function') return;
   if (!document.getElementById('pageContent')) return;
   applyMushafZoomToDOM(computeMushafZoomMetrics());
+  window.dispatchEvent(new Event('tehfiz-relayout'));   // s44: spot numbers and past mistakes are drawn again
   if (anchor) requestAnimationFrame(function(){ requestAnimationFrame(function(){ _tzRestoreWordAnchor(anchor); }); });
 }
 /* The reader's place as the first word whose top is in view, and how far
@@ -4566,9 +4585,17 @@ function _tzRestoreWordAnchor(a){
     if (window.TehfizMode && TehfizMode.printLight) TehfizMode.printLight(false);
     if (window.TehfizPageStyle) TehfizPageStyle.forPrint(false);
     if (window.TehfizLines) TehfizLines.forPrint(false);
-    _tzRelayoutMushaf(anchor);
+    var a = back = anchor;
+    _tzRelayoutMushaf(a);
     anchor = null;
   }
+  /* s44: some browsers say the print is over, or that the window has a new size,
+     while the page is still in its print clothes and the mushaf is hidden. It
+     was then sized to nothing. Size it again once the screen is back. */
+  var back = null, paper = window.matchMedia && matchMedia('print');
+  if (paper && paper.addEventListener) paper.addEventListener('change', function(e){
+    if (!e.matches && !on) requestAnimationFrame(function(){ _tzRelayoutMushaf(back); back = null; });
+  });
   window.addEventListener('beforeprint', begin);
   window.addEventListener('afterprint', end);
   ['pointerdown', 'keydown'].forEach(function(t){

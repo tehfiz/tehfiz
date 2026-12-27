@@ -9,22 +9,22 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_500"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_503"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
 (function(){try{var d=document.documentElement,t=localStorage.getItem('tehfiz_theme'),m=localStorage.getItem('tehfiz_mode');
 if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
 if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
-<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s32">
-<script src="/app/shared/tehfiz-shared.js?v=s42"></script>
+<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s34">
+<script src="/app/shared/tehfiz-shared.js?v=s44"></script>
 <!-- v4_374: the progress report, shared with the viewer, runs here too (TehfizProgress, progress.js). -->
 <script src="/app/shared/tehfiz-report.js?v=rp11"></script>
 <!-- v4_469: before anything reads a teacher's things on this device -->
 <script src="/app/teacher/teacher-space.js?v=sp4"></script>
 <script src="/app/teacher/lesson-store.js?v=ls2"></script>
-<script src="/app/shared/tehfiz-ornament.js?v=o3"></script>
-<script src="/app/shared/tehfiz-header.js?v=h21"></script>
+<script src="/app/shared/tehfiz-ornament.js?v=o4"></script>
+<script src="/app/shared/tehfiz-header.js?v=h23"></script>
 <script src="/app/shared/tehfiz-callink.js?v=cl2"></script>
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
 <script src="/app/shared/tehfiz-cloud.js?v=c2"></script>
@@ -564,7 +564,7 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
      rule is reset to nothing and no underline ever appears — which is exactly
      what happened. The id selector outranks it. */
   /* Full-line stroke. Drawn as a pseudo-element rather than a background on
-     .msl: the line box is 2.55em tall with its glyphs vertically centred, so a
+     .msl: the line box is --msl-h tall with its glyphs vertically centred, so a
      bottom-pinned background would sit well below the text. Positioning from
      the centre puts it just under the glyphs, at the same height as the
      per-word underline on partial lines. */
@@ -598,7 +598,7 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
   display: flex;
   direction: rtl;
   width: 100%;
-  height: var(--msl-h, 2.55em);   /* Line spacing: TehfizLines, shared css s8 */
+  height: var(--msl-h, 2.1em);   /* Line spacing: TehfizLines, shared css s8 */
   align-items: center;
   overflow: visible;
   white-space: nowrap;
@@ -2674,7 +2674,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_500';
+const APP_VERSION = 'v4_503';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -4765,9 +4765,9 @@ function _updateInfiniteScrollTriggers() {
   _infiniteScrollObserver = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
-        if (entry.target.dataset.triggerType === 'prepend' && minJuz > 1) {
+        if (entry.target.dataset.triggerType === 'prepend' && minJuz > 1 && !_activeJuzs.includes(minJuz - 1)) {
           loadJuz(minJuz - 1, 'prepend');
-        } else if (entry.target.dataset.triggerType === 'append' && maxJuz < 30) {
+        } else if (entry.target.dataset.triggerType === 'append' && maxJuz < 30 && !_activeJuzs.includes(maxJuz + 1)) {
           loadJuz(maxJuz + 1, 'append');
         }
       }
@@ -4778,21 +4778,16 @@ function _updateInfiniteScrollTriggers() {
     threshold: 0
   });
 
-  // Find prepend trigger: 2nd page of minJuz
-  const minJuzStartPage = mzJuzPages()[minJuz-1];
-  const prependTriggerEl = document.getElementById(`pg-${minJuzStartPage + 1}`) || document.getElementById(`pg-${minJuzStartPage}`);
-  if (prependTriggerEl) {
-    prependTriggerEl.dataset.triggerType = 'prepend';
-    _infiniteScrollObserver.observe(prependTriggerEl);
-  }
-
-  // Find append trigger: 2nd to last page of maxJuz
-  const maxJuzEndPage = mzJuzEnd(maxJuz);
-  const appendTriggerEl = document.getElementById(`pg-${maxJuzEndPage - 1}`) || document.getElementById(`pg-${maxJuzEndPage}`);
-  if (appendTriggerEl) {
-    appendTriggerEl.dataset.triggerType = 'append';
-    _infiniteScrollObserver.observe(appendTriggerEl);
-  }
+  // The first two pages bring the juz before, the last two the juz after. v4_503:
+  // both of them; a jump straight to the last ayahs of a juz, where a page is
+  // taller than the screen, never touched the page before it.
+  const minJuzStartPage = mzJuzPages()[minJuz-1], maxJuzEndPage = mzJuzEnd(maxJuz);
+  [[minJuzStartPage, 'prepend'], [minJuzStartPage + 1, 'prepend'], [maxJuzEndPage - 1, 'append'], [maxJuzEndPage, 'append']].forEach(([p, type]) => {
+    const el = document.getElementById(`pg-${p}`);
+    if (!el) return;
+    el.dataset.triggerType = type;
+    _infiniteScrollObserver.observe(el);
+  });
 }
 
 // ── VIRTUALIZED MUSHAF RENDERER ──────────────────────────────────
@@ -4831,7 +4826,7 @@ function _renderMushafVirtualized(contentEl, pageHtmlChunks, qcPages, pageMap, j
     }
 
     // Estimate page height so layout is stable before upgrade
-    // Standard mushaf page: ~15 lines × 2.55em at 26px font ≈ 450px + header/footer
+    // Standard mushaf page: ~15 lines of --msl-h at 26px font ≈ 450px + header/footer
     // Width must track the CURRENT zoom level — otherwise placeholders render at the
     // CSS default (680px) regardless of how far the user has zoomed out/in.
     const _placeholderWidth = computeMushafZoomMetrics().width;
@@ -5037,7 +5032,7 @@ async function jumpToPageFromInput(val) {
 
     const panelRect = panel.getBoundingClientRect();
     const tRect = target.getBoundingClientRect();
-    const targetTop = panel.scrollTop + (tRect.top - panelRect.top) - 16;
+    const targetTop = panel.scrollTop + (tRect.top - panelRect.top) - 16 - (parseFloat(getComputedStyle(panel).scrollPaddingTop) || 0);
     const dist = Math.abs(panel.scrollTop - targetTop);
 
     if(dist > 4){
@@ -5068,11 +5063,11 @@ async function jumpToPageFromInput(val) {
 // ═══════════════════════════════════════════════════════════════════
 // NAVIGATE TO A VERSE — works from any view
 // ═══════════════════════════════════════════════════════════════════
-async function navigateToVerse(surah, ayah, wordPos, onSettled) {
+async function navigateToVerse(surah, ayah, wordPos, onSettled, keepPanel) {
   _autoScrollHoldForJump(2500);
   // On mobile: close the sidebar first so the quran panel is visible,
   // then wait for the slide-out transition before scrolling.
-  if(isMobile()){
+  if(isMobile() && !keepPanel){
     const wasOpen = document.getElementById('trackerPanel')?.classList.contains('panel-open');
     if(wasOpen){
       closeMobilePanel();
@@ -5117,7 +5112,7 @@ async function navigateToVerse(surah, ayah, wordPos, onSettled) {
       // v4_406: one smooth scroll, not a new one every frame. Restarting it
       // each frame kept it at the slow start of its curve, so a long jump
       // crawled (seconds) and could run out of time before arriving.
-      let issuedTop = null, issuedAt = 0, didLeap = false;
+      let issuedTop = null, issuedAt = 0, didLeap = false, movedAt = 0;
 
       function pollForWord(){
         _autoScrollHoldForJump();
@@ -5178,7 +5173,7 @@ async function navigateToVerse(surah, ayah, wordPos, onSettled) {
         }
 
         const anchorTopInPanel = anchorTop - panelRect.top + panel.scrollTop;
-        const targetScrollTop = Math.max(0, anchorTopInPanel - 24);
+        const targetScrollTop = Math.max(0, anchorTopInPanel - 24 - (parseFloat(getComputedStyle(panel).scrollPaddingTop) || 0));   // v4_503: below the practice bar
         const dist = Math.abs(panel.scrollTop - targetScrollTop);
 
         // Not there yet. A long way off: go most of the way at once, then glide
@@ -5186,12 +5181,13 @@ async function navigateToVerse(surah, ayah, wordPos, onSettled) {
         // moved (pages still arriving) or it has stalled; after 3 s, snap.
         if(dist > 4){
           const now = Date.now(), h = panel.clientHeight || 600;
+          if(Math.abs(panel.scrollTop - lastScrollTop) >= 1) movedAt = now;
           if(!didLeap && dist > h * 1.5){
             didLeap = true;
             panel.scrollTop = targetScrollTop + (panel.scrollTop < targetScrollTop ? -h * 0.5 : h * 0.5);
             issuedTop = null;
           }
-          if(issuedTop == null || Math.abs(issuedTop - targetScrollTop) > 30 || now - issuedAt > 900){
+          if(issuedTop == null || Math.abs(issuedTop - targetScrollTop) > 30 || now - issuedAt > 900 || (now - issuedAt > 150 && now - movedAt > 150)){
             panel.scrollTo({top: targetScrollTop, behavior: now - started > 3000 ? 'auto' : 'smooth'});
             issuedTop = targetScrollTop; issuedAt = now;
           }
@@ -9050,11 +9046,8 @@ async function loadSessionIntoEditor(sess){
     const sel=document.getElementById('juzSel');if(sel) sel.value=juzNum;
     await loadJuz(juzNum);
     reApplyHighlights();
-    if(firstM) setTimeout(()=>{
-      const el=document.getElementById(`vb-${firstM.surah}-${firstM.ayah}`);
-      if(el) el.scrollIntoView({behavior:'smooth',block:'center'});
-      else { const w=document.querySelector(`.word-btn[data-surah="${firstM.surah}"][data-ayah="${firstM.ayah}"]`); if(w) w.scrollIntoView({behavior:'smooth',block:'center'}); }
-    }, 500);
+    // v4_503: to the first mistake, as everywhere else (this looked for a view that is gone).
+    if(firstM) navigateToVerse(firstM.surah, firstM.ayah, firstM.wordPos || null, null, true);
   
     
   renderMistakesList();updateStats();
@@ -9535,6 +9528,10 @@ async function printReport(mode){
           c.removeAttribute('id');
           c.style.transform = '';
           c.style.marginBottom = '';
+          // v4_503: what the live lesson draws on the page (past mistakes, spot
+          // numbers) is not part of the report, and its places are the screen's.
+          c.querySelectorAll('.pm-span-box,.pm-span-n,.spot-gutter-wrap').forEach(x => x.remove());
+          c.querySelectorAll('[data-pm]').forEach(x => { x.removeAttribute('data-pm'); x.classList.remove('pm-past', 'pm-in'); });
 
           // Only spot sheets get the range tint. The live gutter is not reused:
           // it is absolutely positioned against the current scroll layout (stale
@@ -12088,6 +12085,7 @@ function setupGutterRedrawHooks(){
   const panel=document.getElementById('pageContent');
   panel?.addEventListener('scroll', scheduleGutterRedraw, {passive:true});
   window.addEventListener('resize', scheduleGutterRedraw);
+  window.addEventListener('tehfiz-relayout', scheduleGutterRedraw);   // v4_503: line spacing, page style
   // Fonts resolve asynchronously and shift every line they touch.
   document.fonts?.addEventListener?.('loadingdone', scheduleGutterRedraw);
 }
@@ -13060,8 +13058,8 @@ document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>
     </div>
 <div class="edit-form-group" style="border-top:.5px solid var(--border);padding-top:10px;margin-top:4px;">
       <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:6px;font-weight:600;">Line spacing</label>
-      <div class="tz-theme-choice" id="lineSpacingChoice"></div>
-      <div style="font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.5;">Compact sets the lines closer, so more of the page fits on screen. The words on each line never change. Printing always uses As printed.</div>
+      <div id="lineSpacingChoice"></div>
+      <div style="font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.5;">As printed is the spacing measured on the printed Madinah mushaf. Closer lines fit more of the page on screen. The words on each line never change, and pages you print keep their own spacing. Also under View.</div>
     </div>
 <div class="edit-form-group" style="border-top:.5px solid var(--border);padding-top:10px;margin-top:4px;">
       <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:6px;font-weight:600;">Clock</label>
@@ -20059,21 +20057,21 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/shared/tehfiz-time.js?v=t5"></script>
 <script src="/app/shared/tehfiz-range.js?v=r8"></script>
 <script src="/app/teacher/progress.js?v=g7"></script>
-<script src="/app/teacher/past.js?v=pm18"></script>
+<script src="/app/teacher/past.js?v=pm20"></script>
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
 <script src="/app/teacher/profile.js?v=p36"></script>
 <script src="/app/teacher/learners.js?v=lr7"></script>
 <script src="/app/teacher/insights.js?v=in7"></script>
 <script src="/app/teacher/manage.js?v=mg2"></script>
 <script src="/app/shared/tehfiz-account.js?v=a8"></script>
-<script src="/app/teacher/account-tab.js?v=tat5"></script>
+<script src="/app/teacher/account-tab.js?v=tat6"></script>
 <script src="/app/teacher/range-picker.js?v=rg7"></script>
 <script src="/app/teacher/lesson-editor.js?v=le11"></script>
 <script src="/app/teacher/calendar.js?v=c11"></script>
 <script src="/app/teacher/remind.js?v=r3"></script>
-<script src="/app/teacher/tz-converter.js?v=tc3"></script>
+<script src="/app/teacher/tz-converter.js?v=tc4"></script>
 <script src="/app/teacher/grades.js?v=g5"></script>
-<script src="/app/teacher/name-sync.js?v=n7"></script>
+<script src="/app/teacher/name-sync.js?v=n8"></script>
 <script src="/app/teacher/lesson-live.js?v=ll2"></script>
 <!-- v4_474: settings, records and unsent lessons on all the teacher's devices -->
 <script src="/app/teacher/cloud-keys.js?v=ck3"></script>

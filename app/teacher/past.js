@@ -85,7 +85,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'pm18';
+const VERSION = 'pm20';
 const KEY = 'tehfiz_past';
 const E = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -267,11 +267,12 @@ function drawBoxes(full) {
         if (L) { L.left = Math.min(L.left, r2.left); L.right = Math.max(L.right, r2.right); L.top = Math.min(L.top, r2.top); L.bottom = Math.max(L.bottom, r2.bottom); L.els.push(el); }
         else lines.push({ left: r2.left, right: r2.right, top: r2.top, bottom: r2.bottom, els: [el] });
       });
-      if (lines.length) todo.push({ k, sp, words, host, hr, sl: host.scrollLeft, st: host.scrollTop, lines, had });
+      const ln = words[0].closest('.msl');   // pm19: how far down the next line's words are
+      if (lines.length) todo.push({ room: ln ? ln.offsetHeight - words[0].offsetHeight : 99, k, sp, words, host, hr, sl: host.scrollLeft, st: host.scrollTop, lines, had });
     });
   });
   // write
-  todo.forEach(({ k, sp, words, host, hr, sl, st, lines, had }) => {
+  todo.forEach(({ room, k, sp, words, host, hr, sl, st, lines, had }) => {
     if (had) had.forEach((el) => el.remove());
     const made = [];
     const col = colOf(sp.worst), head = words.find((el) => +el.dataset.pos === sp.a) || words[0];
@@ -290,7 +291,9 @@ function drawBoxes(full) {
         const n = document.createElement('span');
         n.className = 'pm-span-n'; n.textContent = sp.lessons.size;
         // pm8: past the box's bottom-left corner, mostly outside it.
-        n.style.cssText = 'left:' + (x - 13) + 'px;top:' + (y + bh - 4) + 'px;--pm-c:' + col;
+        // pm19: where the lines stand close it is smaller and higher, clear of the words below.
+        const d = Math.max(12, Math.min(17, Math.round(room * .72)));
+        n.style.cssText = 'left:' + (x - d + 4) + 'px;top:' + Math.min(y + bh - 4, y + bh - 3 + room * .62 - d) + 'px;--pm-c:' + col + ';--pm-d:' + d + 'px';
         n.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); pop(head, sp); });
         host.appendChild(n); made.push(n);
       }
@@ -325,6 +328,8 @@ function steady(fn, ms) {
   };
 }
 const repaint = steady(() => paint(), 150);
+/* pm20: a new line spacing or page style moves the words without a scroll. */
+window.addEventListener('tehfiz-relayout', steady(() => { if (opt.on && spans.size) drawBoxes(); }, 120));
 /* pm14: add the marks of pages that have come into view, on the next frame
    and at most every 300 ms; nothing is measured on pages already done. */
 let moreF = 0;
@@ -452,7 +457,7 @@ function bar() {
   document.querySelectorAll('.pm-box').forEach((b) => { b.innerHTML = controlsHTML(); });
   const v = document.getElementById('pmView');
   if (v) {
-    v.innerHTML = `<label title="Show past mistakes (P)"><span>Past mistakes</span><input type="checkbox" class="pm-on" ${opt.on ? 'checked' : ''}></label><button type="button" class="vc-btn" data-pm-set title="Past mistakes settings">Settings ›</button>` +
+    v.innerHTML = `<label title="Show past mistakes (P)"><span>Past mistakes</span><input type="checkbox" class="pm-on" ${opt.on ? 'checked' : ''}></label>${TehfizHeader.gearHtml('vc-btn', 'data-pm-set', 'Past mistakes settings')}` +
       (opt.on ? `<span class="pm-v-s">${status()}</span>` : '');
   }
 }
@@ -571,8 +576,8 @@ css.textContent = `
 .pm-span-box{position:absolute;pointer-events:none;z-index:-1;border-radius:8px;
   color:color-mix(in srgb,var(--pm-c,var(--ink)) 85%,transparent);background:color-mix(in srgb,var(--pm-c,var(--ink)) 5%,transparent);}
 .pm-span-box svg{display:block;overflow:visible;}
-.pm-span-n{position:absolute;z-index:4;opacity:.4;transition:opacity .15s;min-width:10px;height:14px;padding:0 3px;pointer-events:auto;cursor:pointer;
-  font:600 10px/14px 'IBM Plex Mono',monospace;color:var(--pm-c,var(--ink));background:var(--surface,#fff);
+.pm-span-n{position:absolute;z-index:4;opacity:.4;transition:opacity .15s;box-sizing:border-box;min-width:var(--pm-d,17px);height:var(--pm-d,17px);padding:0 calc(var(--pm-d,17px)*.18);pointer-events:auto;cursor:pointer;
+  font:600 calc(var(--pm-d,17px)*.6)/calc(var(--pm-d,17px) - 3px) 'IBM Plex Mono',monospace;color:var(--pm-c,var(--ink));background:var(--surface,#fff);
   border:1.5px solid var(--pm-c,var(--ink));border-radius:9px;text-align:center;direction:ltr;}
 .pm-span-n:hover,.pm-span-n:focus-visible{opacity:1;}
 .pm-past::after{content:attr(data-pm);position:absolute;bottom:-13px;left:-11px;min-width:12px;height:16px;padding:0 4px;

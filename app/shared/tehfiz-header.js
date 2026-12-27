@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-header.js — TehfizHeader — h21
-   Loaded by both apps from /app/shared/tehfiz-header.js?v=h21, after
+   tehfiz-header.js — TehfizHeader — h23
+   Loaded by both apps from /app/shared/tehfiz-header.js?v=h23, after
    tehfiz-shared.js. Styles live in tehfiz-shared.css under .tzh-.
 
    h19 (27 Dec): the phone menu's Pages is one row (one page, two pages, continuous).
@@ -53,7 +53,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_HEADER_VERSION = 'h21';
+const TEHFIZ_HEADER_VERSION = 'h23';
 /* h9: a 'rotation' icon, for Menu → Revision rotation in the teacher app. */
 /* h8: flash(text, {tour}) — a small note under the Menu button that goes by
    itself. It replaces the sign-in panels both apps used to open on their
@@ -82,10 +82,11 @@ const ICONS = {
   admin:    '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   invoices: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-  clock:    '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',   // h21: Student times
+  clock:    '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',   // h22: Student times
   rotation: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',   // h9: Revision rotation
   journey:  '<path d="M4 19c4 0 4-6 8-6s4-6 8-6"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="7" r="1.5"/>',
   import:   '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  gear:     '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',   // h23
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
   help:     '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
   tour:     '<path d="M3 11l18-8-8 18-2-8z"/>',
@@ -252,11 +253,12 @@ function menuHtml() {
   '</div>';
 
   const view = compact() ? sep +
-    '<div class="tzh-mlabel">View</div>' +
+    '<div class="tzh-mlabel tzh-mlabel-row"><span>View</span>' + ($('pageStyleChoice') ? gearHtml('tzh-step') : '') + '</div>' +
     '<div class="tzh-mrow"><span>Text size</span>' +
       '<button class="tzh-step" type="button" data-tzh="zoom" data-d="-1" aria-label="Smaller">−</button>' +
       '<button class="tzh-step" type="button" data-tzh="zoom" data-d="1" aria-label="Larger">+</button>' +
       '<button class="tzh-step tzh-step-w" type="button" data-tzh="fit">Fit</button></div>' +
+    (window.TehfizLines && $('viewPagesChoice') ? '<div class="tzh-mrow"><span>Line spacing</span>' + TehfizLines.row('tzh-step tzh-step-w tzh-seg') + '</div>' : '') +
     (autoscrollOn()
       ? '<div class="tzh-mrow"><span>Auto-scroll speed</span>' +
           '<button class="tzh-step" type="button" data-tzh="speed" data-d="-1" aria-label="Slower">−</button>' +
@@ -347,6 +349,20 @@ function closeView() {
   if (pop) pop.hidden = true;
   if (btn) btn.setAttribute('aria-expanded', 'false');
 }
+/* h23: the settings wheel in View. It opens Settings → Display at the page's
+   own settings (page style, side by side, line spacing). */
+function gearHtml(cls, attr, label) {
+  const l = label || 'Mushaf and display settings';
+  return '<button type="button" class="' + (cls || 'vc-btn') + ' tzh-gear" ' + (attr || 'data-tzh-display') + ' title="' + l + '" aria-label="' + l + '">' + icon('gear', 17) + '</button>';
+}
+function openDisplay() {
+  closeView(); closeMenu();
+  if (window.TehfizLearner && TehfizLearner.openSettingsOn) TehfizLearner.openSettingsOn('display');
+  else { openSettings(); if (typeof switchSetTab === 'function') switchSetTab('display'); }
+  const at = $('pageStyleChoice');
+  if (at) requestAnimationFrame(() => at.parentElement.scrollIntoView({ block: 'start' }));
+}
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-tzh-display]')) openDisplay(); });
 function toggleView() { if (viewOpen) closeView(); else openView(); }
 
 /* ── position ───────────────────────────────────────────────────────────── */
@@ -726,7 +742,7 @@ function init(c) {
 }
 
 window.TehfizHeader = {
-  init, toggleMenu, openMenu, closeMenu, refreshMenu, toggleView, closeView,
+  init, toggleMenu, openMenu, closeMenu, refreshMenu, toggleView, closeView, gearHtml, openDisplay,
   openGoto, closeGoto, stepPage, goVerse, syncPosition, icon, flash, unflash,
   isOpen: () => menuOpen || viewOpen || gotoOpen,
   fit: fitBar,

@@ -8,18 +8,18 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v1_300"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v1_302"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
 (function(){try{var d=document.documentElement,t=localStorage.getItem('tehfiz_theme'),m=localStorage.getItem('tehfiz_mode');
 if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
 if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
-<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s32">
-<script src="/app/shared/tehfiz-shared.js?v=s42"></script>
+<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s34">
+<script src="/app/shared/tehfiz-shared.js?v=s44"></script>
 <script src="/app/shared/tehfiz-report.js?v=rp11"></script>
-<script src="/app/shared/tehfiz-ornament.js?v=o3"></script>
-<script src="/app/shared/tehfiz-header.js?v=h20"></script>
+<script src="/app/shared/tehfiz-ornament.js?v=o4"></script>
+<script src="/app/shared/tehfiz-header.js?v=h23"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <script src="/app/shared/tehfiz-callink.js?v=cl2"></script>
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
@@ -304,7 +304,7 @@ body.hint-welcome .hint-tour-btn{display:inline-block;}
   margin:10px 24px 10px 48px;
 }
 /* Each mushaf line */
-.msl{display:flex;direction:rtl;width:100%;height:var(--msl-h,2.55em);align-items:center;overflow:visible;white-space:nowrap;flex-shrink:0;}
+.msl{display:flex;direction:rtl;width:100%;height:var(--msl-h,2.1em);align-items:center;overflow:visible;white-space:nowrap;flex-shrink:0;}
 .msl-text{justify-content:space-between;}
 .msl-text.msl-center{justify-content:center;gap:12px;}
 .msl-text.msl-single{justify-content:flex-end;}
@@ -1519,8 +1519,8 @@ document.body.classList.add('tdy-on');document.getElementById('tdySeg').hidden=f
 
     <div style="border-top:.5px solid var(--border);padding-top:10px;margin-top:10px;">
       <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:6px;font-weight:600;">Line spacing</label>
-      <div class="tz-theme-choice" id="lineSpacingChoice"></div>
-      <div style="font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.5;">Compact sets the lines closer, so more of the page fits on screen. The words on each line never change. Printing always uses As printed.</div>
+      <div id="lineSpacingChoice"></div>
+      <div style="font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.5;">As printed is the spacing measured on the printed Madinah mushaf. Closer lines fit more of the page on screen. The words on each line never change, and pages you print keep their own spacing. Also under View.</div>
     </div>
 
     <div style="border-top:.5px solid var(--border);padding-top:10px;margin-top:10px;">
@@ -1851,7 +1851,7 @@ document.body.classList.add('tdy-on');document.getElementById('tdySeg').hidden=f
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v1_300';
+const APP_VERSION = 'v1_302';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz student viewer ' + APP_VERSION);
 
@@ -2590,7 +2590,7 @@ function _svScrollToPageWhenReady(pg){
 
     const panelRect = panel.getBoundingClientRect();
     const tRect = target.getBoundingClientRect();
-    const targetTop = panel.scrollTop + (tRect.top - panelRect.top) - 16;
+    const targetTop = panel.scrollTop + (tRect.top - panelRect.top) - 16 - (parseFloat(getComputedStyle(panel).scrollPaddingTop) || 0);
     const dist = Math.abs(panel.scrollTop - targetTop);
 
     if(dist > 4){
@@ -3213,22 +3213,22 @@ function _svUpdateInfiniteScrollTriggers(){
   _infiniteScrollObserver=new IntersectionObserver(entries=>{
     entries.forEach(entry=>{
       if(entry.isIntersecting){
-        if(entry.target.dataset.triggerType==='prepend'&&minJuz>1){
+        if(entry.target.dataset.triggerType==='prepend'&&minJuz>1&&!_activeJuzs.includes(minJuz-1)){
           loadJuz(minJuz-1,'prepend');
-        } else if(entry.target.dataset.triggerType==='append'&&maxJuz<30){
+        } else if(entry.target.dataset.triggerType==='append'&&maxJuz<30&&!_activeJuzs.includes(maxJuz+1)){
           loadJuz(maxJuz+1,'append');
         }
       }
     });
   },{root:contentEl,rootMargin:'200px',threshold:0});
-
-  const minJuzStartPage=mzJuzPages()[minJuz-1];
-  const prependTriggerEl=document.getElementById(`pg-${minJuzStartPage+1}`)||document.getElementById(`pg-${minJuzStartPage}`);
-  if(prependTriggerEl){prependTriggerEl.dataset.triggerType='prepend';_infiniteScrollObserver.observe(prependTriggerEl);}
-
-  const maxJuzEndPage=mzJuzEnd(maxJuz);
-  const appendTriggerEl=document.getElementById(`pg-${maxJuzEndPage-1}`)||document.getElementById(`pg-${maxJuzEndPage}`);
-  if(appendTriggerEl){appendTriggerEl.dataset.triggerType='append';_infiniteScrollObserver.observe(appendTriggerEl);}
+  // v1_302: the first two pages bring the juz before, the last two the juz after
+  // (a jump to the very end of a juz never touched the page before the last).
+  const p0=mzJuzPages()[minJuz-1],p1=mzJuzEnd(maxJuz);
+  [[p0,'prepend'],[p0+1,'prepend'],[p1-1,'append'],[p1,'append']].forEach(([p,type])=>{
+    const el=document.getElementById(`pg-${p}`);
+    if(!el) return;
+    el.dataset.triggerType=type;_infiniteScrollObserver.observe(el);
+  });
 }
 
 // ── STUDENT VIEWER: VIRTUALIZED RENDERER ─────────────────────────
@@ -3479,7 +3479,7 @@ function _scrollToVerse(surah, ayah, wordPos){
       }
 
       const anchorTopInPanel = anchorTop - pcRect.top + pc.scrollTop;
-      const targetScrollTop = Math.max(0, anchorTopInPanel - 24);
+      const targetScrollTop = Math.max(0, anchorTopInPanel - 24 - (parseFloat(getComputedStyle(pc).scrollPaddingTop) || 0));   // v1_302: below the practice bar
       const dist = Math.abs(pc.scrollTop - targetScrollTop);
 
       // Always scroll if not within tolerance — return and re-poll

@@ -1,11 +1,15 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   name-sync.js — TehfizNameSync — n7
-   Loaded by the teacher app from /app/teacher/name-sync.js?v=n7, after the
+   name-sync.js — TehfizNameSync — n8
+   Loaded by the teacher app from /app/teacher/name-sync.js?v=n8, after the
    TehfizSync module.
 
-   n4: when #tnsBox has the class tns-compact (the Students list, v4_349) it
-   is one line at the foot of the list: where the names are kept, with Why?
-   for the privacy note, and Turn on sync / Connect this device / Sync now.
+   It is one line: where the names and time zones are kept, when they last
+   synced, and Turn on sync / Connect this device / Sync now. n8: the line is in
+   three places: the foot of the Students list (#tnsBox), Student times
+   (data-tns-box="mini": the line and its one button) and Settings → Account
+   (data-tns-box="settings"), which also has "See what’s in your Drive": every
+   file Tehfiz has in the hidden folder, read from Google when it is opened and
+   only shown, never changed. Whoever draws a box calls render().
 
    Student names live only on the teacher's device; the Tehfiz server has no
    name column and never receives one. This optional feature keeps a copy of
@@ -49,14 +53,14 @@
      namespace      TehfizNameSync
      localStorage   tehfiz_names_*
      CSS classes    .tns-*
-     DOM            fills #tnsBox, which TehfizSync puts in the Students panel
+     DOM            fills #tnsBox and every [data-tns-box]
    Needs from TehfizSync: roster(), applyNames(), who(), isActive(), api(),
    googleClientId,
    and the 'tehfiz:names-changed' event it fires whenever it saves the roster.
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_NAMESYNC_VERSION = 'n7';
+const TEHFIZ_NAMESYNC_VERSION = 'n8';
 
 const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
 const FILE_NAME = 'tehfiz-student-names.json';
@@ -359,6 +363,7 @@ async function run() {
     const changedLocal = Object.keys(apply).length;
     if (Object.keys(applyZ).length && sync().applyTz) sync().applyTz(applyZ);
     if (changedLocal) sync().applyNames(apply);
+    if ((changedLocal || Object.keys(applyZ).length) && window.TehfizTzConv) window.TehfizTzConv.refresh();
     put(K.meta, meta);
     if (changedLocal || Object.keys(applyZ).length) resnap();   // these came from Drive: not new edits here
     const doc = { type: 'tehfiz-names', version: 1, updated: Date.now(), students: out };
@@ -453,7 +458,7 @@ function saveAsks() {
     delete a[sid];
   });
   put(K.base, base); put(K.meta, meta); put(K.asks, Object.keys(a).length ? a : null); put(K.dirty, '1');
-  if (Object.keys(names).length) { sync().applyNames(names); resnap(); }
+  if (Object.keys(names).length) { sync().applyNames(names); resnap(); if (window.TehfizTzConv) window.TehfizTzConv.refresh(); }
   askDlg.close();
   render();
   if (token()) run(); else requestToken(run);
@@ -474,6 +479,7 @@ async function removeFromDrive() {
 let acct = null;            // {on, at} for acctFor
 let acctFor = null;         // email it was read for
 let acctLoading = false;
+let acctTried = 0;          // n8: a read that failed is not tried again for half a minute
 
 function setLocal(on) {
   put(K.on, on ? '1' : null);
@@ -484,9 +490,10 @@ function canAsk() { const s = sync(); return !!(s && s.api && s.isActive && s.is
 
 async function pushFlag(on) {
   if (!canAsk()) return;
+  if (acct) acct = { ...acct, on: !!on };      // n8: what is on screen follows at once
   try {
     const r = await sync().api('/api/profile/name-sync', { method: 'PUT', body: { on: !!on } });
-    if (r && typeof r.on === 'boolean') { acct = r; const me = who(); acctFor = me ? me.email : null; }
+    if (r && typeof r.on === 'boolean') { acct = r; const me = who(); acctFor = me ? me.email : null; render(); }
   } catch {}            // best effort: the next sign-in reconciles
 }
 
@@ -494,12 +501,12 @@ async function pushFlag(on) {
 async function checkAccount() {
   const me = who();
   if (!me || !me.email || !canAsk()) return;
-  if (acctFor === me.email || acctLoading) return;
-  acctLoading = true;
+  if (acctFor === me.email || acctLoading || Date.now() - acctTried < 30000) return;
+  acctLoading = true; acctTried = Date.now();
   try {
     const r = await sync().api('/api/profile/name-sync');
     if (!r || typeof r.on !== 'boolean') return;
-    acct = r; acctFor = me.email;
+    acct = r; acctFor = me.email; acctTried = 0;
     const localAt = get(K.onAt, 0) || 0;
     if (isOn() && !r.on) {
       if (r.at && r.at > localAt) {
@@ -523,7 +530,8 @@ function offerWanted() {
 function paintBar() {
   let bar = $('tnsBar');
   let later = false; try { later = sessionStorage.getItem(SS_LATER) === '1'; } catch {}
-  const n = asksCount(), want = later ? '' : n ? 'ask' + n : offerWanted() ? 'offer' : '';
+  // Student times has the same button at the end of its list, which the bar would cover on a phone.
+  const n = asksCount(), want = later || (window.TehfizTzConv && window.TehfizTzConv.isOpen()) ? '' : n ? 'ask' + n : offerWanted() ? 'offer' : '';
   if (bar && bar.dataset.w !== want) { bar.remove(); bar = null; }
   if (!want || bar) return;
   bar = document.createElement('div');
@@ -537,105 +545,151 @@ function paintBar() {
   document.body.appendChild(bar);
 }
 
-/* ── UI (inside the Students panel) ─────────────────────────────────── */
+/* ── UI ─────────────────────────────────── */
 function setStatus(msg, err) { status = msg; statusErr = !!err; paintStatus(); }
 function paintStatus() {
-  const el = $('tnsStatus');
-  if (!el) return;
   const last = get(K.last, null);
-  el.textContent = status || (last ? 'Synced ' + ago(last.at) : '');
-  el.classList.toggle('tns-err', statusErr);
+  document.querySelectorAll('[data-tns-st]').forEach((el) => {
+    el.textContent = status || (isOn() && last ? 'Synced ' + ago(last.at) : '');
+    el.classList.toggle('tns-err', statusErr);
+  });
 }
 
 function render() {
   paintBar();
-  const box = $('tnsBox');
-  if (!box) return;
+  const boxes = document.querySelectorAll('#tnsBox,[data-tns-box]');
+  if (!boxes.length) return;
   const s = sync();
   const signed = s && s.isSignedIn && s.isSignedIn();
-  if (!signed) { box.innerHTML = ''; return; }
+  if (!signed) { boxes.forEach((b) => fill(b, '')); return; }
   checkAccount();
   /* The panel's "names are on this device only" warning is untrue while
      syncing is on, so it steps aside. */
   const warn = document.querySelector('#tsyBody .tsy-warnbox');
   if (warn) warn.hidden = isOn();
-  if (box.classList.contains('tns-compact')) { renderCompact(box); paintStatus(); loadGis(); return; }
-  if (!isOn() && acct && acct.on && acctFor === (who() || {}).email) {
-    box.innerHTML =
-      '<div class="tns-card">' +
-        '<div class="tns-h">Name sync is on for your account</div>' +
-        '<p class="tns-p">Your student names are kept in a private Tehfīz folder in <strong>your own Google Drive</strong>. ' +
-        'Connect this device to bring them here and keep it in step. Tehfīz’s server never receives them.</p>' +
-        '<div class="tns-row"><button type="button" class="tsy-btn tns-pri" data-tns="connect">Connect this device</button>' +
-        '<span class="tns-status" id="tnsStatus"></span></div>' +
-      '</div>';
-  } else if (!isOn()) {
-    box.innerHTML =
-      '<div class="tns-card">' +
-        '<div class="tns-h">Keep names on all your devices</div>' +
-        '<p class="tns-p">Names are stored on this device only. Turn on sync to also keep them in a private ' +
-        'Tehfīz folder in <strong>your own Google Drive</strong>, so they appear on any device you sign in on, with the “bill to” names and payment details from Invoices. ' +
-        'Tehfīz’s server still never receives them, and the folder can’t see anything else in your Drive.</p>' +
-        '<div class="tns-row"><button type="button" class="tsy-btn tns-pri" data-tns="on">Turn on name sync</button>' +
-        '<span class="tns-status" id="tnsStatus"></span></div>' +
-      '</div>';
-  } else {
-    box.innerHTML =
-      '<div class="tns-card tns-on">' +
-        '<div class="tns-h">Names sync with your Google Drive</div>' +
-        '<p class="tns-p">Kept in a private Tehfīz folder in your Drive and on this device. Tehfīz’s server never receives them.</p>' +
-        '<div class="tns-row"><button type="button" class="tsy-btn" data-tns="now">↻ Sync now</button>' +
-        '<span class="tns-status" id="tnsStatus"></span>' +
-        '<span class="tns-sp"></span>' +
-        '<button type="button" class="tsy-chip-btn" data-tns="off">Turn off</button></div>' +
-        '<div class="tns-off" id="tnsOff" hidden>' +
-          '<p class="tns-p">Names already on a device stay there either way.</p>' +
-          '<div class="tns-row"><button type="button" class="tsy-btn" data-tns="off-here">Turn off on this device only</button>' +
-          '<button type="button" class="tsy-btn" data-tns="off-all">Turn off on all devices</button>' +
-          '<button type="button" class="tsy-btn tns-danger" data-tns="off-delete">Turn off everywhere and delete the Drive copy</button>' +
-          '<button type="button" class="tsy-chip-btn" data-tns="off-cancel">Cancel</button></div>' +
-        '</div>' +
-      '</div>';
-  }
+  boxes.forEach((b) => fill(b, lineHtml(b.dataset.tnsBox || 'list')));
   paintStatus();
   loadGis();      // so a later tap can open Google's popup straight away
 }
+/* Only what changed is drawn again, so a button keeps its focus through a sync. */
+function fill(box, html) { if (box._tns !== html) { box._tns = html; box.innerHTML = html; } }
 
-/* n4: one line at the foot of the Students list. */
+/* n4: one line. */
 const WHY = 'Student names are kept on this device and never sent to the Tehf\u012bz server. This protects your ' +
   'students\u2019 privacy: they are children, and no identifiable record of them is kept anywhere but with you. ' +
   'Clearing site data or switching devices leaves you with codes and no names \u2014 so turn on name sync, which keeps ' +
   'a copy in a private Tehf\u012bz folder in your own Google Drive (the folder can\u2019t see anything else there), ' +
   'or export the roster from \u22ef and keep it somewhere safe.';
 let whyOpen = false;
-function renderCompact(box) {
-  const acctOn = !isOn() && acct && acct.on && acctFor === (who() || {}).email;
+function lineHtml(where) {
+  const mini = where === 'mini', mine = !!acct && acctFor === (who() || {}).email;
+  const acctOn = !isOn() && mine && acct.on;
   const dot = isOn() ? 'ok' : acctOn ? 'mid' : '';
-  const text = isOn() ? 'Names sync with your Google Drive' : acctOn ? 'Name sync is on for your account' : 'Names are on this device only';
+  const text = isOn() ? 'Names and time zones sync with your Google Drive' : acctOn ? 'Name sync is on for your account' : 'Names and time zones are on this device only';
   const n = asksCount();
   const btn = isOn()
-    ? (n ? '<button type="button" class="tsy-btn tns-pri" data-tns="ask">Choose ' + (n === 1 ? 'a name' : n + ' names') + '</button>' : '') + '<button type="button" class="tsy-btn" data-tns="now">\u21bb Sync now</button><button type="button" class="tsy-chip-btn" data-tns="off">Turn off</button>'
+    ? (n ? '<button type="button" class="tsy-btn tns-pri" data-tns="ask">Choose ' + (n === 1 ? 'a name' : n + ' names') + '</button>' : '') + '<button type="button" class="tsy-btn" data-tns="now">\u21bb Sync now</button>' +
+      (mini ? '' : '<button type="button" class="tsy-chip-btn" data-tns="off">Turn off</button>')
     : acctOn ? '<button type="button" class="tsy-btn tns-pri" data-tns="connect">Connect this device</button>'
              : '<button type="button" class="tsy-btn tns-pri" data-tns="on">Turn on sync</button>';
-  box.innerHTML =
-    '<div class="tns-line"><span class="tns-dot ' + dot + '"></span>' +
-      '<span class="tns-lt"><span>' + text + '</span><span class="tns-status" id="tnsStatus"></span></span>' +
-      '<button type="button" class="tns-why" data-tns="why" aria-expanded="' + whyOpen + '">Why?</button>' +
+  return '<div class="tns-line"><span class="tns-dot ' + dot + '"></span>' +
+      '<span class="tns-lt"><span>' + text + '</span><span class="tns-status" data-tns-st></span></span>' +
+      (mini ? '' : '<button type="button" class="tns-why" data-tns="why" aria-expanded="' + whyOpen + '">Why?</button>') +
       '<span class="tns-btns">' + btn + '</span></div>' +
-    '<p class="tns-p tns-whyp"' + (whyOpen ? '' : ' hidden') + '>' + WHY + '</p>' +
-    (isOn() ? '<div class="tns-off" id="tnsOff" hidden>' +
+    (mini ? '' : '<p class="tns-p tns-whyp"' + (whyOpen ? '' : ' hidden') + '>' + WHY + '</p>' +
+    (isOn() ? '<div class="tns-off" hidden>' +
       '<p class="tns-p">Names already on a device stay there either way.</p>' +
       '<div class="tns-row"><button type="button" class="tsy-btn" data-tns="off-here">Turn off on this device only</button>' +
       '<button type="button" class="tsy-btn" data-tns="off-all">Turn off on all devices</button>' +
       '<button type="button" class="tsy-btn tns-danger" data-tns="off-delete">Turn off everywhere and delete the Drive copy</button>' +
-      '<button type="button" class="tsy-chip-btn" data-tns="off-cancel">Cancel</button></div></div>' : '');
+      '<button type="button" class="tsy-chip-btn" data-tns="off-cancel">Cancel</button></div></div>' : '')) +
+    // Turned off everywhere can still leave a copy there, so it is offered to anyone who has had it on.
+    (where === 'settings' && (isOn() || (mine && (acct.on || acct.at))) ? '<div class="tns-row tns-seer"><button type="button" class="tsy-btn" data-tns="see">See what\u2019s in your Drive</button></div>' : '');
 }
 
+/* ── n8: what is in the Drive, read from Google each time ───────────── */
+const CHILD_FILE = 'tehfiz-child-names.json';      // student/child-names.js: a parent who also teaches
+let seeDlg = null, seeN = 0;
+function openSee() {
+  if (!seeDlg) {
+    seeDlg = document.createElement('dialog');
+    seeDlg.className = 'tns-dlg tns-see'; seeDlg.setAttribute('aria-labelledby', 'tnsSeeT');
+    seeDlg.innerHTML = '<div class="tns-seeh"><h2 id="tnsSeeT">What\u2019s in your Google Drive</h2>' +
+      '<button type="button" class="tsy-btn" data-tns="see-close" aria-label="Close">\u2715</button></div><div class="tns-seeb" aria-live="polite"></div>';
+    seeDlg.addEventListener('keydown', (e) => e.stopPropagation());   // not for the app's shortcuts
+    seeDlg.addEventListener('click', (e) => { if (e.target === seeDlg) seeDlg.close(); });
+    seeDlg.addEventListener('close', () => { seeN++; seeDlg.lastElementChild.innerHTML = ''; });   // nothing read is kept on the page
+    document.body.appendChild(seeDlg);
+  }
+  if (!seeDlg.open) seeDlg.showModal();
+  readSee();
+}
+async function readSee() {
+  const my = ++seeN, body = seeDlg.lastElementChild;
+  body.innerHTML = '<p class="tns-p">Reading your Drive\u2026</p>';
+  let html;
+  try {
+    const j = await (await drive(`${DRIVE}/files?spaces=appDataFolder&fields=files(id,name,modifiedTime,size)&orderBy=modifiedTime desc&pageSize=100`)).json();
+    const files = j.files || [];
+    const docs = await Promise.all(files.map(async (f) => ([FILE_NAME, INV_FILE, CHILD_FILE].includes(f.name)
+      ? (await drive(`${DRIVE}/files/${encodeURIComponent(f.id)}?alt=media`)).json() : null)));
+    html = seeHtml(files, docs);
+  } catch (e) {
+    html = '<p class="tns-p">' + (e.code === 'token' ? 'Google needs you to connect again.' : 'Could not read your Drive (' + esc(e.message) + ').') + '</p>' +
+      '<div class="tns-row"><button type="button" class="tsy-btn tns-pri" data-tns="see">Try again</button></div>';
+  }
+  if (my === seeN && seeDlg.open) body.innerHTML = html;
+}
+function zoneText(z) {
+  const T = window.TehfizTime; if (!z) return 'No time zone';
+  if (!T || !T.city) return z;
+  const c = T.city(z), l = T.country ? T.country(z) : '';
+  return c + (l && l !== c ? ', ' + l : '');
+}
+function seeHtml(files, docs) {
+  const here = {}; rosterNow().forEach((s) => { here[s.id] = s; });
+  const inDrive = {}; files.forEach((f, i) => { if (f.name === FILE_NAME) Object.entries(plain(plain(docs[i]).students)).forEach(([id, r]) => { inDrive[id] = inDrive[id] || plain(r); }); });
+  const code = (c) => (c ? '<code>' + esc(c) + '</code>' : '');
+  const row = (a, b) => '<li><span>' + a + '</span><span>' + b + '</span></li>';
+  const list = (rows) => (rows.length ? '<ul>' + rows.join('') + '</ul>' : '<p class="tns-p">Empty.</p>');
+  const seen = {};
+  const parts = files.map((f, i) => {
+    const d = plain(docs[i]), old = seen[f.name]; seen[f.name] = 1;
+    let title = 'Another file: ' + f.name, inner = '';
+    if (f.name === FILE_NAME) {
+      const all = Object.entries(plain(d.students)).map(([id, r]) => ({ id, ...plain(r) }))
+        .sort((x, y) => !x.n - !y.n || String(x.n || '').localeCompare(String(y.n || '')));
+      title = 'Student names and time zones (' + all.length + ')';
+      inner = list(all.map((r) => row('<b>' + esc(r.n || 'No name') + '</b>' + code(r.c) + (here[r.id] ? '' : '<small>Not on this device</small>'), esc(zoneText(r.z)))));
+    } else if (f.name === INV_FILE) {
+      const pay = plain(d.payment), L = { from: 'Your name on invoices', phone: 'Phone', due: 'Days to pay', howto: 'How to pay' };
+      const bills = Object.entries(plain(d.billto)).map(([id, v]) => { const s = here[id] || {}, r = inDrive[id] || {}; return row('Bill to, for ' + (s.name || r.n ? esc(s.name || r.n) : code(s.code || r.c) || 'a student no longer listed'), '<b>' + esc(v) + '</b>'); });
+      title = 'From your invoices';
+      inner = list(bills.concat(Object.keys(pay).filter((k) => pay[k] !== '' && pay[k] != null).map((k) => row(esc(L[k] || k), '<b>' + esc(typeof pay[k] === 'object' ? JSON.stringify(pay[k]) : pay[k]) + '</b>'))));
+    } else if (f.name === CHILD_FILE) {
+      const kids = Object.values(plain(d.children)).map(plain);
+      title = 'Your children\u2019s names (' + kids.length + ')';
+      inner = list(kids.map((r) => row('<b>' + esc(r.n || 'No name') + '</b>' + code(r.c), '')));
+    }
+    const at = Date.parse(f.modifiedTime), size = Number(f.size) || 0;
+    return '<section><h3>' + esc(title) + (old ? ' \u00b7 older copy' : '') + '</h3>' + inner +
+      '<p class="tns-p tns-meta">' + (at ? 'Saved ' + esc(new Date(at).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) : '') +
+        (size ? ' \u00b7 ' + (size < 1024 ? size + ' bytes' : Math.round(size / 1024) + ' KB') : '') + '</p></section>';
+  });
+  if (!files.length) return '<p class="tns-p">Tehf\u012bz has nothing in your Drive.</p>';
+  return '<p class="tns-p">This is everything Tehf\u012bz has there, read from Google just now.' + (isOn() && get(K.dirty, null) ? ' <strong>Changes on this device are still waiting to sync.</strong>' : '') + '</p>' + parts.join('') +
+    '<p class="tns-p tns-meta">Google keeps these files in a hidden folder, so you won\u2019t find them by browsing your Drive. ' +
+    (seen[FILE_NAME] ? 'Beside each student there is also the number Tehf\u012bz knows them by, and when the name and time zone last changed.' : '') + '</p>';
+}
+
+const offBox = (b) => b.closest('#tnsBox,[data-tns-box]').querySelector('.tns-off');
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-tns]');
   if (!b) return;
   const act = b.dataset.tns;
   if (act === 'ask') { openAsks(); return; }
+  if (act === 'see') { if (token()) openSee(); else requestToken(openSee); return; }
+  if (act === 'see-close') { seeDlg.close(); return; }
   if (act === 'ask-close') { askDlg.close(); return; }
   if (act === 'ask-all') { askDlg.querySelectorAll('input[value="' + b.dataset.v + '"]').forEach((i) => { i.checked = true; }); return; }
   if (act === 'why') { whyOpen = !whyOpen; render(); return; }
@@ -647,9 +701,9 @@ document.addEventListener('click', (e) => {
   } else if (act === 'now') {
     if (token()) run(); else requestToken(run);
   } else if (act === 'off') {
-    const o = $('tnsOff'); if (o) o.hidden = false;
+    offBox(b).hidden = false;
   } else if (act === 'off-cancel') {
-    const o = $('tnsOff'); if (o) o.hidden = true;
+    offBox(b).hidden = true;
   } else if (act === 'off-here') {
     setLocal(false); const me = who(); if (me) put(K.optout, me.email);
     setStatus('', false); render(); toast('Name sync is off on this device');
@@ -701,12 +755,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 /* Styles: tokens only, so themes and dark mode follow. */
 const css = document.createElement('style');
 css.textContent =
-  '.tns-card{border:1px solid var(--border2);border-radius:8px;padding:10px 12px;margin:8px 0;background:var(--parchment2);}' +
-  '.tns-card.tns-on{background:transparent;}' +
-  '.tns-h{font-weight:600;font-size:14px;color:var(--ink);}' +
   '.tns-p{margin:4px 0 8px;font-size:13px;line-height:1.5;color:var(--ink2);}' +
   '.tns-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}' +
-  '.tns-sp{flex:1;}' +
   '.tns-status{font-size:12px;color:var(--ink3);}' +
   '.tns-status.tns-err{color:var(--red);}' +
   '.tns-pri{background:var(--gold);color:var(--on-gold);border-color:var(--gold);}' +
@@ -735,6 +785,14 @@ css.textContent =
   '.tns-ask label{display:flex;gap:10px;align-items:center;padding:8px 0;cursor:pointer;}' +
   '.tns-ask label+label{border-top:1px solid var(--border);}' +
   '.tns-ask span{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere;}.tns-ask small{color:var(--ink3);font-size:12px;}' +
+  '.tns-seer{margin-top:8px;}' +
+  '.tns-see{max-width:520px;}.tns-seeh{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;}.tns-seeh h2{margin:0;}' +
+  '.tns-see h3{margin:14px 0 4px;font-size:14px;font-weight:600;overflow-wrap:anywhere;}' +
+  '.tns-see ul{list-style:none;margin:0;padding:0;border:1px solid var(--border2);border-radius:10px;}' +
+  '.tns-see li{display:flex;justify-content:space-between;gap:4px 14px;padding:8px 12px;font-size:13.5px;}.tns-see li+li{border-top:1px solid var(--border);}' +
+  '.tns-see li>span{min-width:0;overflow-wrap:anywhere;white-space:pre-line;}.tns-see li>span:last-child{text-align:right;color:var(--ink2);}' +
+  '.tns-see b{font-weight:600;color:var(--ink);}.tns-see li>span:first-child b{margin-right:8px;}.tns-see code{font:12px "IBM Plex Mono",monospace;color:var(--ink3);white-space:nowrap;}.tns-see small{display:block;font-size:12px;color:var(--ink3);}' +
+  '.tns-meta{font-size:12px;color:var(--ink3);margin:6px 0 0;}' +
   '.tns-bar-b{display:flex;gap:8px;margin-left:auto;}';
 document.head.appendChild(css);
 

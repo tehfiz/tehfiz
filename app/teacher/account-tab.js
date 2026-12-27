@@ -1,6 +1,6 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   account-tab.js — TehfizAccountTab — tat5
-   Loaded by the teacher app only, from /app/teacher/account-tab.js?v=tat5,
+   account-tab.js — TehfizAccountTab — tat6
+   Loaded by the teacher app only, from /app/teacher/account-tab.js?v=tat6,
    after shared/tehfiz-account.js.
 
    Settings → Account (Emad, 16 Dec): one place for who you are on Tehfīz.
@@ -8,6 +8,8 @@
        student's code + PIN in the student app is named too, with its own.
      • Teaching: Your teacher profile, or Google's button to sign in to teach
        (tat5: here and nowhere else; the old pop-up is gone).
+     • Google Drive (tat6): name sync, and what is in the Drive. The box is
+       filled by name-sync.js.
      • Learning, parents and puzzles: the Google account the student app and
        Puzzles use (TehfizAccount). Underneath they are two tokens (a teacher
        token can't open a learner's record, and the other way round), but one
@@ -25,7 +27,7 @@
 (function () {
 'use strict';
 if (window.TehfizAccountTab) return;
-const VERSION = 'tat5';
+const VERSION = 'tat6';
 const A = () => window.TehfizAccount;
 const S = () => window.TehfizSync;
 
@@ -99,6 +101,11 @@ function teachIn() {
       '<div class="tat-row"><button class="btn-m" data-tat="token">Use token</button></div></details>';
 }
 
+function driveHtml() {
+  const w = teachWho();
+  return w && !w.pending && window.TehfizNameSync ? SECT + '<label>Google Drive</label><div data-tns-box="settings"></div></div>' : '';
+}
+
 function learnHtml() {
   const a = A();
   if (!a) return '';
@@ -142,7 +149,8 @@ function learnHtml() {
 function render(el) {
   if (el) { root = el; forLearn = false; teachErr = ''; if (S() && S().forgetAfter) S().forgetAfter(); }   // opened afresh
   if (!root) return;
-  root.innerHTML = whoHtml() + (twoOf() ? '' : teachHtml() + learnHtml());
+  root.innerHTML = whoHtml() + (twoOf() ? '' : teachHtml() + driveHtml() + learnHtml());
+  if (window.TehfizNameSync) window.TehfizNameSync.render();
   const t = root.querySelector('#tatTeach');
   if (t && S()) S().mountSignIn(t, (m) => { teachErr = m; render(); });
   const g = root.querySelector('#tatGoogle');

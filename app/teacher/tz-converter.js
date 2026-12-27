@@ -1,6 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tz-converter.js — TehfizTzConv — tc3
-   Loaded by the teacher app only, from /app/teacher/tz-converter.js?v=tc3.
+   tz-converter.js — TehfizTzConv — tc4
+   Loaded by the teacher app only, from /app/teacher/tz-converter.js?v=tc4.
+
+   tc4: name-sync.js keeps one line at the end of the list (data-tns-box):
+   whether the names and time zones sync with the teacher's Google Drive.
 
    tc3: a student's time zone can be changed here: tap the name, then Change
    time zone. It is the setting in their Profile (TehfizSync.setStudentTz).
@@ -36,7 +39,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_TZCONV_VERSION = 'tc3';
+const TEHFIZ_TZCONV_VERSION = 'tc4';
 const K_PLACES = 'tehfiz_tz_places', K_NOTES = 'tehfiz_tz_notes';
 const MIN = 60000, NIGHT_FROM = 22 * 60, NIGHT_TO = 7 * 60, SNAP = 15 * MIN;
 const T = () => window.TehfizTime;
@@ -105,6 +108,7 @@ function css() {
     '.tzc-zp .tzc-q{flex:none;width:100%;}' +
     '.tzc-zl{display:flex;flex-wrap:wrap;gap:6px;max-height:32vh;overflow-y:auto;overscroll-behavior:contain;padding:2px;}' +
     '.tzc-zl .tzc-b{height:auto;min-height:40px;padding:6px 13px;white-space:normal;text-align:left;}' +
+    '.tzc-drive:not(:empty){padding:2px 0 14px;}' +
     '#tzcRoot :focus-visible{outline:2px solid var(--gold);outline-offset:2px;}';
   document.head.appendChild(el);
 }
@@ -187,7 +191,7 @@ function placeText(z) { const c = T().city(z), l = T().country(z); return c + (l
 /* The list is built again only when who is in it changes; a new moment is
    written into what is there, so a drag keeps its strip and a field its caret. */
 function drawList() {
-  const box = $('tzcList'); if (!box) return;
+  const box = $('tzcRows'); if (!box) return;
   const q = st.q.trim().toLowerCase();
   st.typing = null;
   const all = rowsNow();
@@ -288,9 +292,10 @@ function open(o) {
     '<div class="tzc-tools"><div class="tzc-date"><button type="button" class="tzc-b sq" data-tzc="prev" aria-label="Day before">‹</button><b id="tzcDate"></b><button type="button" class="tzc-b sq" data-tzc="nextday" aria-label="Next day">›</button></div>' +
       '<button type="button" class="tzc-b" data-tzc="now">Now</button>' +
       '<input type="search" class="tzc-q" data-tzcin="q" placeholder="Find a student, city or country" aria-label="Find a student, city or country" autocomplete="off"></div>' +
-    '<div class="tzc-found" id="tzcFound"></div><div class="tzc-list" id="tzcList"></div><div class="tzc-foot" id="tzcFoot"></div></div>';
+    '<div class="tzc-found" id="tzcFound"></div><div class="tzc-list" id="tzcList"><div id="tzcRows"></div><div class="tzc-drive" data-tns-box="mini"></div></div><div class="tzc-foot" id="tzcFoot"></div></div>';
   r.hidden = false;
   drawList();
+  if (window.TehfizNameSync) window.TehfizNameSync.render();
   const n = st.sid && r.querySelector('.tzc-n[aria-pressed="true"]');
   if (n) n.closest('.tzc-row').scrollIntoView({ block: 'nearest' });
   (n || r.querySelector('[data-tzc="close"]')).focus({ preventScroll: true });
@@ -298,6 +303,7 @@ function open(o) {
 function close() {
   const r = $('tzcRoot'), back = st && st.back;
   st = null;
+  if (window.TehfizNameSync) window.TehfizNameSync.render();
   if (r) { r.hidden = true; r.innerHTML = ''; }
   if (back && back.isConnected && back.focus) back.focus({ preventScroll: true });
 }
@@ -434,7 +440,7 @@ function onKey(e) {
 }
 // Escape closes this first, before the Students panel under it hears it.
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && st) { e.preventDefault(); e.stopImmediatePropagation(); if (st.zq != null) leaveZone(); else close(); }
+  if (e.key === 'Escape' && st && !document.querySelector('dialog[open]')) { e.preventDefault(); e.stopImmediatePropagation(); if (st.zq != null) leaveZone(); else close(); }
 }, true);
 window.addEventListener('resize', () => { if (st) drawTime(); });
 
