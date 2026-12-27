@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   cloud-keys.js — TehfizTeacherCloud — ck1 (24 Dec 2026)
+   cloud-keys.js — TehfizTeacherCloud — ck3 (27 Dec 2026)
 
    Which of a teacher's settings and records go with them to their next device,
    and how each is taken in when it changed elsewhere. The copying itself is
@@ -16,7 +16,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'ck1';
+const VERSION = 'ck3';
 const L = localStorage, RATE = 'tehfiz_rate_', DAY = 864e5;
 const S = () => window.TehfizSync || null;
 const readJ = (k) => { try { return JSON.parse(L.getItem(k) || 'null'); } catch { return null; } };
@@ -73,9 +73,11 @@ function keys() {
     { k: 'tehfiz_mistake_types_v1', hold: () => typeof _sessionHasMistakes === 'function' && _sessionHasMistakes() },
     { k: 'tehfiz_past', map: true }, { k: 'tehfiz_tour_done' }, { k: 'tehfiz_cal_fold' },
     own('tehfiz_profile_prompt_dismissed'), own('tehfiz_teach_hours'),
+    own('tehfiz_tz_places', { map: true }),   // time zones without a student; their notes (tehfiz_tz_notes) stay on the device
     own('tehfiz_cal_dismissed', { map: true, ...dismissed }),
     own('tehfiz_invoice_defaults', { map: true }), own('tehfiz_inv_status', { map: true }), own('tehfiz_inv_range'),
     own('tehfiz_inv_lastend', { map: true, pick: (e, a, b) => (a > b ? a : b) }),
+    own('tehfiz_mushaf_by', { map: true, hold: teaching }),
     own('invoice_rates', { map: true, ...rates }),
     own('tehfiz_remind_tpl', { map: true, ...wording }), own('tehfiz_remind_opts', { map: true }),
   ], P ? [
@@ -96,6 +98,8 @@ function applied(list) {
     call(renderMistakeTypeEditor);
   }
   if (has('tehfiz_session_type_preset') && typeof setSessionTypePreset === 'function') call(setSessionTypePreset, L.getItem('tehfiz_session_type_preset') || 'plain');
+  if ((has('tehfiz_mushaf') || has('tehfiz_mushaf_by')) && window.TehfizMushaf) call(TehfizMushaf.sync);
+  if (has('tehfiz_tz_places') && window.TehfizTzConv) call(TehfizTzConv.refresh);
   if (has('tehfiz_teach_hours') && typeof syncTeachHours === 'function') call(syncTeachHours);
 }
 

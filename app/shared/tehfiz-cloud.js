@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   tehfiz-cloud.js — TehfizCloud — c1 (24 Dec 2026)
+   tehfiz-cloud.js — TehfizCloud — c2 (24 Dec 2026)
 
    What someone set up in one browser is there in their next one. The apps go
    on keeping everything in the browser (localStorage), so they open at once
@@ -44,7 +44,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'c1';
+const VERSION = 'c2';
 const PRE = 'tehfiz_cloud:', ON = 'tehfiz_cloud_on';
 const LOOK_MS = 45000, PULL_MS = 5 * 60000, BACK_MS = 60000;
 const L = localStorage;
@@ -178,6 +178,6 @@ all.push(() => go(true));
 window.TehfizCloud = { version: VERSION, start, now: () => Promise.all(all.map((f) => f())), person, hash,
   /* The keys every app has, as they are. */
   LOOK: [{ k: 'tehfiz_theme' }, { k: 'tehfiz_mode' }, { k: 'tehfiz_page_style' }, { k: 'tehfiz_page_style_framed' }, { k: 'tehfiz_page_spread' },
-    { k: 'tehfiz_line_spacing' }, { k: 'tehfiz_clock' }, { k: 'tehfiz_keys', map: true }, { k: 'tehfiz_session_type_preset' }, { k: 'tehfiz_range_window' },
+    { k: 'tehfiz_line_spacing' }, { k: 'tehfiz_mushaf' }, { k: 'tehfiz_clock' }, { k: 'tehfiz_keys', map: true }, { k: 'tehfiz_session_type_preset' }, { k: 'tehfiz_range_window' },
     { k: 'tehfiz_share_mode' }, { k: 'tehfiz_tour_seen' }, { k: 'tehfiz_open_on' }, { k: 'tehfiz_practice_prefs', map: true }] };
 })();

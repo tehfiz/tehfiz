@@ -1,5 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-map.js — TehfizMap — mp10
+   tehfiz-map.js — TehfizMap — mp12
+
+   mp12: mp11 and mp10 in one file (mp11 was made from mp9 and had lost mp10).
+
+   mp11: refit(map) — 25 page boundaries moved to where the mushaf shows them
+   (PAGE_FIRST_VERSE_ABS, s39). A map saved before that keeps exactly the ayahs
+   it had; its half pages follow them. Hosts call it on every map they receive.
 
    mp10: render(el, {plain: true}) — the map with no stages, for Tehfiz
    Puzzles' "My memorised juz": a page is Memorised or Not yet (stored as
@@ -17,7 +23,7 @@
    quarter of the new lesson's juz is memorised, the second half of the juz
    before it stays Recent too; past a quarter, that juz is Old.
    Loaded by the teacher app (Profile → Memorised, sessions) and, read-only,
-   by the student viewer, from /app/shared/tehfiz-map.js?v=mp9.
+   by the student viewer, from /app/shared/tehfiz-map.js?v=mp12.
 
    mp6: By surah's search is the app's own surah search (other names,
    Arabic, spellings that sound alike).
@@ -66,7 +72,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_MAP_VERSION = 'mp10';
+const TEHFIZ_MAP_VERSION = 'mp12';
 const PAGES = 604, LEN = PAGES * 2;
 const STATES = { '-': 'Not yet', o: 'Old', r: 'Recent', n: 'New lesson' };
 const MEMO = (c) => c === 'o' || c === 'r' || c === 'n';
@@ -159,9 +165,9 @@ function ayahsText(b) {
   }
   return out.join(',');
 }
-/* The verses of a half page, as halfKeys splits them. */
-function halfAbs(h) {
-  const pg = pageOf(h), a = pageFirst(pg), end = (pg < PAGES ? pageFirst(pg + 1) : NV + 1) - 1, span = end - a + 1;
+/* The verses of a half page, as halfKeys splits them. first: whose page starts (refit asks for the old ones). */
+function halfAbs(h, first = pageFirst) {
+  const pg = pageOf(h), a = first(pg), end = (pg < PAGES ? first(pg + 1) : NV + 1) - 1, span = end - a + 1;
   const cut = a + Math.floor(span / 2);
   return span < 2 ? [a, end] : (h % 2 ? [cut, end] : [a, cut - 1]);
 }
@@ -187,6 +193,38 @@ function reconcileBits(pages, b) {
 function reconcile(pages, ayahs) {
   if (!valid(pages)) return '';
   return ayahsText(reconcileBits(pages, parseAyahs(ayahs || '') || bitsEmpty()));
+}
+/* mp11: where these pages started before s39: {page: first verse}. */
+const MOVED = { 121: 746, 122: 752, 123: 759, 145: 921, 532: 4918, 533: 4942, 534: 4969, 565: 5287, 568: 5358, 570: 5415, 576: 5513, 584: 5728, 586: 5801, 588: 5855, 589: 5883, 590: 5910, 592: 5964, 593: 5994, 594: 6017, 595: 6044, 596: 6073, 597: 6099, 598: 6126, 599: 6138, 600: 6156 };
+const firstBefore = (pg) => MOVED[pg] || pageFirst(pg);
+/* The pages around each run of moved boundaries: [[583, 584], [585, 586], …]. */
+const REFIT = Object.keys(MOVED).map(Number).reduce((runs, pg) => {
+  const r = runs[runs.length - 1];
+  if (r && r[1] >= pg - 1) r[1] = pg; else runs.push([pg - 1, pg]);
+  return runs;
+}, []);
+/* A map as saved, {pages, ayahs, …}, brought to today's page boundaries. The ayahs decide: none is lost and none
+   added. A map needs it when, around a moved boundary, its half pages and ayahs agree by the old boundaries and not
+   by today's; every other map comes back as it is, so calling this twice does nothing. A map with no ayahs listed
+   has only its half pages to go by, and is left alone. */
+function refit(map) {
+  const b = map && valid(map.pages) && map.ayahs ? parseAyahs(map.ayahs) : null;
+  if (!b) return map;
+  const p = map.pages.split('');
+  const agree = (hs, first) => hs.every((h) => MEMO(p[h]) === countIn(b, ...halfAbs(h, first)) > 0);
+  REFIT.forEach(([from, to]) => {
+    const hs = halvesOf(from, to);
+    if (agree(hs, pageFirst) || !agree(hs, firstBefore)) return;
+    const mark = new Map();                                    // verse → the mark its half page had
+    hs.forEach((h) => { const r = halfAbs(h, firstBefore); for (let v = r[0]; v <= r[1]; v++) if (b[v]) mark.set(v, p[h]); });
+    hs.forEach((h) => {
+      const r = halfAbs(h); let c = '-';
+      for (let v = r[0]; v <= r[1]; v++) if (mark.has(v)) c = c === 'n' ? c : mark.get(v);
+      p[h] = c;
+    });
+  });
+  const pages = p.join('');
+  return pages === map.pages ? map : { ...map, pages };
 }
 /* Ayahs recited in a lesson join the memorised ones (reconcile with the new
    pages afterwards). ranges: [[startKey, endKey], …] */
@@ -723,5 +761,5 @@ function viewState(el) {
 
 window.TehfizMap = { LEN, empty, valid, derive, summary, newText, halvesText, nextHalf, juzOfPage, juzStart, juzEnd, halfKeys, halvesKeys, juzKeys,
                      halvesForRange, stageFor, withLesson, oneNew, render, viewState,
-                     reconcile, withRanges, validAyahs: (x) => parseAyahs(x) !== null, version: TEHFIZ_MAP_VERSION };
+                     reconcile, refit, withRanges, validAyahs: (x) => parseAyahs(x) !== null, version: TEHFIZ_MAP_VERSION };
 })();

@@ -1,6 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   profile.js — TehfizProfile — p35
-   Loaded by the teacher app only, from /app/teacher/profile.js?v=p35.
+   profile.js — TehfizProfile — p36
+   Loaded by the teacher app only, from /app/teacher/profile.js?v=p36.
+
+   p36: 25 page boundaries moved (tehfiz-shared.js s39); every map that comes in, from the server or this
+   device, goes through TehfizMap.refit, so what is marked stays the same ayahs.
 
    p33: "Login" is now "Student and parents"; every invitation (student, parent,
    an adult's own Google account) opens TehfizLearners.inviteSheet.
@@ -119,7 +122,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_PROFILE_VERSION = 'p35';
+const TEHFIZ_PROFILE_VERSION = 'p36';
 const K_TT = 'tehfiz_prof_tt';            // {sid: {days: {'1': {t:'17:00', len:45}, …}, lessons: [{at, len}]}}, 0 = Sunday — a cache
 const K_LSQ = 'tehfiz_prof_lsq';          // {sid: true} single lessons not yet on the server (p7)
 const K_MAPQ = 'tehfiz_prof_mapq';        // {sid: {pages, recent_auto, ayahs}} not yet on the server
@@ -130,6 +133,9 @@ const K_NLQ = 'tehfiz_prof_nlq';          // {sid: next lesson | null} not yet o
    for the network — or without it at all. */
 const K_PLANS = 'tehfiz_prof_plans';      // {sid: {map, timetable, at}}
 const PLAN_FRESH_MS = 5 * 60 * 1000;
+/* p36: a map saved before the page boundaries moved keeps its ayahs. */
+const fit = (map) => (window.TehfizMap && TehfizMap.refit ? TehfizMap.refit(map) : map);
+{ const q = readJ(K_MAPQ, {}); let ch = false; Object.keys(q).forEach((id) => { const m = fit(q[id]); if (m !== q[id]) { q[id] = m; ch = true; } }); if (ch) writeJ(K_MAPQ, q); }
 function cachePlan(id, p) {
   if (!p) return;
   const all = readJ(K_PLANS, {});
@@ -144,6 +150,7 @@ function cachedPlan(id) {
   const p = { map: { ...((c && c.map) || {}) }, timetable: { ...((c && c.timetable) || {}) }, at: c ? c.at : 0 };
   if (mq) { p.map.pages = mq.pages; p.map.recent_auto = mq.recent_auto; if (mq.ayahs != null) p.map.ayahs = mq.ayahs; }
   if (Object.prototype.hasOwnProperty.call(nq, id)) p.timetable.next_lesson = nq[id];
+  p.map = fit(p.map);
   return p;
 }
 const DAYS = [1, 2, 3, 4, 5, 6, 0];       // shown Monday first
@@ -258,6 +265,7 @@ async function loadPlan(id) {
   try {
     let p = await sync().api('/api/students/' + encodeURIComponent(id) + '/plan');
     if (id !== sid) return;
+    p.map = fit(p.map);
     // A timetable set on this device before it lived on the server goes up once.
     const local = readJ(K_TT, {})[id];
     const hasLocal = local && local.days && Object.keys(local.days).length;
@@ -309,6 +317,7 @@ async function flush() {
       if (l2[id] && lq[id] && JSON.stringify(timetable(id).lessons) === JSON.stringify(body.lessons)) { delete l2[id]; writeJ(K_LSQ, l2); }
       const n2 = readJ(K_NLQ, {});
       if (Object.prototype.hasOwnProperty.call(nq, id) && JSON.stringify(n2[id]) === JSON.stringify(nq[id])) { delete n2[id]; writeJ(K_NLQ, n2); }
+      r.map = fit(r.map);
       cachePlan(id, r);
       if (id === sid) { plan = { ...(plan || {}), ...r }; setNote('Saved'); }
     } catch (e) {
@@ -1268,7 +1277,7 @@ function planFor(id, then) {
   if ((!c || Date.now() - (c.at || 0) > PLAN_FRESH_MS) && signedIn() && !fetching[id]) {
     fetching[id] = true;
     sync().api('/api/students/' + encodeURIComponent(id) + '/plan')
-      .then((p) => { cachePlan(id, p); cacheTT(id, p.timetable); tidyNew(id, (readJ(K_MAPQ, {})[id]) || p.map); warmLessons(id); if (then) then(cachedPlan(id)); })
+      .then((p) => { p.map = fit(p.map); cachePlan(id, p); cacheTT(id, p.timetable); tidyNew(id, (readJ(K_MAPQ, {})[id]) || p.map); warmLessons(id); if (then) then(cachedPlan(id)); })
       .catch(() => {}).finally(() => { fetching[id] = false; });
   }
   return c;

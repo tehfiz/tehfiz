@@ -120,7 +120,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'pr23';
+const VERSION = 'pr24';
 const SPEED_MIN = 10, SPEED_MAX = 300, SPEED_STEP = 5;
 const LSPEED_MIN = 1, LSPEED_MAX = 30;
 const lineMode = () => prefs.unit === 'line';
@@ -1251,8 +1251,8 @@ async function reach(key) {
     const st = document.querySelector('#tzpBot .tzp-st'); if (st) st.textContent = 'Going to ' + v.surah + ':' + v.ayah + '…';
     if (cfg.goVerse) { try { await cfg.goVerse(v.surah, v.ayah); } catch (e) { /* try the next way */ } }
     el = await waitFor(key, 4000);
-    if (!el && typeof loadJuz === 'function' && typeof juzForVerse === 'function') {
-      try { await loadJuz(juzForVerse(v.surah, v.ayah)); } catch (e) { /* no network */ }
+    if (!el && typeof loadJuz === 'function' && typeof mzJuzForVerse === 'function') {
+      try { await loadJuz(mzJuzForVerse(v.surah, v.ayah)); } catch (e) { /* no network */ }
       if (cfg.goVerse) { try { await cfg.goVerse(v.surah, v.ayah); } catch (e) { /* drawn anyway */ } }
       el = await waitFor(key, 4000);
     }

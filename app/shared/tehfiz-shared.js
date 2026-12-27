@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-shared.js — s38
+   tehfiz-shared.js — s42
    Loaded by BOTH apps (teacher /app/teacher/, viewer /app/student/) before
    their own scripts, from /app/shared/tehfiz-shared.js?v=<version>.
 
@@ -18,7 +18,7 @@
    · Nothing here may run against the page at load time: this file runs in the
      <head>, before <body> exists. Declarations and pure tables only.
    ═══════════════════════════════════════════════════════════════════════ */
-const TEHFIZ_SHARED_VERSION = 's38';
+const TEHFIZ_SHARED_VERSION = 's42';
 
 /* s35 (Emad): a mouse drag that starts inside a window (selecting a code in its
    field, say) and ends outside it is not a click outside. The browser reports
@@ -45,6 +45,8 @@ const TEHFIZ_SHARED_VERSION = 's38';
    segId and still go by verse, first segment wins. See segForMistake. */
 
 /* s33: TehfizSpread, one page or two side by side (see its block). */
+/* s41: IndoPak: pause signs over the ayah circles (mzEndHtml), opening pages, the same word after a change of mushaf
+   (mzPlaceWord); View: one row for one page, two pages, continuous. */
 /* s32: the clock. Times show 12-hour (5:30 PM) unless Settings → Clock says
    24-hour (17:30). It no longer follows the browser's language, which was why
    a phone set to 12-hour could show 17:30: phones keep their clock setting
@@ -1296,10 +1298,9 @@ function updateLivePosition_cheap(){
   const m = topEl.id.match(/^pg-(\d+)$/);
   if(!m) return;
   const pg = +m[1];
-  let pageJuz = 1;
-  for(let j=JUZ_PAGES.length-1;j>=0;j--){ if(pg>=JUZ_PAGES[j]){ pageJuz=j+1; break; } }
+  const pageJuz = mzJuzOfPage(pg);
   const ji = document.getElementById('jumpPageInput');
-  if(ji && document.activeElement!==ji) ji.value = pg;
+  if(ji && document.activeElement!==ji) ji.value = mzNo(pg);
   const juzSelEl = document.getElementById('juzSel');
   if(juzSelEl && document.activeElement!==juzSelEl) juzSelEl.value = pageJuz;
   const surahFirst = +(topEl.dataset.surahFirst||0);
@@ -1989,8 +1990,8 @@ function _enforceMaxJuzLimit(contentEl, appendMode) {
 }
 
 function _removeJuzFromDOM(contentEl, juzToRemove, position) {
-  const startPage = JUZ_PAGES[juzToRemove-1];
-  const endPage = juzToRemove < 30 ? JUZ_PAGES[juzToRemove]-1 : 604;
+  const startPage = mzJuzPages()[juzToRemove-1];
+  const endPage = mzJuzEnd(juzToRemove);
   const pagesToRemove = [];
   contentEl.querySelectorAll('.mushaf-page').forEach(el => {
     const match = el.id.match(/^pg-(\d+)$/);
@@ -2149,7 +2150,7 @@ async function fetchPagesCached(pageNums, concurrency=8){
    The files are kept by browsers for a year (public/_headers), so raise
    MUSHAF_TAG when they are rebuilt, and QC_VERSION in the three pages. */
 const MUSHAF_DIR = '/app/shared/mushaf/madinah/';
-const MUSHAF_TAG = '?v=2';       // the page files
+const MUSHAF_TAG = '?v=3';       // the page files
 const MUSHAF_FONT_TAG = '?v=1';  // the fonts, on their own: they did not change when the pages did (s38)
 const mushafPageUrl = p => `${MUSHAF_DIR}p${p}.json${MUSHAF_TAG}`;
 const mushafFontUrl = p => `${MUSHAF_DIR}fonts/p${p}.woff2${MUSHAF_FONT_TAG}`;
@@ -2200,6 +2201,386 @@ async function _loadQcfFont(pg, fname){
   }
 }
 
+/* ── WHICH MUSHAF IS ON THE PAGE (s40) ───────────────────────────────
+   Madinah (604 pages, one font a page) or one of three IndoPak prints. Their
+   files are /app/shared/mushaf/indopak/, built by scripts/mushaf/
+   build_indopak.py: text.json (the words of all 6236 ayahs), one small file a
+   print (which words are on which line) and one font. About half a megabyte
+   in all, kept on the device after the first time.
+
+   THE RULE: only what is SEEN follows the mushaf chosen: the pages, their
+   numbers, the page box, juz to open, page jumps, printing. Everything that is
+   COUNTED or SAVED by page (strength, the memorisation map, reports, the range
+   picker) stays on Madinah pages through JUZ_PAGES, PAGE_FIRST_VERSE_ABS and
+   pageForVerse, so students compare alike. For what is seen use mz... below:
+     mzPages()            pages in it              mzJuzPages()   first page of each juz
+     mzJuzEnd(j)          last page of a juz       mzPageOfVerse(s, a)
+     mzJuzForVerse(s, a)  the juz whose pages it is on (IndoPak juz 7, 11, 14,
+                          20, 21 and 23 start an ayah or a few from Madinah's)
+     mzMadinahPage(p)     the Madinah page where page p begins
+     mzFetchPages(list)   the words, in the shape of fetchPagesCached
+     mzLoadFonts(list)    the fonts those pages need
+     mzPageLines(p)       null for Madinah; else each line of the page
+   Word numbers are the same in every mushaf, so mistakes, spots and marks sit
+   on the right word whichever is shown.
+
+   Who chose: TehfizMushaf.source, set by the teacher's app, says which mushaf
+   the open student reads; without it, 'tehfiz_mushaf' of this person. */
+const INDOPAK_DIR = '/app/shared/mushaf/indopak/';
+const INDOPAK_TAG = '?v=1';          // raise when the files are rebuilt
+const INDOPAK_FONT = 'TehfizIndoPak';
+/* no: the number printed on the first page. The Taj 16-line print numbers
+   Al-Fatihah 2 (seen on its pages 543 and 544; it has 549 for our 548). The other
+   two also have one number more than pages (611 and 848), so the same is taken.
+   Inside the app pages still count from 1: mzNo gives the number to show,
+   mzFromNo reads one that was typed.
+   em: how wide a full line is. open: the text's size on pages 1 and 2 (s41), so the longest line fits the window. */
+const MUSHAFS = {
+  madinah: { pages: 604, lines: 15, juz: JUZ_PAGES },
+  q15: { pages: 610, no: 2, lines: 15, em: 19, open: 1.26, print: 'Qudratullah', juz: [1,22,42,62,82,102,122,142,162,182,202,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,586] },
+  t16: { pages: 548, no: 2, lines: 16, em: 19.2, open: 1.08, print: 'Taj Company', juz: [1,20,38,56,74,92,110,128,146,164,182,200,218,236,254,272,290,308,326,344,362,380,398,416,434,452,470,488,508,528] },
+  t13: { pages: 847, no: 2, lines: 13, em: 15.7, open: 1.05, print: 'Taj Company', juz: [1,28,56,84,112,140,168,196,224,252,280,308,336,364,392,420,448,476,504,532,558,586,612,640,666,696,726,756,786,818] },
+};
+let _mzId = 'madinah';
+const _ipSets = {};                  // print → its lines, once read
+let _ipWords = null, _ipFirst = null; // each ayah's words; the number of its first word among all
+let _ipFontLoad = null;
+const mzId = () => _mzId;
+const mzIsIndoPak = () => _mzId !== 'madinah';
+const mzPages = () => MUSHAFS[_mzId].pages;
+const mzNo = p => p + (MUSHAFS[_mzId].no || 1) - 1;
+const mzFromNo = n => parseInt(n, 10) - (MUSHAFS[_mzId].no || 1) + 1;
+const mzJuzPages = () => MUSHAFS[_mzId].juz;
+const mzJuzEnd = j => j < 30 ? mzJuzPages()[j] - 1 : mzPages();
+function mzJuzOfPage(p){ const J = mzJuzPages(); for(let j = 29; j > 0; j--) if(p >= J[j]) return j + 1; return 1; }
+
+async function _ipFile(name){
+  const key = 'indopak:' + name, tag = INDOPAK_TAG;
+  const kept = await qcMetaGet(key);
+  if(kept?.value?.tag === tag) return kept.value.data;
+  const r = await fetch(`${INDOPAK_DIR}${name}.json${tag}`);
+  if(!r.ok) throw new Error(`IndoPak ${name}: ${r.status}`);
+  const data = await r.json();
+  qcMetaPut(key, {tag, data});
+  return data;
+}
+/* Reads what this mushaf needs. Safe to call again; must be awaited before
+   any mz function that asks where an ayah is. */
+const _ipReading = {};
+function mzReady(id = _mzId){
+  if(id === 'madinah' || (_ipSets[id] && _ipWords)) return Promise.resolve();
+  if(!_ipReading[id]) _ipReading[id] = (async()=>{
+    const [set, text] = await Promise.all([_ipFile(id), _ipWords ? null : _ipFile('text')]);
+    if(text && !_ipWords){
+      const words = text.v.map(x => x.split('|')), first = new Array(words.length + 1);
+      for(let i = 0, n = 1; i <= words.length; i++){ first[i] = n; n += i < words.length ? words[i].length : 0; }
+      _ipFirst = first; _ipWords = words;
+    }
+    _ipSets[id] = _ipParse(set);
+  })().finally(()=>{ delete _ipReading[id]; });
+  return _ipReading[id];
+}
+/* A page is a string of lines: "s" surah name, "S" surah name with the basmala
+   beside it, "b" basmala, "9" nine words, "c9" centred, "9~94" at 94% width. */
+function _ipParse(set){
+  const start = [], lines = [];
+  let n = 1;
+  set.p.forEach((str, i)=>{
+    start[i] = n;
+    lines[i] = str.split(' ').map(x=>{
+      if(x === 's' || x === 'S' || x === 'b') return {k: x, at: n};
+      const m = /^(c?)(\d+)(?:~([\d.]+))?$/.exec(x), l = {k: 't', at: n, n: +m[2], c: !!m[1], z: m[3] ? +m[3] / 100 : 1};
+      n += l.n;
+      return l;
+    });
+  });
+  start.push(n);
+  return {start, lines};
+}
+function _ipAyahOf(tok){              // 1..6236: the ayah this word is in
+  let lo = 0, hi = 6235;
+  while(lo < hi){ const m = (lo + hi + 1) >> 1; if(_ipFirst[m] <= tok) lo = m; else hi = m - 1; }
+  return lo + 1;
+}
+function _ipPageOf(tok){
+  const a = _ipSets[_mzId].start;
+  let lo = 0, hi = a.length - 2;
+  while(lo < hi){ const m = (lo + hi + 1) >> 1; if(a[m] <= tok) lo = m; else hi = m - 1; }
+  return lo + 1;
+}
+const _ipThere = () => mzIsIndoPak() && _ipSets[_mzId] && _ipWords;
+function mzPageOfVerse(surah, ayah, end){   // end: the page its last word is on
+  if(!mzIsIndoPak()) return pageForVerse(surah, ayah);
+  if(_ipThere()){ const abs = absVerse(surah, ayah); return _ipPageOf(end ? _ipFirst[abs] - 1 : _ipFirst[abs - 1]); }
+  // Asked before the files are read: near enough, by the place within the juz.
+  const p = pageForVerse(surah, ayah), j = juzOfPage(p), J = JUZ_PAGES[j-1], M = mzJuzPages()[j-1];
+  return Math.min(mzJuzEnd(j), M + Math.floor((p - J) * (mzJuzEnd(j) - M + 1) / 20));
+}
+function mzJuzForVerse(surah, ayah){
+  return mzIsIndoPak() ? mzJuzOfPage(mzPageOfVerse(surah, ayah)) : juzForVerse(surah, ayah);
+}
+function mzMadinahPage(p){
+  return _ipThere() ? pageForAbs(_ipAyahOf(_ipSets[_mzId].start[p-1])) : p;
+}
+const mzPageName = p => (mzIsIndoPak() ? 'IndoPak page ' : 'Mushaf page ') + mzNo(p);
+/* The IndoPak page being read, as whole ayahs, for the range picker; null on
+   the Madinah mushaf, whose pages it has already. */
+function mzShownPage(){
+  const p = mzFromNo((document.getElementById('jumpPageInput') || {}).value);
+  if(!_ipThere() || !(p >= 1 && p <= mzPages())) return null;
+  const set = _ipSets[_mzId];
+  let a = _ipAyahOf(set.start[p-1]); const z = _ipAyahOf(set.start[p] - 1);
+  if(a < z && _ipFirst[a-1] < set.start[p-1]) a++;
+  return {page: mzNo(p), a, z};
+}
+/* Goes to a page named in a plan or on the map: always a Madinah page. */
+function mzGoMadinahPage(p){
+  if(!mzIsIndoPak()) return window.jumpToPageFromInput(p);
+  const v = verseFromAbs(PAGE_FIRST_VERSE_ABS[p-1]);
+  return v && window.navigateToVerse(v.surah, v.ayah, null);
+}
+/* The ayahs that begin on page p, with the words, tajweed and numbers of our
+   Madinah files and this print's letters, page and line on each word. Copies:
+   the Madinah pages kept in memory and on the device are never changed. */
+async function _ipPage(p){
+  const set = _ipSets[_mzId], from = set.start[p-1], to = set.start[p];
+  let a = _ipAyahOf(from); if(_ipFirst[a-1] < from) a++;
+  const z = _ipAyahOf(to - 1);
+  if(a > z) return {page: p, verses: [], hizbByVerse: {}};
+  const src = [];
+  for(let q = pageForAbs(a); q <= pageForAbs(z); q++) src.push(q);
+  const byKey = {};
+  (await Promise.all(src.map(q => fetchPageCached(q)))).forEach(r => r.verses.forEach(v => { byKey[v.verse_key] = v; }));
+  const verses = [], juz = mzJuzOfPage(p);
+  for(let i = a; i <= z; i++){
+    const o = verseFromAbs(i), v = byKey[`${o.surah}:${o.ayah}`], text = _ipWords[i-1];
+    if(!v) throw new Error(`ayah ${o.surah}:${o.ayah} missing`);
+    let tok = _ipFirst[i-1];
+    const words = v.words.map((w, k)=>{
+      const at = _ipPlace(set, tok++, p);
+      return {...w, code_v2: text[k], ip: text[k], page_number: at[0], v2_page: at[0], line_number: at[1]};
+    });
+    verses.push({...v, page_number: p, juz_number: juz, words});
+  }
+  return {page: p, verses, hizbByVerse: {}};   // the quarter discs are the Madinah print's
+}
+function _ipPlace(set, tok, p){       // [page, line], from page p on
+  while(tok >= set.start[p]) p++;
+  const L = set.lines[p-1];
+  for(let i = 0; i < L.length; i++) if(L[i].k === 't' && tok < L[i].at + L[i].n) return [p, i + 1];
+  return [p, L.length];
+}
+async function mzFetchPages(pages){
+  if(!mzIsIndoPak()) return fetchPagesCached(pages);
+  await mzReady();
+  setTimeout(_ipKeepOffline, 5000);
+  return Promise.all(pages.map(_ipPage));
+}
+function mzLoadFonts(pages){
+  if(!mzIsIndoPak()) return loadQcfFonts(pages);
+  if(!_ipFontLoad){
+    const ff = new FontFace(INDOPAK_FONT, `url('${INDOPAK_DIR}font.woff2${INDOPAK_TAG}')`);
+    ff.display = 'block';
+    _ipFontLoad = ff.load().then(()=>{ document.fonts.add(ff); }, e=>{ _ipFontLoad = null; console.warn('IndoPak font failed:', e); });
+  }
+  return _ipFontLoad;
+}
+function mzPageLines(p){ return _ipThere() ? _ipSets[_mzId].lines[p-1] : null; }
+const mzFontFamily = v2page => mzIsIndoPak() ? `'${INDOPAK_FONT}','UthmanicHafs',serif` : `'qcf-p${v2page}-v2','UthmanicHafs',serif`;
+/* Pages 1 and 2 of an IndoPak print: the text in an arched window cut out of a
+   page full of arabesque (TehfizOrnament.openSvg), not the round medallion. */
+function mzOpeningArt(){
+  const O = window.TehfizOrnament;
+  return !O ? '' : mzIsIndoPak() && O.openSvg ? O.openSvg() : O.shamsaSvg();
+}
+/* On the page element: how many rows it has and how wide the letters run. A
+   line is 18.96em of the page's own type inside the Illuminated frame, the
+   narrowest of the three; em is what a full line needs, spaces of .2em included. */
+const mzPageClass = p => mzIsIndoPak() ? ` mz-ip${p <= 2 ? ' mz-ip-open' : ''}` : '';
+const mzPageVars = () => mzIsIndoPak() ? `--ip-n:${MUSHAFS[_mzId].lines};--ip-em:${(18.9 / MUSHAFS[_mzId].em).toFixed(4)}em;--ip-open:${MUSHAFS[_mzId].open}em;` : '';
+const _ipBanner = (n, extra) => `<div class="msl msl-surah-header${extra ? ' msl-sh-b' : ''}" data-surah="${n}"><div class="msl-surah-ornament">${!extra && window.TehfizOrnament ? TehfizOrnament.cartSvg() : ''}${surahBannerInner(n)}${extra ? `<span class="msl-ip-bsm">${IP_BASMALA}</span>` : ''}</div></div>`;
+const IP_BASMALA = 'بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ';
+/* A line that holds a surah's name or the basmala. */
+function mzHeadHtml(L){
+  if(L.k === 'b') return `<div class="msl msl-basmala"><span class="msl-ip-bsm">${IP_BASMALA}</span></div>`;
+  return _ipBanner(verseFromAbs(_ipAyahOf(L.at)).surah, L.k === 'S');
+}
+/* The sign that ends an ayah. In the font the circle, its number and the pause
+   signs over it are one word: the signs are as large as those inside a line and
+   two of them push the circle down below the line. So the circle is set alone
+   and each sign is put over it (s41): smaller, the first nearest the circle.
+   [width, height] of each sign's drawing in the font, in em. */
+const IP_SIGNS = {'\u0615':[.254,.27],'\u06da':[.299,.341],'\u06d9':[.304,.313],'\u08d6':[.241,.307],'\u06e2':[.154,.402],'\u06d6':[.373,.309],
+  '\u0617':[.19,.338],'\u08d5':[.323,.235],'\u08d7':[.218,.33],'\u08de':[.47,.318],'\u06d8':[.33,.279],'\u06db':[.236,.198],'\u0614':[.496,.144],
+  '\u08df':[.627,.46],'\u08db':[.81,.32],'\u08dd':[.67,.374]};
+const IP_SIGN_EM = .72;                    // beside the letters' 1em
+function mzEndHtml(code, ayah){
+  const latin = typeof appSettings !== 'undefined' && appSettings.latinNumerals, k = latin ? 1.5 : 1;
+  const signs = [...code].filter(c => IP_SIGNS[c]);
+  let ring = [...code].filter(c => !IP_SIGNS[c]).join('');
+  if(latin) ring = ring.replace(/[٠-٩]/g, '');
+  /* The circle is .69em wide, from .125em under the line to .565em over it. Its
+     middle stays where it is at 1em however large it is drawn. */
+  let up = .22 + .345 * k + .07;
+  const over = signs.map(c => {
+    const [w, h] = IP_SIGNS[c], at = `left:${((.345 * k) / IP_SIGN_EM - w / 2).toFixed(3)}em;top:${(-up / IP_SIGN_EM).toFixed(3)}em`;
+    up += h * IP_SIGN_EM + .05;
+    return `<b style="${at}">${c}</b>`;
+  }).join('');
+  return `<span class="ip-end${latin ? ' ip-end-latin' : ''}">${over}<span class="ip-ring">${ring}</span>${latin ? `<i class="n${String(ayah).length}"><u>${ayah}</u></i>` : ''}</span>`;
+}
+
+/* An IndoPak page is put together from the words of our Madinah files, so with
+   those 604 small files (about 2 MB) kept on the device the whole of it opens
+   without a connection. The teacher's app keeps them already. Once, quietly. */
+let _ipKeeping = false;
+async function _ipKeepOffline(){
+  if(_ipKeeping || !mzIsIndoPak() || navigator.onLine === false) return;
+  // The line files of all three prints (12 KB), so switching works offline too.
+  Promise.all(['q15', 't16', 't13'].filter(id => !_ipSets[id]).map(id => mzReady(id))).catch(()=>{});
+  if(typeof startBackgroundPrefetch === 'function') return;   // the teacher app fetches the pages itself
+  if(navigator.connection && navigator.connection.saveData) return;
+  _ipKeeping = true;
+  try{
+    if((await qcMetaGet('allPages'))?.value === QC_VERSION) return;
+    for(let p = 1; p <= 604; p += 4){
+      await Promise.all([p, p+1, p+2, p+3].map(fetchPageCached));
+      await new Promise(r => setTimeout(r, 60));
+    }
+    await qcMetaPut('allPages', QC_VERSION);
+  }catch(e){ /* the rest next time */ }
+  finally{ _ipKeeping = false; }
+}
+
+/* ── staying on the same word ──
+   A page of one print holds other lines than a page of the next, so the place
+   is kept by the WORD at the top of the screen and how far down it is. Going
+   on to a third print, or back, without scrolling starts from that same word,
+   or each change would drift by part of a line. */
+let _mzLast = null;                  // {at, off}: the word last put in place, and the height it got
+const _mzWordAt = el => ({ s: +(el.dataset.surah || el.dataset.s), a: +(el.dataset.ayah || el.dataset.a), pos: +el.dataset.pos });
+const _mzWordEl = w => document.querySelector(`#pageContent .qcf-word[data-surah="${w.s}"][data-ayah="${w.a}"][data-pos="${w.pos}"],#pageContent .qcf-word[data-s="${w.s}"][data-a="${w.a}"][data-pos="${w.pos}"]`);
+function _mzCapture(){
+  const pc = document.getElementById('pageContent');
+  if(!pc || !pc.offsetParent) return null;
+  if(_mzLast){                       // still where it was put: nobody scrolled
+    const el = _mzWordEl(_mzLast.at);
+    if(el && Math.abs(el.getBoundingClientRect().top - pc.getBoundingClientRect().top - _mzLast.off) < 6) return _mzLast.at;
+  }
+  const c = _tzCaptureWordAnchor();
+  return c ? { ..._mzWordAt(c.el), off: c.off } : null;
+}
+function mzPageOfWord(w){            // the page this word is on, in the mushaf shown
+  if(_ipThere()) return _ipPageOf(_ipFirst[absVerse(w.s, w.a) - 1] + w.pos - 1);
+  return mzPageOfVerse(w.s, w.a);
+}
+/* Puts the word back where it was. Pages above it may still be drawn or change
+   height, so it is measured every frame until it has stayed put; the reader's
+   own scroll, tap or key ends it. upgrade(p): draw a page that is only a blank. */
+function mzPlaceWord(at, upgrade){
+  const pc = document.getElementById('pageContent');
+  if(!pc) return Promise.resolve(false);
+  return new Promise(done => {
+    const t0 = performance.now(); let still = 0, stop = false;
+    const halt = () => { stop = true; }, EV = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+    EV.forEach(e => window.addEventListener(e, halt, { passive: true, capture: true }));
+    let told = 0;
+    const save = () => { const el = _mzWordEl(at); if(el) _mzLast = { at, off: el.getBoundingClientRect().top - pc.getBoundingClientRect().top }; };
+    const tell = ok => { if(ok) save(); if(!told){ told = performance.now(); done(ok); } };
+    const end = ok => { EV.forEach(e => window.removeEventListener(e, halt, { capture: true })); tell(ok); };
+    (function step(){
+      if(stop) return end(!!told);
+      const now = performance.now();
+      // Shown as soon as it has settled; watched for a second more, as the
+      // pages above and below are still being filled in.
+      if(told && (now - told > 1200 || autoScrollState.active)) return end(true);
+      if(!told && typeof _autoScrollHoldForJump === 'function') _autoScrollHoldForJump(600);
+      const el = _mzWordEl(at), late = now - t0 > 5000;
+      if(!el){
+        if(late || told) return end(false);
+        const p = mzPageOfWord(at);
+        [p, p + 1, p - 1].forEach(q => { const e = document.getElementById('pg-' + q); if(e && e.dataset.rendered === 'placeholder' && upgrade) upgrade(q); });
+        return requestAnimationFrame(step);
+      }
+      const d = el.getBoundingClientRect().top - pc.getBoundingClientRect().top - at.off, was = pc.scrollTop;
+      if(Math.abs(d) > .5) pc.scrollTop = was + d;
+      still = Math.abs(d) <= 1.5 ? still + 1 : Math.abs(pc.scrollTop - was) < .5 ? still + .3 : 0;   // the second: the end of the pages
+      if(!told && (still >= 12 || late)) tell(true);
+      requestAnimationFrame(step);
+    })();
+  });
+}
+
+/* ── choosing it ── */
+window.TehfizMushaf = (function(){
+  const KEY = 'tehfiz_mushaf', LINES = [['q15', '15'], ['t16', '16'], ['t13', '13']];
+  const clean = v => MUSHAFS[v] ? v : 'madinah';
+  const own = () => { let v = null; try{ v = localStorage.getItem(KEY); }catch{} return clean(v); };
+  const api = {
+    source: null,      // teacher: {get() → id or null, set(id) → true when kept for the open student, note()}
+    reload: null,      // each app: draw the page again, at this ayah
+    own, clean,
+    get: () => { const v = api.source && api.source.get(); return v ? clean(v) : own(); },
+    set(v){
+      v = clean(v);
+      if(v !== 'madinah') try{ localStorage.setItem(KEY + '_ip', v); }catch{}
+      if(!(api.source && api.source.set(v))) try{ localStorage.setItem(KEY, v); }catch{}
+      render();
+      return api.sync();
+    },
+    /* Shows the mushaf that get() names, if another one is on the page. */
+    async sync(){
+      const want = api.get();
+      if(want === _mzId){ render(); return; }
+      const turn = api._turn = (api._turn || 0) + 1;
+      try{ await mzReady(want); }
+      catch(e){
+        console.warn(e);
+        if(turn === api._turn && typeof showToast === 'function') showToast('The IndoPak mushaf could not be loaded. Check the internet.');
+        return;
+      }
+      if(typeof juzIdle === 'function') await juzIdle();   // a juz on its way is drawn in the numbers it was asked for
+      if(turn !== api._turn || api.get() !== want) return;
+      const at = _mzCapture();            // before the numbers change
+      _mzId = want;
+      const inp = document.getElementById('jumpPageInput'); if(inp){ inp.min = mzNo(1); inp.max = mzNo(mzPages()); }
+      render();
+      if(api.reload) await api.reload(at);
+    },
+    render,
+  };
+  _mzId = own();       // before the first page is drawn
+  function lastIp(){ let v = null; try{ v = localStorage.getItem(KEY + '_ip'); }catch{} return v && v !== 'madinah' && MUSHAFS[v] ? v : 'q15'; }
+  const what = id => id === 'madinah' ? '604 pages, 15 lines' : `${MUSHAFS[id].lines} lines, ${MUSHAFS[id].pages} pages, as in the ${MUSHAFS[id].print} print. Strength and reports count Madinah pages, so everyone compares alike.`;
+  api.rows = cls => {
+    const v = api.get(), ip = v !== 'madinah', b = (id, l, on, say) => `<button type="button" class="${cls}" data-tzmz="${id}" data-tzh="pages" aria-pressed="${on}" title="${what(id)}"${say ? ` aria-label="${say}"` : ''}>${l}</button>`;
+    return { mushaf: b('madinah', 'Madinah', !ip) + b(ip ? v : lastIp(), 'IndoPak', ip), lines: ip ? LINES.map(([id, l]) => b(id, l, id === v, l + ' lines')).join('') : '',
+      note: (api.source && api.source.note && api.source.note()) || '' };
+  };
+  function render(){
+    const pc = document.getElementById('viewPagesChoice');
+    if(!pc) return;
+    let box = document.getElementById('mushafPick');
+    if(!box){
+      box = document.createElement('div'); box.id = 'mushafPick';
+      const first = pc.parentNode.parentNode.querySelector('.view-controls');
+      first.parentNode.insertBefore(box, first);
+    }
+    const r = api.rows('vc-btn tz-vseg');
+    box.innerHTML = `<div class="view-controls"><span class="tzh-vp-l">MUSHAF</span><div class="tz-vseg-row" role="group" aria-label="Mushaf">${r.mushaf}</div></div>` +
+      (r.lines ? `<div class="view-controls"><span class="tzh-vp-l">LINES</span><div class="tz-vseg-row" role="group" aria-label="Lines on a page">${r.lines}</div></div>` : '') +
+      (r.note ? `<p class="mz-note"></p>` : '');
+    if(r.note) box.querySelector('.mz-note').textContent = r.note;
+  }
+  document.addEventListener('click', e=>{
+    const b = e.target.closest && e.target.closest('[data-tzmz]');
+    if(b) api.set(b.dataset.tzmz);
+  });
+  window.addEventListener('storage', e=>{ if(e.key === KEY) api.sync(); });
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
+  return api;
+})();
+
 // ── SHARED MUSHAF HELPERS ──
 // s27 (D6/F7): drawn in the theme's ornament colour. It was the old gold,
 // hard-coded, so every printed page carried it whatever the theme.
@@ -2235,8 +2616,7 @@ function mslLineEm(){
 }
 
 function mushafPageHeader(pg,juzNum,vv){
-  let pageJuz=juzNum;
-  for(let j=JUZ_PAGES.length-1;j>=0;j--){if(pg>=JUZ_PAGES[j]){pageJuz=j+1;break;}}
+  const pageJuz=mzJuzOfPage(pg);
   const sNums=[...new Set(vv.map(v=>+v.verse_key.split(':')[0]))];
   const s0=sNums[0],sL=sNums[sNums.length-1];
   const ar=s0===sL?(AR_NAMES[s0-1]||''):(AR_NAMES[s0-1]||'')+' · '+(AR_NAMES[sL-1]||'');
@@ -2252,8 +2632,12 @@ function mushafPageHeader(pg,juzNum,vv){
    the end of Al-Kawthar" is noise, not information. */
 function _pagesLeftText(pg){
   if(appSettings.showPageProgress === false) return {left:'', right:''};
-  const s = surahOfPage(pg), sEnd = SURAH_PAGES[(s-1)*2 + 1], sStart = SURAH_PAGES[(s-1)*2];
-  const j = juzOfPage(pg), jEnd = JUZ_PAGE_END[j-1];
+  let s = surahOfPage(pg), sEnd = SURAH_PAGES[(s-1)*2 + 1], sStart = SURAH_PAGES[(s-1)*2];
+  if(_ipThere()){                      // s40: this print's own pages
+    s = verseFromAbs(_ipAyahOf(_ipSets[_mzId].start[pg] - 1)).surah;   // the last surah on the page, as above
+    sStart = mzPageOfVerse(s, 1); sEnd = mzPageOfVerse(s, AYAH_COUNTS[s-1], true);
+  }
+  const j = _ipThere() ? mzJuzOfPage(pg) : juzOfPage(pg), jEnd = _ipThere() ? mzJuzEnd(j) : JUZ_PAGE_END[j-1];
   const name = (typeof SURAH_NAMES !== 'undefined' && SURAH_NAMES[s-1]) || `Surah ${s}`;
   let left = '';
   if(sEnd - sStart + 1 > 2){
@@ -2272,7 +2656,8 @@ function _pageNumLatin(){ return typeof appSettings !== 'undefined' && !!appSett
 
 function mushafPageFooter(pg){
   const p = _pagesLeftText(pg);
-  return`<div class="mushaf-page-footer"><span class="mpf-prog mpf-prog-l">${p.left}</span><span class="mpf-prog mpf-prog-r">${p.right}</span><div class="mpf-ornament">${ornamentSVG(pg+'a')}</div><div class="mpf-divider"></div><div class="mpf-num${_pageNumLatin()?'':' ar'}">${_pageNumLatin()?pg:toAr(pg)}</div><span class="mpf-juz">Juz ${juzOfPage(pg)}</span><div class="mpf-divider"></div><div class="mpf-ornament">${ornamentSVG(pg+'b')}</div></div>`;
+  if(_ipThere()) p.right = `${p.right}${p.right ? ' · ' : ''}<span class="mpf-mad">Madinah page ${mzMadinahPage(pg)}</span>`;
+  return`<div class="mushaf-page-footer"><span class="mpf-prog mpf-prog-l">${p.left}</span><span class="mpf-prog mpf-prog-r">${p.right}</span><div class="mpf-ornament">${ornamentSVG(pg+'a')}</div><div class="mpf-divider"></div><div class="mpf-num${_pageNumLatin()?'':' ar'}">${_pageNumLatin()?mzNo(pg):toAr(mzNo(pg))}</div><span class="mpf-juz">Juz ${juzOfPage(pg)}</span><div class="mpf-divider"></div><div class="mpf-ornament">${ornamentSVG(pg+'b')}</div></div>`;
 }
 
 // Applies the current zoom level's metrics to all rendered pages, and (re)registers
@@ -2453,8 +2838,8 @@ const SURAH_PAGES = [
   499, 502, 502, 506, 507, 510, 511, 515, 515, 517, 518, 520, 520, 523, 523, 525, 526, 528, 528, 531, 531, 534,
   534, 537, 537, 541, 542, 545, 545, 548, 549, 551, 551, 552, 553, 554, 554, 555, 556, 557, 558, 559, 560, 561,
   562, 564, 564, 566, 566, 568, 568, 570, 570, 571, 572, 573, 574, 575, 575, 577, 577, 578, 578, 580, 580, 581,
-  582, 583, 583, 584, 585, 585, 586, 586, 587, 587, 587, 589, 589, 589, 590, 590, 591, 591, 591, 592, 592, 592,
-  593, 594, 594, 594, 595, 595, 595, 596, 596, 596, 596, 596, 597, 597, 597, 597, 598, 598, 598, 599, 599, 599,
+  582, 583, 583, 584, 585, 586, 586, 586, 587, 587, 587, 589, 589, 590, 590, 590, 591, 591, 591, 592, 592, 593,
+  593, 594, 594, 595, 595, 595, 595, 596, 596, 596, 596, 597, 597, 597, 597, 598, 598, 598, 598, 599, 599, 599,
   599, 600, 600, 600, 600, 600, 601, 601, 601, 601, 601, 601, 602, 602, 602, 602, 602, 602, 603, 603, 603, 603,
   603, 603, 604, 604, 604, 604, 604, 604,
 ];
@@ -3530,8 +3915,14 @@ function juzIdle(tries){ return new Promise(res => whenJuzIdle(res, tries)); }
 // Uses the same linear interpolation as randomSpotFromPage (the inverse direction).
 // ── EXACT PAGE BOUNDARIES ─────────────────────────────────────────
 // Absolute verse index (1-6236) of the first verse of each mushaf page; entry
-// n is page n+1. Generated by scripts/build_page_table.py from api.quran.com,
-// the same source the apps fetch page content from. See HANDOFF §11.2.
+// n is page n+1. s39: worked out from the page files in /app/shared/mushaf/
+// madinah/ (the 1421H Madinah print), so an ayah counts on the page it is shown
+// on. The table from api.quran.com followed the older print on 25 pages, most
+// in juz 28 to 30, and 56 ayahs counted on the page beside their own.
+// Four copies must agree: here, src/stats.js, "pages" in data/compete.json and
+// src/competeData.js, and scripts/mushaf/mushaf-marks.json (page files). Every
+// metric uses this one table, whichever mushaf is read. If it changes again,
+// saved memorisation maps need TehfizMap.refit.
 //
 // Hardcoded because page boundaries must be exact, identical on every device,
 // and available offline. What replaced it was a linear interpolation across
@@ -3547,9 +3938,9 @@ const PAGE_FIRST_VERSE_ABS = [
   409,415,426,434,442,447,451,459,467,474,480,488,494,500,505,508,
   513,517,520,527,531,538,545,553,559,568,573,580,585,588,595,599,
   607,615,621,628,634,641,648,656,664,669,672,675,679,683,687,693,
-  701,706,711,715,720,727,734,740,746,752,759,765,773,778,783,790,
+  701,706,711,715,720,727,734,740,747,753,760,765,773,778,783,790,
   798,808,817,825,834,842,849,858,863,871,880,884,891,900,908,914,
-  921,927,932,936,941,947,955,966,977,985,992,998,1006,1012,1022,1028,
+  920,927,932,936,941,947,955,966,977,985,992,998,1006,1012,1022,1028,
   1036,1042,1050,1059,1075,1085,1092,1098,1104,1110,1114,1118,1125,1133,1142,1150,
   1161,1169,1177,1186,1194,1201,1206,1213,1222,1230,1236,1242,1249,1256,1262,1267,
   1272,1276,1283,1290,1297,1304,1308,1315,1322,1329,1335,1342,1347,1353,1358,1365,
@@ -3573,11 +3964,11 @@ const PAGE_FIRST_VERSE_ABS = [
   4257,4265,4273,4283,4288,4295,4304,4317,4324,4336,4348,4359,4373,4386,4399,4415,
   4433,4454,4474,4487,4496,4506,4516,4525,4531,4539,4546,4557,4565,4575,4584,4593,
   4599,4607,4612,4617,4624,4631,4646,4666,4682,4706,4727,4750,4767,4785,4811,4829,
-  4853,4874,4896,4918,4942,4969,4996,5030,5056,5079,5087,5094,5100,5105,5111,5116,
+  4853,4874,4896,4920,4943,4971,4996,5030,5056,5079,5087,5094,5100,5105,5111,5116,
   5126,5130,5136,5143,5151,5156,5162,5169,5178,5186,5193,5200,5209,5218,5223,5230,
-  5237,5242,5254,5268,5287,5314,5332,5358,5386,5415,5430,5448,5461,5476,5495,5513,
-  5543,5571,5597,5617,5642,5673,5703,5728,5759,5801,5830,5855,5883,5910,5932,5964,
-  5994,6017,6044,6073,6099,6126,6138,6156,6177,6194,6208,6222,
+  5237,5242,5254,5268,5288,5314,5332,5359,5386,5416,5430,5448,5461,5476,5495,5514,
+  5543,5571,5597,5617,5642,5673,5703,5729,5759,5799,5830,5853,5882,5909,5932,5959,
+  5990,6016,6042,6068,6093,6119,6136,6152,6177,6194,6208,6222,
 ];
 
 // Page containing an absolute verse index. Exact: a binary search for the last
@@ -3836,15 +4227,25 @@ function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace
     if (on) { var cur = get(); if (cur === 'islimi' || cur === 'quiet') { try { localStorage.setItem(FRAMED_KEY, cur); } catch(e) {} } }
     set(on ? 'continuous' : lastFramed());
   }
-  /* View popover (s9): Framed / Continuous, the same setting as Settings →
-     Display. Framed brings back whichever framed style was last chosen. */
+  /* View (s41): one question, how the pages lie: one page, two side by side
+     (TehfizSpread) or continuous. Before, Framed / Continuous and One / Two
+     were two rows, and Two did nothing while Continuous was on. One and Two
+     bring back whichever framed style was last chosen in Settings. */
+  function viewBtns(cls, noTwo){
+    var two = !!window.TehfizSpread && TehfizSpread.get() === 'two', now = get() === 'continuous' ? 'continuous' : two ? 'two' : 'one';
+    if (noTwo && now === 'two') now = 'one';
+    return [['one', 'One page'], ['two', 'Two pages'], ['continuous', 'Continuous']].filter(function(o){ return !(noTwo && o[0] === 'two'); }).map(function(o){
+      return '<button type="button" class="' + cls + '" data-tzpv="' + o[0] + '" data-tzh="pages" aria-pressed="' + (o[0] === now) + '">' + o[1] + '</button>';
+    }).join('');
+  }
+  function choose(v){
+    if ((get() === 'continuous') !== (v === 'continuous')) setContinuous(v === 'continuous');
+    if (v !== 'continuous' && window.TehfizSpread && TehfizSpread.get() !== v) TehfizSpread.set(v);
+    renderView();
+  }
   function renderView(){
     var el = document.getElementById('viewPagesChoice');
-    if (!el) return;
-    var cont = get() === 'continuous';
-    el.innerHTML =
-      '<button type="button" class="vc-btn tz-vseg" data-tzpv="framed" aria-pressed="' + !cont + '">Framed</button>' +
-      '<button type="button" class="vc-btn tz-vseg" data-tzpv="continuous" aria-pressed="' + cont + '">Continuous</button>';
+    if (el) el.innerHTML = viewBtns('vc-btn tz-vseg');
   }
   function render(){
     renderView();
@@ -3861,12 +4262,12 @@ function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace
     var b = e.target.closest && e.target.closest('.tz-page-opt');
     if (b && b.dataset.tzp) set(b.dataset.tzp);
     var v = e.target.closest && e.target.closest('[data-tzpv]');
-    if (v) setContinuous(v.dataset.tzpv === 'continuous');
+    if (v) choose(v.dataset.tzpv);
   });
   window.addEventListener('storage', function(e){ if (e.key === KEY) { apply(get()); render(); } });
   apply(get());
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
-  window.TehfizPageStyle = { get:get, set:set, setContinuous:setContinuous, render:render, forPrint:forPrint };
+  window.TehfizPageStyle = { get:get, set:set, setContinuous:setContinuous, render:render, renderView:renderView, viewBtns:viewBtns, forPrint:forPrint };
 })();
 
 /* ═══ TehfizSpread (s33) ═══════════════════════════════════════════════
@@ -3880,10 +4281,8 @@ function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace
    two-column grid written right to left, and each page is put in its column
    by number (style.gridColumn), so a juz added above or below falls in place.
    Each app's computeMushafZoomMetrics halves the width while active(), so
-   Text size and Fit work on each page of the pair. Controls are drawn in
-   #viewSpreadChoice (View popover, made here beside #viewPagesChoice) and
-   #pageSpreadChoice (Settings, if an app adds it); the phone menu asks
-   TehfizSpread too (tehfiz-header.js). */
+   Text size and Fit work on each page of the pair. Controls: #pageSpreadChoice
+   (Settings), and View, through TehfizPageStyle.viewBtns. */
 (function(){
   var KEY = 'tehfiz_page_spread';
   var SPREAD_MIN_W = 640;
@@ -3936,16 +4335,7 @@ function esc(s){return(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace
            '<button type="button" class="' + cls + '" data-tzsp="two" aria-pressed="' + two + '">Two pages</button>';
   }
   function render(){
-    var pc = document.getElementById('viewPagesChoice');
-    var el = document.getElementById('viewSpreadChoice');
-    if (!el && pc && pc.parentNode) {
-      var row = document.createElement('div');
-      row.className = 'view-controls'; row.id = 'spreadControls';
-      row.innerHTML = '<span class="tzh-vp-l">SPREAD</span><div id="viewSpreadChoice" class="tz-vseg-row" role="group" aria-label="One page or two"></div>';
-      pc.parentNode.parentNode.insertBefore(row, pc.parentNode.nextSibling);
-      el = document.getElementById('viewSpreadChoice');
-    }
-    if (el) el.innerHTML = btns('vc-btn tz-vseg');
+    if (window.TehfizPageStyle) TehfizPageStyle.renderView();   // View asks it together with Continuous
     var st = document.getElementById('pageSpreadChoice');
     if (st) st.innerHTML = btns('vc-btn tz-vseg');
   }

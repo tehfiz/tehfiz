@@ -36,7 +36,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'td4';
+const VERSION = 'td5';
 const KEY_OPEN = 'tehfiz_open_on';
 const SPOTS_SHOWN = 3;
 
@@ -394,7 +394,7 @@ function onClick(e) {
   if (a === 'lessons') return allLessons();
   if (a === 'journey') return J().open();
   if (a === 'puzzles') return window.TehfizPuzzles && window.TehfizPuzzles.home();
-  if (a === 'own') return window.jumpToPageFromInput(t.dataset.p);
+  if (a === 'own') return mzGoMadinahPage(+t.dataset.p);
   if (a === 'newpart') { const x = J().firstTarget(); if (x) J().goTo(x); else hide(true); return; }
   if (a === 'retry') return J().refresh();
   if (a === 'request') return L().openFor('request', w.r.id);

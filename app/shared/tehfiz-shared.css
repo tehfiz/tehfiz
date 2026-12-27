@@ -1,4 +1,4 @@
-/* tehfiz-shared.css — s29
+/* tehfiz-shared.css — s32
    (vcheck.py compares the tag on the line above with the ?v= each app loads
    this file under: change them together.)
    Theme tokens, the theme picker, the one-row header and the mushaf page
@@ -213,7 +213,7 @@
   font-family:var(--ui-font);}
 .tzh-viewpop[hidden]{display:none;}
 .tzh-viewpop .view-controls{display:flex!important;align-items:center;gap:6px;padding:2px 0;flex-wrap:nowrap;}
-.tzh-viewpop .tzh-vp-l{font-size:12px;letter-spacing:.06em;color:rgba(255,255,255,.55);min-width:84px;}
+.tzh-viewpop .tzh-vp-l{font-size:12px;letter-spacing:.06em;color:rgba(255,255,255,.55);min-width:96px;}
 .tzh-viewpop .vc-btn{min-width:32px;height:32px;}
 .tzh-viewpop .vc-label{color:rgba(255,255,255,.7);}
 
@@ -808,3 +808,59 @@ body .mistake-item .m-corr.c3::before{background-image:var(--pf),var(--pf),var(-
 .tz-spread-choice{display:inline-flex;border:1px solid var(--border2,rgba(0,0,0,.2));border-radius:8px;overflow:hidden;}
 .tz-spread-choice button{background:transparent;color:var(--ink);border:0;padding:7px 14px;font:500 13px var(--ui-font);cursor:pointer;min-width:0;height:auto;}
 .tz-spread-choice button[aria-pressed="true"]{background:var(--ink);color:var(--parchment);}
+
+/* ═══ INDOPAK MUSHAFS (css s32) ═══════════════════════════════════════════
+   .mz-ip on a page (mzPageClass): one font for every page, --ip-n lines and
+   --ip-em the size at which a line of this print fills the page. A page is as
+   tall as a Madinah page of 15 lines whatever its number of lines. --ls on a
+   line: how much smaller its letters are so that a long line fits. */
+.mz-ip{--ip-row:calc(var(--msl-h,2.55em) * 15 / var(--ip-n));}
+.mz-ip .mushaf-page-body .msl{height:var(--ip-row);min-height:0;margin:0;}
+.mz-ip .qcf-word,.mz-ip .ip-end,.mz-ip .msl-ip-bsm{font-family:'TehfizIndoPak','UthmanicHafs',serif;line-height:1;}
+.mz-ip .qcf-word,.mz-ip .qcf-end-marker{font-size:calc(var(--ip-em) * var(--ls,1));padding:0;}
+.mz-ip .msl-ip-bsm{font-size:var(--ip-em);color:var(--ink);}
+.mz-ip .msl-text.msl-center{gap:.28em;}
+/* The ayah's end: every piece stands on the line and takes no height, so none
+   can push another (mzEndHtml, s41). */
+.ip-end{position:relative;display:inline-block;direction:ltr;white-space:nowrap;}
+.ip-end-latin{width:1.035em;}
+.ip-end .ip-ring{position:relative;display:inline-block;line-height:0;}
+.ip-end-latin .ip-ring{font-size:1.5em;top:.0733em;}
+.ip-end b,.ip-end i{position:relative;display:inline-block;width:0;line-height:0;font-style:normal;}
+.ip-end b{font-size:.72em;font-weight:400;}
+.ip-end i{left:calc(-.5175em / var(--n));top:calc(-.22em / var(--n) + .36em);font:600 calc(1em * var(--n))/0 var(--ui-font);letter-spacing:-.03em;}
+.ip-end i u{display:inline-block;width:4em;margin:0 -2em;text-align:center;text-decoration:none;}
+.ip-end i.n1{--n:.54;}
+.ip-end i.n2{--n:.45;}
+.ip-end i.n3{--n:.35;letter-spacing:-.05em;}
+/* Pages 1 and 2 (s41): the surah's name at the head, and under it the window. */
+.mz-ip-open .mushaf-page-body .msl-surah-header{height:2.5em;}
+:root[data-tz-page] .mz-ip-open .msl-opening{width:100%;height:calc(var(--msl-h,2.55em) * 15 - 2.5em);margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;z-index:0;}
+:root[data-tz-page] .mz-ip-open .mushaf-page-body .msl-opening .msl{font-size:var(--ip-open,1.1em);height:auto;flex:0 0 8.4%;width:80%;gap:.3em;}
+:root[data-tz-page="continuous"] .mz-ip-open .msl-opening{height:auto;padding:1em 0;}
+:root[data-tz-page="continuous"] .mz-ip-open .mushaf-page-body .msl-opening .msl{flex:0 0 auto;height:3em;}
+.mz-ip-open .msl-opening .msl + .msl{border-top:1px solid color-mix(in srgb,var(--frame) 28%,transparent);}
+.tzo-open{display:none;}
+.tzo-open-ground{fill:color-mix(in srgb,var(--frame) 9%,var(--frame-tint,transparent));}
+.tzo-lobe{stroke:var(--frame-mid);stroke-width:3.4;stroke-linecap:round;stroke-dasharray:0 7;}
+:root[data-tz-page="islimi"] .tzo-open,:root[data-tz-page="quiet"] .tzo-open{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;overflow:visible;}
+/* A drawing shown through <use> only hears of the page's style by inheritance. */
+.tzo-open-art,.tzo-lobe{opacity:var(--tzo-art,1);}
+:root[data-tz-page="quiet"] .tzo-open{--tzo-art:0;}
+:root:not([data-tz-lines="compact"]) .tzo-open-k,:root[data-tz-lines="compact"] .tzo-open:not(.tzo-open-k){display:none!important;}
+:root[data-tz-page] .mz-ip-open .msl-opening .msl-hizb{left:.5em!important;right:auto!important;top:.5em!important;transform:none!important;}
+:root[data-tz-page] .mz-ip-open .msl-opening .msl-hizb.msl-ruku{left:auto!important;right:.5em!important;}
+/* The 16-line print has no line of its own for most basmalas: name on the
+   right, basmala on the left, in one band. */
+.mz-ip .msl-sh-b .msl-surah-ornament{height:calc(var(--ip-row) * .86);padding:0;justify-content:space-around;border:1.5px solid var(--frame,var(--ornament));border-radius:4px;background:var(--frame-tint,transparent);}
+/* s32, as the Taj print has it, from the right: the name with where it was
+   revealed, the basmala, how many ayahs. */
+.mz-ip .msl-sh-b .msl-surah-ornament{display:flex;align-items:center;direction:rtl;justify-content:space-between;padding:0 .3em;}
+.mz-ip .msl-sh-b .msl-surah-name{order:1;}
+:root[data-tz-page] .mz-ip .msl-sh-b .msl-sn-side{position:static;transform:none;flex:none;padding:0;border:0;background:none;box-shadow:none;font-size:.46em;line-height:1;}
+.mz-ip .msl-sh-b .msl-sn-side.l{order:2;margin-right:.5em;}
+.mz-ip .msl-sh-b .msl-ip-bsm{order:3;margin:0 auto;}
+.mz-ip .msl-sh-b .msl-sn-side.r{order:4;}
+.mz-ip .msl-sh-b .msl-ip-bsm{font-size:calc(var(--ip-em) * .94);}
+#mushafPick .mz-note{max-width:330px;margin:2px 0 8px;font:12px/1.45 var(--ui-font);color:rgba(255,255,255,.7);}
+.tzh-menu .mz-note{margin:0;padding:0 12px 10px;font:12.5px/1.45 var(--ui-font);color:var(--ink3);}

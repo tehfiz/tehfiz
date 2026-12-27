@@ -9,31 +9,31 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_493"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_500"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
 (function(){try{var d=document.documentElement,t=localStorage.getItem('tehfiz_theme'),m=localStorage.getItem('tehfiz_mode');
 if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
 if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
-<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s29">
-<script src="/app/shared/tehfiz-shared.js?v=s38"></script>
+<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s32">
+<script src="/app/shared/tehfiz-shared.js?v=s42"></script>
 <!-- v4_374: the progress report, shared with the viewer, runs here too (TehfizProgress, progress.js). -->
 <script src="/app/shared/tehfiz-report.js?v=rp11"></script>
 <!-- v4_469: before anything reads a teacher's things on this device -->
-<script src="/app/teacher/teacher-space.js?v=sp2"></script>
+<script src="/app/teacher/teacher-space.js?v=sp4"></script>
 <script src="/app/teacher/lesson-store.js?v=ls2"></script>
-<script src="/app/shared/tehfiz-ornament.js?v=o2"></script>
-<script src="/app/shared/tehfiz-header.js?v=h17"></script>
+<script src="/app/shared/tehfiz-ornament.js?v=o3"></script>
+<script src="/app/shared/tehfiz-header.js?v=h21"></script>
 <script src="/app/shared/tehfiz-callink.js?v=cl2"></script>
 <script src="/app/shared/tehfiz-versefind.js?v=vf2"></script>
-<script src="/app/shared/tehfiz-cloud.js?v=c1"></script>
+<script src="/app/shared/tehfiz-cloud.js?v=c2"></script>
 <script src="/app/shared/tehfiz-keys.js?v=k3"></script>
-<script src="/app/shared/tehfiz-practice.js?v=pr23"></script>
+<script src="/app/shared/tehfiz-practice.js?v=pr24"></script>
 <script src="/app/shared/tehfiz-sounds.js?v=sd2"></script>
 <script src="/app/shared/tehfiz-puzzles.js?v=pz34"></script>
 <script src="/app/shared/tehfiz-compete-rules.js?v=cr3"></script>
-<script src="/app/shared/tehfiz-compete.js?v=cp9"></script>
+<script src="/app/shared/tehfiz-compete.js?v=cp10"></script>
 <script src="/app/shared/tehfiz-pwa.js?v=p3"></script>
 <!-- Installable app (v4_305): manifest, icons, and the service worker TehfizPWA registers. -->
 <link rel="manifest" href="/app/teacher/manifest.webmanifest">
@@ -1972,13 +1972,11 @@ body.compact-ui .quick-form::before{
 <div class="tzh-viewpop" id="tzhViewPop" hidden role="dialog" aria-label="View">
   <div class="view-controls" id="mushafControls" style="display:none;">
     <span class="tzh-vp-l">TEXT SIZE</span>
-    <button class="vc-btn vc-zoom-btn" onclick="changeMushafZoom(-1)" title="Shrink page">&minus;</button>
     <input type="range" class="mushaf-zoom-slider" id="mushafZoomSlider"
       min="-9" max="68" value="0" step="1"
       oninput="setMushafZoomLevel(this.value)"
       title="Drag to resize the page"
-      style="width:110px;accent-color:var(--chrome-accent);vertical-align:middle;cursor:pointer;">
-    <button class="vc-btn vc-zoom-btn" onclick="changeMushafZoom(1)" title="Enlarge page">+</button>
+      style="width:150px;accent-color:var(--chrome-accent);vertical-align:middle;cursor:pointer;">
     <button class="vc-btn vc-zoom-btn" onclick="fitMushafToScreen()" title="Fit the page to the full width">Fit</button>
   </div>
   <div class="view-controls" id="pagesControls">
@@ -1987,13 +1985,11 @@ body.compact-ui .quick-form::before{
   </div>
   <div class="view-controls" id="autoscrollControls">
     <span class="tzh-vp-l">AUTO-SCROLL</span>
-    <button class="vc-btn" id="asSlower" onclick="changeAutoScrollSpeed(-AUTOSCROLL_STEP)" title="Slower (s)">&minus;</button>
     <input type="range" class="autoscroll-speed-slider" id="asSlider"
       min="0.1" max="3" value="1" step="0.05"
       oninput="setAutoScrollSpeed(this.value)"
-      title="Drag to change auto-scroll speed"
-      style="width:110px;accent-color:var(--chrome-accent);vertical-align:middle;cursor:pointer;">
-    <button class="vc-btn" id="asFaster" onclick="changeAutoScrollSpeed(AUTOSCROLL_STEP)" title="Faster (d)">+</button>
+      title="Auto-scroll speed (s slower, d faster)"
+      style="width:150px;accent-color:var(--chrome-accent);vertical-align:middle;cursor:pointer;">
     <span class="vc-label" id="asSpeedLabel">1.00x</span>
   </div>
 </div>
@@ -2678,7 +2674,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_493';
+const APP_VERSION = 'v4_500';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -2993,6 +2989,30 @@ let currentSurah = null;
 let pageVerses = [];
 let allVerseWords = {};
 const _versePageMap = new Map(); // "S:A" → page_number, accumulated across all fetches
+/* v4_495: another mushaf was chosen: draw it at the ayah being read. */
+TehfizMushaf.reload = async function(at){
+  await juzIdle();
+  const s = _posNavLastSurah || 1, a = _posNavLastAyah || 1;
+  _mushafGen++;
+  pageVerses = []; _activeJuzs = [];
+  _versePageMap.clear();
+  window._virtData = null; window._virtDataByJuz = {};
+  const inp = document.getElementById('jumpPageInput'); if(inp){ inp.min = mzNo(1); inp.max = mzNo(mzPages()); }
+  const pc = document.getElementById('pageContent');
+  pc.innerHTML = '';
+  if(!at){ await navigateToVerse(s, a); return; }
+  // v4_497: the same word at the same height, not the ayah it belongs to at the top.
+  pc.style.visibility = 'hidden';
+  try{
+    const j = mzJuzOfPage(mzPageOfWord(at)), sel = document.getElementById('juzSel'); if(sel) sel.value = j;
+    _jumpTargetPage = null;
+    await loadJuz(j);
+    await mzPlaceWord(at, p => {
+      const d = (window._virtDataByJuz || {})[_juzForPage(p)] || window._virtData, i = d ? d.qcPages.indexOf(p) : -1;
+      if(i >= 0) _virtUpgradePage(p, i, d.pageHtmlChunks[i]);
+    });
+  } finally { pc.style.visibility = ''; }
+};
 function _updateVersePageMap(verses){
   (verses||[]).forEach(v=>{ if(v.verse_key && v.page_number) _versePageMap.set(v.verse_key, v.page_number); });
 }
@@ -3997,8 +4017,8 @@ function buildTopbarNav() {
     <span class="tzh-nav-sep"></span>
     <button class="tzh-pgbtn" type="button" onclick="TehfizHeader.stepPage(-1)" aria-label="Previous page" title="Previous page">&#8249;</button>
     <span class="tzh-pglbl">p.</span>
-    <input type="number" id="jumpPageInput" min="1" max="604" placeholder="1" aria-label="Page"
-      onchange="jumpToPageFromInput(this.value)" onkeydown="if(event.key==='Enter')jumpToPageFromInput(this.value)" />
+    <input type="number" id="jumpPageInput" min="${mzNo(1)}" max="${mzNo(mzPages())}" placeholder="1" aria-label="Page"
+      onchange="jumpToPageFromInput(mzFromNo(this.value))" onkeydown="if(event.key==='Enter')jumpToPageFromInput(mzFromNo(this.value))" />
     <button class="tzh-pgbtn" type="button" onclick="TehfizHeader.stepPage(1)" aria-label="Next page" title="Next page">&#8250;</button>
     <span class="tzh-nav-sep"></span>
     <div class="pos-nav" id="posNav">
@@ -4041,7 +4061,8 @@ function goToJuz(n) {
   // Already loaded, which includes the juz being read: go to its first page
   // rather than reloading it. jumpToPageFromInput skips the load for an active
   // juz and scrolls once the page is there.
-  if(_activeJuzs.includes(n)) { jumpToPageFromInput(JUZ_PAGES[n-1]); return; }
+  if(_activeJuzs.includes(n)) { jumpToPageFromInput(mzJuzPages()[n-1]); return; }
+  _jumpTargetPage = null;   // v4_495: a page jump still settling must not pull this juz to it
   loadJuz(n);
 }
 
@@ -4062,12 +4083,12 @@ async function loadJuz(juzNum, appendMode = 'replace') {
   if (_isFetchingJuz) return;
   _isFetchingJuz = true;
 
-  const startPage = JUZ_PAGES[juzNum-1];
-  const endPage = juzNum < 30 ? JUZ_PAGES[juzNum]-1 : 604;
-  
+  const startPage = mzJuzPages()[juzNum-1];   // v4_495: pages of the mushaf shown
+  const endPage = mzJuzEnd(juzNum);
+
   if (appendMode === 'replace') {
     const ji=document.getElementById('jumpPageInput');
-    if(ji && !_jumpTargetPage) ji.value=startPage; // don't overwrite while jumping to a specific page
+    if(ji && !_jumpTargetPage) ji.value=mzNo(startPage); // don't overwrite while jumping to a specific page
     _mushafGen++;   // stop any juz still drawing (v4_402)
     document.getElementById('pageContent').innerHTML=`<div class="loading-msg"><div class="loading-spinner"></div>Loading Juz ${juzNum}…</div>`;
     _activeJuzs = [juzNum];
@@ -4083,9 +4104,7 @@ async function loadJuz(juzNum, appendMode = 'replace') {
   // nears the edge. This previously only ran for 'replace', so "Juz N (pp. …)"
   // and the Prev/Next disabled-state went stale the moment more was appended.
   {
-    const minJ = Math.min(..._activeJuzs), maxJ = Math.max(..._activeJuzs);
-    const rangeStartPage = JUZ_PAGES[minJ-1];
-    const rangeEndPage = maxJ < 30 ? JUZ_PAGES[maxJ]-1 : 604;
+    const minJ = Math.min(..._activeJuzs);
     // Those labels lived in the removed page-nav strip. The juz selector in the
     // topbar is now the single place this is shown, so just keep it in sync.
     const jSel=document.getElementById('juzSel');
@@ -4107,7 +4126,7 @@ async function loadJuz(juzNum, appendMode = 'replace') {
     // regardless of which juz's fetch returned them.
     for(let ex=1;ex<=3;ex++){
       if(startPage-ex >= 1) pageNums.unshift(startPage-ex);
-      if(endPage+ex <= 604) pageNums.push(endPage+ex);
+      if(endPage+ex <= mzPages()) pageNums.push(endPage+ex);
     }
     // Deduplicate (in case ranges overlap)
     const uniqueNums=[...new Set(pageNums)].sort((a,b)=>a-b);
@@ -4116,10 +4135,10 @@ async function loadJuz(juzNum, appendMode = 'replace') {
     // together with the words instead of after them.
     if(appendMode === 'replace'){
       const first = _jumpTargetPage || startPage;
-      loadQcfFonts([first, first+1].filter(p=>p<=604)).catch(()=>{});
+      mzLoadFonts([first, first+1].filter(p=>p<=mzPages())).catch(()=>{});
     }
     try{
-      const results = await fetchPagesCached(pageNums);
+      const results = await mzFetchPages(pageNums);
       const pageMap={};
       const hizbByVerse={};
       results.forEach(r=>{
@@ -4169,13 +4188,13 @@ async function loadJuz(juzNum, appendMode = 'replace') {
         // scrolls immediately, before the streamed remainder has landed. Drop to
         // 1 if first paint matters more than that.
         const FIRST_PAINT_PAGES = 2;
-        await loadQcfFonts(ordered.slice(0, FIRST_PAINT_PAGES));
+        await mzLoadFonts(ordered.slice(0, FIRST_PAINT_PAGES));
         // Deliberately NOT awaited. ff.display is 'block', so a page whose face
         // has not landed shows nothing for a moment and then fills in, rather
         // than flashing a fallback — and the reader is not held at a spinner
         // for two and a half megabytes they cannot see yet.
         const rest = ordered.slice(FIRST_PAINT_PAGES);
-        if(rest.length) loadQcfFonts(rest).catch(()=>{});
+        if(rest.length) mzLoadFonts(rest).catch(()=>{});
       }
       renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVerse, null, appendMode);
     }catch(err){
@@ -4198,7 +4217,8 @@ const QC_DB_NAME    = 'tehfiz_quran_cache';
 // open at the same version or whichever opens lower gets a VersionError.
 const QC_DB_VERSION = 2;
 const QC_STORE      = 'pages';
-const QC_VERSION    = 4; // bump to invalidate and rebuild cache
+const QC_VERSION    = 5; // bump to invalidate and rebuild cache
+// v5 (v4_494): each page file holds exactly the ayahs shown on it.
 // v4 (v4_493): the space after the hizb sign is back in the page files.
 // v3 (v4_492): pages come from our own files (fetchMushafPage in tehfiz-shared.js).
 // v2: the page address now also requests text_uthmani_tajweed and ruku_number.
@@ -4365,7 +4385,7 @@ async function startBackgroundPrefetch(){
 }
 
 async function countSavedFonts(){
-  try{ return (await (await caches.open(MUSHAF_FONT_CACHE)).keys()).length; }catch{ return 0; }
+  try{ return (await (await caches.open(MUSHAF_FONT_CACHE)).keys()).filter(r => r.url.includes(MUSHAF_DIR)).length; }catch{ return 0; }
 }
 
 async function saveMushafOffline(){
@@ -4457,6 +4477,7 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
           v2page:w.v2_page      || (w.page_number||0),
           // End markers use text_uthmani (Unicode); words use code_v2 (QCF PUA glyph)
           code: ct === 'end' ? (w.text_uthmani || '') : (w.code_v2 || w.text_uthmani || ''),
+          ip: w.ip || '',              // v4_495: the word as an IndoPak print has it
           text: w.text_uthmani || '',
           isEnd: ct === 'end',
         });
@@ -4496,6 +4517,7 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
       if(appendMode !== 'replace' && document.getElementById(`pg-${p}`)) return false;
       if(allowedPageSet) return allowedPageSet.has(p); // spots view: only explicit pages
       if(p >= startPage && p <= endPage) return true;
+      if(mzIsIndoPak()) return false;   // its juz all start at the top of a page
       const tokens = Object.values(byPage[p]).flat();
       return tokens.some(t => juzVerseKeys.has(`${t.sNum}:${t.aNum}`));
     })
@@ -4517,7 +4539,6 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
     // Collect all tokens on this page to derive surah label + font
     const pageTokens = lineKeys.flatMap(k => lineGroups[k]);
     const defaultV2page = pageTokens[0]?.v2page || qpg;
-    const defaultFont = `qcf-p${defaultV2page}-v2`;
 
     // Build vv (verse list) for the page header helper
     const surahNums = [...new Set(pageTokens.map(t => t.sNum))];
@@ -4526,12 +4547,12 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
     // Single source of truth for all zoom-derived dimensions — same function used
     // by changeMushafZoom/resize, so freshly-rendered pages always match the live zoom.
     const _zm = computeMushafZoomMetrics();
-    html += `<div class="mushaf-page mushaf-fixed" id="pg-${qpg}" data-surah-first="${surahNums[0]||''}" data-surah-last="${surahNums[surahNums.length-1]||''}" style="width:${_zm.width}px;--mz-header-pad-v:${_zm.headerPadV}px;--mz-header-pad-h:${_zm.headerPadH}px;--mz-header-gap:${_zm.headerGap}px;--mz-header-juz-font:${_zm.headerJuzFont}px;--mz-header-surah-font:${_zm.headerSurahFont}px;--mz-header-surahen-font:${_zm.headerSurahEnFont}px;--mz-header-minwidth:${_zm.headerMinWidth}px;--mz-footer-height:${_zm.footerHeight}px;--mz-footer-orn-pad:${_zm.footerOrnPad}px;--mz-footer-orn-h:${_zm.footerOrnH}px;--mz-footer-num-font:${_zm.footerNumFont}px;--mz-footer-num-pad:${_zm.footerNumPad}px;--mz-footer-prog:${_zm.footerProgFont}px;">`;
+    html += `<div class="mushaf-page mushaf-fixed${mzPageClass(qpg)}" id="pg-${qpg}" data-surah-first="${surahNums[0]||''}" data-surah-last="${surahNums[surahNums.length-1]||''}" style="${mzPageVars()}width:${_zm.width}px;--mz-header-pad-v:${_zm.headerPadV}px;--mz-header-pad-h:${_zm.headerPadH}px;--mz-header-gap:${_zm.headerGap}px;--mz-header-juz-font:${_zm.headerJuzFont}px;--mz-header-surah-font:${_zm.headerSurahFont}px;--mz-header-surahen-font:${_zm.headerSurahEnFont}px;--mz-header-minwidth:${_zm.headerMinWidth}px;--mz-footer-height:${_zm.footerHeight}px;--mz-footer-orn-pad:${_zm.footerOrnPad}px;--mz-footer-orn-h:${_zm.footerOrnH}px;--mz-footer-num-font:${_zm.footerNumFont}px;--mz-footer-num-pad:${_zm.footerNumPad}px;--mz-footer-prog:${_zm.footerProgFont}px;">`;
     html += mushafPageHeader(qpg, juzNum, vvFake);
     const _renderFontPx = _zm.font;
     const _renderMarginL = _zm.marginLeft;
     const _renderMarginR = _zm.marginRight;
-    html += `<div class="mushaf-page-body${qpg <= 2 ? ' msb-opening' : ''}" style="font-family:'${defaultFont}','UthmanicHafs',serif;font-size:${_renderFontPx}px;margin:10px ${_renderMarginR}px 10px ${_renderMarginL}px;padding:10px ${_zm.innerPadding}px 8px;">${(window.TehfizOrnament?TehfizOrnament.frameSvg():'')}`;
+    html += `<div class="mushaf-page-body${qpg <= 2 ? ' msb-opening' : ''}" style="font-family:${mzFontFamily(defaultV2page)};font-size:${_renderFontPx}px;margin:10px ${_renderMarginR}px 10px ${_renderMarginL}px;padding:10px ${_zm.innerPadding}px 8px;">${(window.TehfizOrnament?TehfizOrnament.frameSvg():'')}`;
 
     // Pages 1-2 of the Madinah mushaf (Al-Fatihah / opening of Al-Baqarah) have an
     // ornate, shorter layout — fewer real text lines than the standard 15. Restrict
@@ -4564,9 +4585,10 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
     // style draws. Lines inside keep their own classes, so selection, spot
     // and scroll code find them as before.
     let _openingWrap = false;
-    if(firstSurahStartsHere){
+    const ipLines = mzPageLines(qpg);   // v4_495: an IndoPak print says itself where its titles are
+    if(firstSurahStartsHere && !ipLines){
       html += `<div class="msl msl-surah-header" data-surah="${firstSurahOnPage}"><div class="msl-surah-ornament">${(window.TehfizOrnament?TehfizOrnament.cartSvg():'')}${surahBannerInner(firstSurahOnPage)}</div></div>`;
-      if(qpg <= 2){ html += `<div class="msl-opening">${(window.TehfizOrnament?TehfizOrnament.shamsaSvg():'')}`; _openingWrap = true; }
+      if(qpg <= 2){ html += `<div class="msl-opening">${mzOpeningArt()}`; _openingWrap = true; }
       if(firstSurahOnPage !== 9 && firstSurahOnPage !== 1){
         html += basmalaHtml();
       }
@@ -4584,12 +4606,19 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
       const lastPrev = prevPageTokens[prevPageTokens.length-1];
       prevRubOnPage = hizbByVerse[`${lastPrev.sNum}:${lastPrev.aNum}`] || null;
     }
-    lineKeys.forEach(lk => {
+    (ipLines || lineKeys).forEach((L, li) => {
+      if(ipLines && L.k !== 't'){
+        html += mzHeadHtml(L);
+        if(qpg <= 2 && !_openingWrap){ html += `<div class="msl-opening">${mzOpeningArt()}`; _openingWrap = true; }
+        return;
+      }
+      const lk = ipLines ? `${qpg}-${li+1}` : L;
       const lineWords = lineGroups[lk];
+      if(!lineWords) return;
       const lineSurah = lineWords[0].sNum;
 
       // Insert surah header + basmala when surah changes mid-page
-      if(lineSurah !== prevSurah){
+      if(lineSurah !== prevSurah && !ipLines){
         html += `<div class="msl msl-surah-header" data-surah="${lineSurah}"><div class="msl-surah-ornament">${(window.TehfizOrnament?TehfizOrnament.cartSvg():'')}${surahBannerInner(lineSurah)}</div></div>`;
         if(lineSurah !== 9 && lineSurah !== 1){
           html += basmalaHtml();
@@ -4603,8 +4632,8 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
              one PUA character, so Latin numerals cannot be a substitution
              inside it — the whole glyph is replaced by a drawn circle. */
           const rk = appSettings.showRuku ? rukuEndAt(w.sNum, w.aNum) : null;
-          const ain = rk ? `<span class="qcf-ruku-ain" title="End of ruku ${rk}">ع</span>` : '';
-          const body = appSettings.latinNumerals
+          const ain = rk && !w.ip ? `<span class="qcf-ruku-ain" title="End of ruku ${rk}">ع</span>` : '';
+          const body = w.ip ? mzEndHtml(w.ip, w.aNum) : appSettings.latinNumerals
             ? `<span class="qcf-end-latin"><svg class="ayah-rosette" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1"><circle cx="31.50" cy="20.00" r="5.2"/><circle cx="28.13" cy="28.13" r="5.2"/><circle cx="20.00" cy="31.50" r="5.2"/><circle cx="11.87" cy="28.13" r="5.2"/><circle cx="8.50" cy="20.00" r="5.2"/><circle cx="11.87" cy="11.87" r="5.2"/><circle cx="20.00" cy="8.50" r="5.2"/><circle cx="28.13" cy="11.87" r="5.2"/></g><circle cx="20" cy="20" r="11.4" fill="var(--parchment)" stroke="currentColor" stroke-width="1.2"/></svg><i>${w.aNum}</i></span>`
             : `<span style="font-family:'UthmanicHafs','Scheherazade New',serif;">${w.code}</span>`;
           return `<span class="qcf-end-marker${rk?' has-ruku':''}" title="Tap to select whole verse" style="cursor:pointer;position:relative;" onclick="selectWholeVerse(${w.sNum},${w.aNum})">${ain}${body}</span>`;
@@ -4619,7 +4648,7 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
           onclick="wordTapped(this,event.shiftKey)">${w.code}</span>`;
       }).join('');
 
-      const sc = lineWords.filter(w=>!w.isEnd).length === 1 ? ' msl-single' : '';
+      const sc = lineWords.filter(w=>!w.isEnd).length === 1 && !L.c ? ' msl-single' : '';
 
       // Hizb marker: show on the first line where a new rub_el_hizb boundary begins.
       // Scan all word tokens on this line for any verse whose rub has changed.
@@ -4640,7 +4669,7 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
       // Pages 1-2 are special (Al-Fatiha / start of Al-Baqarah ornate layout).
       // Their last text line has very few words — centre-align it.
       const isLastLine = lk === lineKeys[lineKeys.length - 1];
-      const centerLast = (qpg <= 2 && isLastLine) ? ' msl-center' : '';
+      const centerLast = (qpg <= 2 && isLastLine) || L.c ? ' msl-center' : '';
       /* Right gutter, opposite the hizb marker on the left. One per line, on
          the first ruku that ends there — two rukus cannot end on one line. */
       let rukuMarker = '';
@@ -4658,7 +4687,7 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
           }
         }
       }
-      html += `<div class="msl msl-text${sc}${centerLast}" dir="rtl" style="position:relative;">${hizbMarker}${rukuMarker}${wordSpans}</div>`;
+      html += `<div class="msl msl-text${sc}${centerLast}" dir="rtl" style="position:relative;${L.z < 1 ? `--ls:${L.z};` : ''}">${hizbMarker}${rukuMarker}${wordSpans}</div>`;
     });
 
     if(_openingWrap) html += `</div>`;
@@ -4750,7 +4779,7 @@ function _updateInfiniteScrollTriggers() {
   });
 
   // Find prepend trigger: 2nd page of minJuz
-  const minJuzStartPage = JUZ_PAGES[minJuz-1];
+  const minJuzStartPage = mzJuzPages()[minJuz-1];
   const prependTriggerEl = document.getElementById(`pg-${minJuzStartPage + 1}`) || document.getElementById(`pg-${minJuzStartPage}`);
   if (prependTriggerEl) {
     prependTriggerEl.dataset.triggerType = 'prepend';
@@ -4758,7 +4787,7 @@ function _updateInfiniteScrollTriggers() {
   }
 
   // Find append trigger: 2nd to last page of maxJuz
-  const maxJuzEndPage = maxJuz < 30 ? JUZ_PAGES[maxJuz]-1 : 604;
+  const maxJuzEndPage = mzJuzEnd(maxJuz);
   const appendTriggerEl = document.getElementById(`pg-${maxJuzEndPage - 1}`) || document.getElementById(`pg-${maxJuzEndPage}`);
   if (appendTriggerEl) {
     appendTriggerEl.dataset.triggerType = 'append';
@@ -4904,7 +4933,7 @@ function _virtUpgradePage(qpg, idx, fullHtml){
   el.style.transform = '';
   el.style.marginBottom = '32px';
   // Load this page's QCF font lazily — non-blocking so upgrade is instant
-  loadQcfFonts([qpg]);
+  mzLoadFonts([qpg]);
   // Redraw spot gutter on newly upgraded pages if spot testing is active
   if(spotState.enabled && spotState.spots.length) scheduleGutterRedraw();
 }
@@ -4939,10 +4968,9 @@ function changePage(d) {
 
 async function jumpToPageFromInput(val) {
   const pg = parseInt(val);
-  if(isNaN(pg)||pg<1||pg>604) return;
+  if(isNaN(pg)||pg<1||pg>mzPages()) return;
   _autoScrollHoldForJump(2500);
-  let juzNum = 1;
-  for(let i=JUZ_PAGES.length-1;i>=0;i--){ if(pg>=JUZ_PAGES[i]){juzNum=i+1;break;} }
+  const juzNum = mzJuzOfPage(pg);
   _jumpTargetPage = pg; // prevent loadJuz from resetting the input field
   const sel=document.getElementById('juzSel'); if(sel) sel.value=juzNum;
 
@@ -4982,6 +5010,7 @@ async function jumpToPageFromInput(val) {
   }
 
   function poll(){
+    if(_jumpTargetPage !== pg) return;
     _autoScrollHoldForJump();
     let target = findTargetEl();
 
@@ -5025,7 +5054,7 @@ async function jumpToPageFromInput(val) {
 
     if(stableFrames >= 4){
       const ji2=document.getElementById('jumpPageInput');
-      if(ji2) ji2.value=pg;
+      if(ji2) ji2.value=mzNo(pg);
       _jumpTargetPage = null;
       return;
     }
@@ -5202,17 +5231,21 @@ async function navigateToVerse(surah, ayah, wordPos, onSettled) {
   {
     // Juz or Mushaf view
     // Check if verse already loaded in current juz
-    const loaded = pageVerses.find(v=>v.verse_key===`${surah}:${ayah}`);
-    if(loaded){ doScroll(); return; }
-    // Determine target juz locally — no network round-trip needed, JUZ_START_VERSES
-    // already gives us exact verse boundaries for every juz.
-    const juzNum = juzForVerse(surah, ayah);
+    // v4_495: fetched isn't drawn. Three pages past each end of a juz are fetched
+    // but not drawn, so a verse there used to go nowhere (the viewer's v1_274).
+    const here = () => pageVerses.some(v=>v.verse_key===`${surah}:${ayah}`) &&
+      (_activeJuzs.includes(mzJuzForVerse(surah, ayah)) || !!document.querySelector(`#pageContent [data-surah="${surah}"][data-ayah="${ayah}"]`));
+    if(here()){ doScroll(); return; }
+    // Determine target juz locally: the juz whose pages, in the mushaf shown, the
+    // verse is on.
+    await mzReady().catch(()=>{});
+    const juzNum = mzJuzForVerse(surah, ayah);
     const sel=document.getElementById('juzSel'); if(sel) sel.value=juzNum;
     // Wait out any load already running, or this one is silently discarded.
     await juzIdle();
     // It may have arrived meanwhile — the scroller could have appended the very
     // juz being asked for. Re-check rather than reloading and losing the rest.
-    if(!pageVerses.find(v=>v.verse_key===`${surah}:${ayah}`)) await loadJuz(juzNum);
+    if(!here()) await loadJuz(juzNum);
     _autoScrollHoldForJump(2500);
     doScroll();
   }
@@ -5875,10 +5908,10 @@ function currentJuzNum(){
   return sel ? (+sel.value||1) : 1;
 }
 function currentSurahNum(){ return _posNavLastSurah || currentSurah || null; }
+// v4_495: a Madinah page, whichever mushaf is shown: it goes into ranges.
 function currentPageNum(){
   if(!_posNavLastSurah) return null;
-  const k=`${_posNavLastSurah}:${_posNavLastAyah||1}`;
-  return _versePageMap.get(k) ?? pageForVerse(_posNavLastSurah, _posNavLastAyah||1);
+  return pageForVerse(_posNavLastSurah, _posNavLastAyah||1);
 }
 
 function openRangePicker(segId, anchorEl){
@@ -5891,7 +5924,7 @@ function openRangePicker(segId, anchorEl){
       title: (typeof sessionTypeLabel==='function' ? sessionTypeLabel(sg.type||'unassigned') : 'Segment') + ' \u00b7 range',
       start: ok ? sg.startKey : null, end: ok ? sg.endKey : null, unit: sg.rangeUnit,
       pages: _studentMapPages(), stage: sg.type,
-      mushaf: { juz: currentJuzNum(), surah: currentSurahNum(), page: currentPageNum() },
+      mushaf: { juz: currentJuzNum(), surah: currentSurahNum(), page: currentPageNum(), shown: mzShownPage() },
       onWords: ()=>armSegmentMark(segId,'start'),
       onSet: (r)=>_applySegRange(segId, r)
     });
@@ -9012,7 +9045,7 @@ async function loadSessionIntoEditor(sess){
   // let the verse navigation below do the work.
     // Find juz of first mistake — computed locally, no network round-trip needed
     let juzNum=1;
-    if(firstM) juzNum = juzForVerse(firstM.surah, firstM.ayah);
+    if(firstM){ await mzReady().catch(()=>{}); juzNum = mzJuzForVerse(firstM.surah, firstM.ayah); }
     switchView('page');
     const sel=document.getElementById('juzSel');if(sel) sel.value=juzNum;
     await loadJuz(juzNum);
@@ -9096,12 +9129,8 @@ function _printablePages(pages){
   return {have, missing};
 }
 
-// Which juz a page belongs to. JUZ_PAGES holds each juz's first page.
-function _juzForPage(p){
-  let j = 1;
-  for(let i = JUZ_PAGES.length - 1; i >= 0; i--){ if(p >= JUZ_PAGES[i]){ j = i + 1; break; } }
-  return j;
-}
+// Which juz a page of the mushaf shown belongs to.
+const _juzForPage = p => mzJuzOfPage(p);
 
 // Pull in any juz the session covers but the mushaf isn't currently showing.
 // Uses the same 'append' path the infinite scroller uses, so the pages land in
@@ -9169,13 +9198,14 @@ function openPrintDialog(){
   document.getElementById('printModal').classList.add('open');
 }
 
-// Pages spanned by a verse range, inclusive.
+// Pages spanned by a verse range, inclusive, in the mushaf shown: they are printed.
 function _pagesBetween(aKey, bKey){
   if(!keyValid(aKey) || !keyValid(bKey)) return [];
   let a = keyAbs(aKey), b = keyAbs(bKey);
   if(a > b) [a, b] = [b, a];
   const out = [];
-  for(let p = pageForAbs(a); p <= pageForAbs(b); p++) out.push(p);
+  const x = verseFromAbs(a), y = verseFromAbs(b);
+  for(let p = mzPageOfVerse(x.surah, x.ayah); p <= mzPageOfVerse(y.surah, y.ayah, true); p++) out.push(p);
   return out;
 }
 
@@ -9464,7 +9494,7 @@ async function printReport(mode){
       // ff.display is 'block', so an unloaded face renders nothing at all rather
       // than falling back. Awaiting both the faces and the document is the
       // difference between a mushaf and a blank sheet.
-      await loadQcfFonts(renderable);
+      await mzLoadFonts(renderable);
       try{ await document.fonts.ready; }catch(err){}
 
       // One metrics object for every sheet, sized to the PAPER rather than to
@@ -9490,8 +9520,8 @@ async function printReport(mode){
               + `<span class="psb-kind">${g.kind === 'spot' ? 'Spot check' : 'Recited in full'}</span>`
               + `<span class="psb-label">${esc(g.label)}</span>`
               + `<span class="psb-sub">${esc(g.sub)}</span>`
-              + `<span class="psb-page">Mushaf page ${p}</span></div>`
-              + `<p class="print-gap-note">Mushaf page ${p} could not be loaded, so it is not `
+              + `<span class="psb-page">${mzPageName(p)}</span></div>`
+              + `<p class="print-gap-note">${mzPageName(p)} could not be loaded, so it is not `
               + `reproduced here. Everything recorded for this range is in the report above.</p>`;
             wrap.appendChild(gap);
             anyGap = true;
@@ -9525,7 +9555,7 @@ async function printReport(mode){
               `<span class="psb-kind">${g.kind === 'spot' ? 'Spot check' : 'Recited in full'}</span>`
             + `<span class="psb-label">${esc(g.label)}</span>`
             + `<span class="psb-sub">${esc(g.sub)}</span>`
-            + `<span class="psb-page">Mushaf page ${p}${cont}</span>`;
+            + `<span class="psb-page">${mzPageName(p)}${cont}</span>`;
 
           sheet.appendChild(band);
           // v4_376 (I3, layout A): the page between two margin columns, each
@@ -12094,8 +12124,8 @@ function drawSpotGutterFull(){
   if(activeIdx >= 0){
     const aSpot  = spots[activeIdx];
     const aEndV  = getSpotEndVerse(activeIdx);
-    aStartPageNum = _versePageMap.get(`${aSpot.surah}:${aSpot.ayah}`)  ?? pageForVerse(aSpot.surah, aSpot.ayah);
-    aEndPageNum   = _versePageMap.get(`${aEndV.surah}:${aEndV.ayah}`)  ?? pageForVerse(aEndV.surah, aEndV.ayah);
+    aStartPageNum = _versePageMap.get(`${aSpot.surah}:${aSpot.ayah}`)  ?? mzPageOfVerse(aSpot.surah, aSpot.ayah);
+    aEndPageNum   = _versePageMap.get(`${aEndV.surah}:${aEndV.ayah}`)  ?? mzPageOfVerse(aEndV.surah, aEndV.ayah);
   }
 
   allPageEls.forEach(({el:pageEl, num:pageNum})=>{
@@ -12188,8 +12218,8 @@ function _drawSpotGutterLazy(){
     aEndV  = getSpotEndVerse(activeIdx);
     const aEndVw = allVerseWords[`${aEndV.surah}:${aEndV.ayah}`]||[];
     aEndPos = aEndVw.length ? aEndVw[aEndVw.length-1].position : 1;
-    aStartPageNum = _versePageMap.get(`${aSpot.surah}:${aSpot.ayah}`)  ?? pageForVerse(aSpot.surah, aSpot.ayah);
-    aEndPageNum   = _versePageMap.get(`${aEndV.surah}:${aEndV.ayah}`)  ?? pageForVerse(aEndV.surah, aEndV.ayah);
+    aStartPageNum = _versePageMap.get(`${aSpot.surah}:${aSpot.ayah}`)  ?? mzPageOfVerse(aSpot.surah, aSpot.ayah);
+    aEndPageNum   = _versePageMap.get(`${aEndV.surah}:${aEndV.ayah}`)  ?? mzPageOfVerse(aEndV.surah, aEndV.ayah);
   }
 
   // Only process pages that have been fully upgraded by the virtualiser
@@ -13763,7 +13793,28 @@ function pick(student) {
   } catch (e) {}
 }
 
+/* v4_495: the pages follow the open student's mushaf: what the teacher picked
+   for them (tehfiz_mushaf_by, {student id: mushaf}), else what they read in
+   their own app (listStudents sends it), else the teacher's own. */
+const MZ_BY = 'tehfiz_mushaf_by';
+if (window.TehfizMushaf) TehfizMushaf.source = {
+  get() {
+    if (!binding) return null;
+    const s = studentById(binding.id);
+    return readJSON(MZ_BY, {})[binding.id] || (s && s.mushaf) || null;
+  },
+  set(v) {
+    if (!binding) return false;
+    const by = readJSON(MZ_BY, {}), s = studentById(binding.id);
+    if (s && s.mushaf === v) delete by[binding.id]; else by[binding.id] = v;   // same as theirs: keep following it
+    try { localStorage.setItem(MZ_BY, JSON.stringify(by)); } catch (e) {}
+    return true;
+  },
+  note() { return binding ? 'Kept for ' + (binding.name || binding.code) + ' only.' : ''; },
+};
+
 function renderChip() {
+  if (window.TehfizMushaf) TehfizMushaf.sync();
   const chip = $('tsyChip');
   if (!chip) return;
   const el = nameInput();
@@ -13773,6 +13824,7 @@ function renderChip() {
   if (!isActive())      { chip.innerHTML = '<span class="tsy-chip tsy-warn">awaiting approval</span>'; return; }
   if (binding)          {
     chip.innerHTML = '<span class="tsy-chip tsy-ok">' + esc(binding.code) + '</span>' +
+      stuTzChip(studentById(binding.id) || binding) +   // v4_499: their time, when it differs
       (window.TehfizProfile ? '<button class="tsy-chip-btn" data-tsy="profile" data-id="' + esc(binding.id) + '">Profile \u203a</button>' : '');
     return;
   }
@@ -14310,7 +14362,7 @@ function stuLast(s) {
 function stuTzChip(s) {
   const T = stuT();
   if (!s.tz || !T || !T.validTz(s.tz) || T.sameOffset(s.tz, T.myTz())) return '';
-  return '<button type="button" class="tsy-tchip" data-tsy="tzconv" data-id="' + esc(s.id) + '" ' +
+  return '<button type="button" class="tsy-tchip" data-tsy="tzconv" data-tzlive="' + esc(s.tz) + '" data-id="' + esc(s.id) + '" ' +
     'title="' + esc(stuLabel(s) + '’s time in ' + T.city(s.tz) + ' · ' + T.diffText(s.tz)) + '">' +
     esc(T.timeText(Date.now(), s.tz)) + '</button>';
 }
@@ -14920,11 +14972,7 @@ document.addEventListener('click', async (e) => {
     render(); return;
   }
   if (act === 'tzconv')   {
-    const s = studentById(id);
-    if (s && window.TehfizTzConv) {
-      const o = stuNext(s);
-      window.TehfizTzConv.open({ name: stuLabel(s), tz: s.tz, next: o ? +o.at : null });
-    }
+    if (window.TehfizTzConv) window.TehfizTzConv.open({ sid: id });
     return;
   }
 
@@ -15378,7 +15426,7 @@ window.TehfizSync = {
 .tsy-chip.tsy-ok{background:var(--green-bg);color:var(--green);}
 .tsy-chip.tsy-dim{background:var(--parchment3);color:var(--ink3);}
 .tsy-chip.tsy-warn{background:var(--lvl1-yellow-bg);color:var(--amber);}
-.tsy-chip-btn{background:none;border:none;color:var(--gold-ink);font-size:12px;cursor:pointer;
+.tsy-chip-btn{white-space:nowrap;flex:none;background:none;border:none;color:var(--gold-ink);font-size:12px;cursor:pointer;
   font-family:var(--ui-font);text-decoration:underline;padding:0;}
 
 .tsy-send.tsy-link{background:var(--gold-pale);color:var(--amber);border-color:var(--gold);}
@@ -19306,7 +19354,7 @@ const TOPICS = [
             'mistake, it can be swapped for another weak place or a random spot, or removed.' },
     { title: 'Past mistakes on the page',
       find: () => pick(['#tzhViewBtn', '#tzhMenuBtn']),
-      body: 'Turn on Past mistakes in View (or Settings → Display, or press P) to see where this student went wrong before. ' +
+      body: 'Turn on Past mistakes in Settings → Display (View has a button to it), or press P, to see where this student went wrong before. ' +
             'Each word is outlined, with a number for how many lessons it went wrong in. Tap the number to see what happened ' +
             'there; tap the word itself to mark a mistake, as usual.' },
     _b('Mistakes belong to a segment'),
@@ -19860,6 +19908,10 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
         { id: 'sessions', label: 'Sessions', icon: 'sessions', group: 'main', run: () => openSessions() },
         { id: 'calendar', label: 'Calendar', icon: 'calendar', group: 'main',
           hidden: !window.TehfizCalendar, run: () => window.TehfizCalendar.open() },
+        // v4_499: every student's time, by time zone (TehfizTzConv).
+        { id: 'times', label: 'Student times', icon: 'clock', group: 'main', hidden: !window.TehfizTzConv,
+          kbd: (window.TehfizKeys && (TehfizKeys.list().find((x) => x.id === 'times') || {}).key) || undefined,
+          run: () => window.TehfizTzConv.open({ sid: sync() && sync().currentStudentId() }) },
         { id: 'rotation', label: 'Revision rotation', icon: 'rotation', group: 'main',
           kbd: (window.TehfizKeys && (TehfizKeys.list().find((x) => x.id === 'rotation') || {}).key) || undefined,
           hidden: !window.TehfizRotation, run: () => window.TehfizRotation.open() },
@@ -19919,6 +19971,7 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
     { id: 'fit',      key: 'f',       group: 'Anywhere', label: 'Fit the page to the screen',    run: () => fitMushafToScreen() },
     { id: 'goto',     key: 'g',       group: 'Anywhere', label: 'Go to a juz, page or verse',    run: () => goToShortcut() },
     { id: 'calendar', key: 'c',       group: 'Anywhere', label: 'Calendar',                      run: () => window.TehfizCalendar && TehfizCalendar.open() },
+    { id: 'times',    key: 'z',       group: 'Anywhere', label: 'Student times (time zones)',    run: () => window.TehfizTzConv && TehfizTzConv.open({ sid: sync() && sync().currentStudentId() }) },
     { id: 'students', key: 'u',       group: 'Anywhere', label: 'Students',                      run: () => sync() && sync().open() },
     { id: 'sessions', key: 'h',       group: 'Anywhere', label: 'Sessions',                      run: () => openSessions() },
     { id: 'timer',    key: 'Shift+T', group: 'Anywhere', label: 'Start / pause the timer',       run: () => toggleTimer() },
@@ -20002,28 +20055,28 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 <script src="/app/teacher/invoices.js?v=i13"></script>
 <script src="/app/teacher/connected-apps.js?v=ca1"></script>
 <script src="/app/teacher/rotation-strip.js?v=rs2"></script>
-<script src="/app/shared/tehfiz-map.js?v=mp10"></script>
+<script src="/app/shared/tehfiz-map.js?v=mp12"></script>
 <script src="/app/shared/tehfiz-time.js?v=t5"></script>
 <script src="/app/shared/tehfiz-range.js?v=r8"></script>
 <script src="/app/teacher/progress.js?v=g7"></script>
-<script src="/app/teacher/past.js?v=pm16"></script>
+<script src="/app/teacher/past.js?v=pm18"></script>
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
-<script src="/app/teacher/profile.js?v=p35"></script>
+<script src="/app/teacher/profile.js?v=p36"></script>
 <script src="/app/teacher/learners.js?v=lr7"></script>
 <script src="/app/teacher/insights.js?v=in7"></script>
 <script src="/app/teacher/manage.js?v=mg2"></script>
 <script src="/app/shared/tehfiz-account.js?v=a8"></script>
 <script src="/app/teacher/account-tab.js?v=tat5"></script>
-<script src="/app/teacher/range-picker.js?v=rg6"></script>
+<script src="/app/teacher/range-picker.js?v=rg7"></script>
 <script src="/app/teacher/lesson-editor.js?v=le11"></script>
 <script src="/app/teacher/calendar.js?v=c11"></script>
 <script src="/app/teacher/remind.js?v=r3"></script>
-<script src="/app/teacher/tz-converter.js?v=tc1"></script>
+<script src="/app/teacher/tz-converter.js?v=tc3"></script>
 <script src="/app/teacher/grades.js?v=g5"></script>
 <script src="/app/teacher/name-sync.js?v=n7"></script>
 <script src="/app/teacher/lesson-live.js?v=ll2"></script>
 <!-- v4_474: settings, records and unsent lessons on all the teacher's devices -->
-<script src="/app/teacher/cloud-keys.js?v=ck1"></script>
+<script src="/app/teacher/cloud-keys.js?v=ck3"></script>
 <script src="/app/teacher/drafts.js?v=dr1"></script>
 </body>
 </html>

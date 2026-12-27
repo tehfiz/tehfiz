@@ -1,6 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   learners.js — TehfizLearners — lr6
-   Loaded by the teacher app only, from /app/teacher/learners.js?v=lr6.
+   learners.js — TehfizLearners — lr7
+   Loaded by the teacher app only, from /app/teacher/learners.js?v=lr7.
+   lr7: the invitation window keeps one size: every tab has the same parts, before
+   and after its link is made.
    lr6: the parent's invitation says whose Google account to use, and that the
    student still signs in with their own code.
    lr5: newStudent() asks the name first, then makes the code; inviteSheet(id, kind)
@@ -25,7 +27,7 @@
 (function () {
 'use strict';
 if (window.TehfizLearners) return;
-const VERSION = 'lr6';
+const VERSION = 'lr7';
 
 const $ = (id) => document.getElementById(id);
 function esc(x) {
@@ -190,19 +192,25 @@ function inviteHtml() {
   const who = s.name || s.code;
   if (!kinds.length) return headHtml('Invite ' + who) + '<p>' + esc(who) + ' already signs in with their own Google account, so there is nothing to send.</p>';
   const needsLink = k !== 'code' && !inv.links[k];
+  const off = needsLink ? ' disabled' : '';
   const text = inv.edited[k] != null ? inv.edited[k] : message(s, k);
   return headHtml('Invite ' + who) +
     (kinds.length > 1 ? '<div class="tlr-seg" role="group" aria-label="Who is it for?">' + kinds.map((x) =>
       '<button type="button" data-inv="kind" data-k="' + x + '" aria-pressed="' + (x === k) + '">' + KIND[x] + '</button>').join('') + '</div>' : '') +
-    '<p>' + NOTE[k] + '</p>' +
-    (inv.err ? '<div class="tlr-err" role="alert">' + esc(inv.err) + '</div>' : '') +
+    same(kinds, k, (x) => '<p>' + NOTE[x] + '</p>') +
     (needsLink
-      ? '<div class="tlr-row"><button type="button" class="tlr-btn pri" data-inv="make"' + (inv.busy ? ' disabled' : '') + '>' + (inv.busy ? 'Making the link…' : 'Make the invitation') + '</button></div>'
-      : '<label class="tlr-lab" for="tlrMsg">Message</label><textarea id="tlrMsg" class="tlr-msg" rows="12">' + esc(text) + '</textarea>' +
-        '<div class="tlr-row"><button type="button" class="tlr-btn pri" data-inv="copy">Copy message</button>' +
-          '<button type="button" class="tlr-btn" data-inv="wa">Send on WhatsApp</button>' +
-          (navigator.share ? '<button type="button" class="tlr-btn" data-inv="share">Share…</button>' : '') + '</div>' +
-        '<p class="tlr-mut">Nothing is sent until you send it. ' + (k === 'code' ? 'You can find this again under Invite on their card.' : 'A link works once, for 14 days.') + '</p>');
+      ? '<span class="tlr-lab">Message</span><div class="tlr-msg tlr-wait">' +
+          (inv.err ? '<div class="tlr-err" role="alert">' + esc(inv.err) + '</div>' : '') +
+          '<button type="button" class="tlr-btn pri" data-inv="make"' + (inv.busy ? ' disabled' : '') + '>' + (inv.busy ? 'Making the link…' : 'Make the invitation') + '</button></div>'
+      : '<label class="tlr-lab" for="tlrMsg">Message</label><textarea id="tlrMsg" class="tlr-msg">' + esc(text) + '</textarea>') +
+    '<div class="tlr-row"><button type="button" class="tlr-btn pri tlr-copy" data-inv="copy"' + off + '>Copy message</button>' +
+      '<button type="button" class="tlr-btn" data-inv="wa"' + off + '>Send on WhatsApp</button>' +
+      (navigator.share ? '<button type="button" class="tlr-btn" data-inv="share"' + off + '>Share…</button>' : '') + '</div>' +
+    same(kinds, k, (x) => '<p class="tlr-mut">Nothing is sent until you send it. ' + (x === 'code' ? 'You can find this again under Invite on their card.' : 'A link works once, for 14 days.') + '</p>');
+}
+/* Every tab's text in one place, only the open tab's seen: the tallest sets the height for all. */
+function same(kinds, k, f) {
+  return '<div class="tlr-same">' + kinds.map((x) => '<div' + (x === k ? '' : ' class="off" aria-hidden="true"') + '>' + f(x) + '</div>').join('') + '</div>';
 }
 function paintInvite(focus) {
   if (!inv) return;
@@ -213,7 +221,7 @@ function inviteSheet(sid, kind) {
   const s = S() && S().student(sid); if (!s) return;
   const kinds = kindsFor(s);
   inv = { sid, kind: kinds.includes(kind) ? kind : kinds[0] || 'code', links: {}, edited: {}, err: '', busy: false };
-  paintInvite(kinds.length ? '[data-inv="copy"],[data-inv="make"]' : '[data-inv="close"]');
+  paintInvite(kinds.length ? '[data-inv="copy"]:enabled,[data-inv="make"]' : '[data-inv="close"]');
 }
 async function makeLink() {
   const my = inv, k = my.kind; if (my.busy) return;
@@ -293,11 +301,14 @@ st.textContent =
   '.tlr-dlg h2{margin:0;font-size:17px;font-weight:600;min-width:0;overflow-wrap:anywhere;}' +
   '.tlr-form{display:flex;flex-direction:column;gap:8px;}.tlr-form label,.tlr-lab{font-weight:600;font-size:13px;}' +
   '.tlr-lab{margin-bottom:-6px;}' +
-  '.tlr-seg{display:flex;border:1px solid var(--border2);border-radius:9px;overflow:hidden;}' +
+  '.tlr-seg{flex:none;display:flex;border:1px solid var(--border2);border-radius:9px;overflow:hidden;}' +
   '.tlr-seg button{flex:1 1 auto;min-height:38px;padding:4px 8px;border:0;background:none;color:var(--ink2);font:500 13px/1.25 var(--ui-font);cursor:pointer;}' +
   '.tlr-seg button+button{border-left:1px solid var(--border2);}' +
   '.tlr-seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface,#fff);}' +
-  '.tlr-msg{width:100%;box-sizing:border-box;border:1px solid var(--border2);border-radius:10px;padding:10px 12px;background:var(--parchment,#fff);color:var(--ink);font:14px/1.5 var(--ui-font);resize:vertical;}';
+  '.tlr-msg{width:100%;box-sizing:border-box;border:1px solid var(--border2);border-radius:10px;padding:10px 12px;background:var(--parchment,#fff);color:var(--ink);font:14px/1.5 var(--ui-font);resize:none;height:min(338px,40dvh);min-height:150px;}' +
+  '.tlr-wait{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-style:dashed;}' +
+  '.tlr-same{display:grid;}.tlr-same>div{grid-area:1/1;}.tlr-same>.off{visibility:hidden;}' +
+  '.tlr-copy{min-width:126px;}';
 document.head.appendChild(st);
 
 window.TehfizLearners = { version: VERSION, openLink, newStudent, inviteSheet, invite, parentInvite, parents, removeParent };

@@ -1,5 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   tehfiz-compete.js — competitive mode of Tehfiz Puzzles — cp9 (25 Dec 2026)
+   tehfiz-compete.js — competitive mode of Tehfiz Puzzles — cp10 (27 Dec 2026)
+
+   cp10: the page starts in compete.json follow the mushaf as it is shown (tehfiz-shared.js s39). src/competeData.js
+   must hold the same.
 
    Emad, 22 and 25 Dec: Puzzles has two modes, Casual (the four puzzles, any
    range) and Compete: whole Quran only, questions from all four puzzles mixed.
@@ -50,9 +53,9 @@
 (function () {
 'use strict';
 if (!window.TehfizPuzzles || !TehfizPuzzles.plug) return;
-const VERSION = 'cp9';
+const VERSION = 'cp10';
 const R = window.TehfizCompeteRules; if (!R) return;
-const { MIX, BLITZ_MS, RIGHT, STRIKES } = R, DATA_URL = '/app/shared/data/compete.json?v=cr1';
+const { MIX, BLITZ_MS, RIGHT, STRIKES } = R, DATA_URL = '/app/shared/data/compete.json?v=cp10';
 const AHEAD = 5, AT_ONCE = 3, TICKET_OLD = 3 * 3600e3;   // the server takes a ticket for 4 hours
 
 TehfizPuzzles.plug((K) => {

@@ -1,6 +1,8 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   journey.js — TehfizJourney — j14
-   Loaded by the student viewer only, from /app/student/journey.js?v=j14.
+   journey.js — TehfizJourney — j16
+   Loaded by the student viewer only, from /app/student/journey.js?v=j15.
+
+   j15: a map saved before 25 page boundaries moved (tehfiz-shared.js s39) keeps its ayahs (TehfizMap.refit).
 
    j13: a parent reads it in their child's name; with no teacher it offers
    Practice and Find a teacher in place of empty reminders and reports.
@@ -69,7 +71,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_JOURNEY_VERSION = 'j14';
+const TEHFIZ_JOURNEY_VERSION = 'j16';
 const KEY_PLAN = 'tehfiz_journey_plan';
 const REFRESH_MS = 5 * 60 * 1000;
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -98,6 +100,8 @@ function apiBase() {
 const recCode = () => { try { return localStorage.getItem('tehfiz_claim_code') || ''; } catch { return ''; } };
 let plan = review() ? null : readJSON(KEY_PLAN);
 if (plan && plan.who && plan.who !== recCode()) plan = null;
+const fit = (map) => (window.TehfizMap && TehfizMap.refit ? TehfizMap.refit(map) : map);   // j15
+if (plan && plan.map) plan.map = fit(plan.map);
 let state = 'idle';                          // idle | loading | ok | error | signedout
 let open_ = false;
 let lastToken = token();
@@ -120,7 +124,7 @@ async function fetchPlan() {
     const tts = review()
       ? (d.timetable ? [{ teacher: 'Set by you', ...d.timetable }] : [])
       : (d.timetables || []);
-    plan = { map: d.map || null, timetables: tts, calendar_reset: !!d.calendar_reset, at: Date.now(), ...(review() ? {} : { who: whose }) };
+    plan = { map: fit(d.map || null), timetables: tts, calendar_reset: !!d.calendar_reset, at: Date.now(), ...(review() ? {} : { who: whose }) };
     if (pendingMap && canEdit()) plan.map = pendingMap;      // j11: an edit still on its way wins
     if (!review()) { try { localStorage.setItem(KEY_PLAN, JSON.stringify(plan)); } catch {} }
     state = 'ok';
@@ -219,7 +223,7 @@ function go(el) {
     const [s, a] = el.dataset.k.split(':').map(Number);
     close(true); window.navigateToVerse(s, a, null); return;
   }
-  if (el.dataset.p && typeof window.jumpToPageFromInput === 'function') window.jumpToPageFromInput(el.dataset.p);
+  if (el.dataset.p) mzGoMadinahPage(+el.dataset.p);
   else if (el.dataset.j && typeof window.goToJuz === 'function') window.goToJuz(+el.dataset.j);
   close(true);
 }
@@ -446,8 +450,8 @@ function onClick(e) {
   }
   // A page in the read-only map: go to it. (Not while the learner marks it.)
   const pc = !canEdit() && e.target.closest('#tjyMap .tzm-pc[data-pg]');
-  if (pc && typeof window.jumpToPageFromInput === 'function') {
-    window.jumpToPageFromInput(pc.dataset.pg);
+  if (pc) {
+    mzGoMadinahPage(+pc.dataset.pg);
     close(true);
   }
 }

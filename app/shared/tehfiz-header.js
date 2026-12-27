@@ -1,8 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-header.js — TehfizHeader — h15
-   Loaded by both apps from /app/shared/tehfiz-header.js?v=h15, after
+   tehfiz-header.js — TehfizHeader — h21
+   Loaded by both apps from /app/shared/tehfiz-header.js?v=h21, after
    tehfiz-shared.js. Styles live in tehfiz-shared.css under .tzh-.
 
+   h19 (27 Dec): the phone menu's Pages is one row (one page, two pages, continuous).
    h15 (16 Dec): Learn opens /app/student/?start=learner, so the student app
    shows the Google account's own record, not whatever code the device had.
    h14 (16 Dec, accounts 0025): one Google account, several roles.
@@ -52,7 +53,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_HEADER_VERSION = 'h17';
+const TEHFIZ_HEADER_VERSION = 'h21';
 /* h9: a 'rotation' icon, for Menu → Revision rotation in the teacher app. */
 /* h8: flash(text, {tour}) — a small note under the Menu button that goes by
    itself. It replaces the sign-in panels both apps used to open on their
@@ -81,6 +82,7 @@ const ICONS = {
   admin:    '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
   invoices: '<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>',
   calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  clock:    '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',   // h21: Student times
   rotation: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',   // h9: Revision rotation
   journey:  '<path d="M4 19c4 0 4-6 8-6s4-6 8-6"/><circle cx="4" cy="19" r="1.5"/><circle cx="20" cy="7" r="1.5"/>',
   import:   '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
@@ -261,17 +263,14 @@ function menuHtml() {
           '<span class="tzh-speed" id="tzhSpeed">' + esc(speedText()) + '</span>' +
           '<button class="tzh-step" type="button" data-tzh="speed" data-d="1" aria-label="Faster">+</button></div>'
       : '') +
-    (window.TehfizPageStyle && $('viewPagesChoice')
-      ? (() => { const cont = TehfizPageStyle.get() === 'continuous';
-          return '<div class="tzh-mrow"><span>Pages</span>' +
-            '<button class="tzh-step tzh-step-w tzh-seg" type="button" data-tzpv="framed" data-tzh="pages" aria-pressed="' + !cont + '">Framed</button>' +
-            '<button class="tzh-step tzh-step-w tzh-seg" type="button" data-tzpv="continuous" data-tzh="pages" aria-pressed="' + cont + '">Continuous</button></div>'; })()
+    (window.TehfizMushaf && $('viewPagesChoice')
+      ? (() => { const m = TehfizMushaf.rows('tzh-step tzh-step-w tzh-seg');
+          return '<div class="tzh-mrow"><span>Mushaf</span>' + m.mushaf + '</div>' +
+            (m.lines ? '<div class="tzh-mrow"><span>Lines</span>' + m.lines + '</div>' : '') +
+            (m.note ? '<p class="mz-note">' + esc(m.note) + '</p>' : ''); })()
       : '') +
-    (window.TehfizSpread && $('viewPagesChoice')
-      ? (() => { const two = TehfizSpread.get() === 'two';
-          return '<div class="tzh-mrow"><span>Spread</span>' +
-            '<button class="tzh-step tzh-step-w tzh-seg" type="button" data-tzsp="one" data-tzh="pages" aria-pressed="' + !two + '">One</button>' +
-            '<button class="tzh-step tzh-step-w tzh-seg" type="button" data-tzsp="two" data-tzh="pages" aria-pressed="' + two + '">Two</button></div>'; })()
+    (window.TehfizPageStyle && $('viewPagesChoice')
+      ? '<div class="tzh-mrow"><span>Pages</span>' + TehfizPageStyle.viewBtns('tzh-step tzh-step-w tzh-seg', window.innerWidth < 640) + '</div>'
       : '')
     : '';
 
@@ -351,13 +350,12 @@ function closeView() {
 function toggleView() { if (viewOpen) closeView(); else openView(); }
 
 /* ── position ───────────────────────────────────────────────────────────── */
-function curPage() { const v = parseInt(($('jumpPageInput') || {}).value, 10); return v >= 1 && v <= 604 ? v : 1; }
+function curPage() { const v = mzFromNo(($('jumpPageInput') || {}).value); return v >= 1 && v <= mzPages() ? v : 1; }
 function curJuz() {
   const v = parseInt(($('juzSel') || {}).value, 10);
   if (v >= 1) return v;
   const pg = curPage();
-  for (let j = JUZ_PAGES.length - 1; j >= 0; j--) if (pg >= JUZ_PAGES[j]) return j + 1;
-  return 1;
+  return mzJuzOfPage(pg);
 }
 function curVerse() {
   const s = (typeof _posNavLastSurah !== 'undefined' && _posNavLastSurah) || 0;
@@ -372,17 +370,17 @@ function syncPosition() {
   if (!main) return;
   const { s, a } = curVerse();
   main.textContent = s ? (SURAH_NAMES[s - 1] || '') + (a ? ' ' + s + ':' + a : '') : '—';
-  if (sub) sub.textContent = 'Juz ' + curJuz() + ' · page ' + curPage();
+  if (sub) sub.textContent = 'Juz ' + curJuz() + ' · page ' + mzNo(curPage());
   if (gotoOpen) {
     const p = $('tzhGtPage');
-    if (p && document.activeElement !== p) p.value = curPage();
+    if (p && document.activeElement !== p) p.value = mzNo(curPage());
   }
 }
 
 function stepPage(d) {
-  const pg = Math.max(1, Math.min(604, curPage() + d));
+  const pg = Math.max(1, Math.min(mzPages(), curPage() + d));
   if (typeof jumpToPageFromInput === 'function') jumpToPageFromInput(pg);
-  const p = $('tzhGtPage'); if (p) p.value = pg;
+  const p = $('tzhGtPage'); if (p) p.value = mzNo(pg);
   _gtMode = 'page'; gotoLabel();
 }
 
@@ -444,7 +442,7 @@ function gotoHtml() {
       '</div>' +
       '<div class="tzh-f"><span>Page</span><div class="tzh-pager">' +
         '<button class="tzh-pg" type="button" data-tzh="page" data-d="-1" aria-label="Previous page">' + icon('prev', 18) + '</button>' +
-        '<input id="tzhGtPage" type="number" inputmode="numeric" min="1" max="604" value="' + curPage() + '" aria-label="Page number">' +
+        '<input id="tzhGtPage" type="number" inputmode="numeric" min="' + mzNo(1) + '" max="' + mzNo(mzPages()) + '" value="' + mzNo(curPage()) + '" aria-label="Page number">' +
         '<button class="tzh-pg" type="button" data-tzh="page" data-d="1" aria-label="Next page">' + icon('next', 18) + '</button>' +
       '</div></div>' +
       (sc.length ? '<div class="tzh-f"><span>This session</span><div class="tzh-chips">' +
@@ -522,10 +520,10 @@ function spPick(num) {
   spClose(); gotoLabel();
   if (a) { a.focus(); a.select(); }
 }
-function gtPageVal() { return Math.max(1, Math.min(604, parseInt(($('tzhGtPage') || {}).value, 10) || 1)); }
+function gtPageVal() { return Math.max(1, Math.min(mzPages(), mzFromNo(($('tzhGtPage') || {}).value) || 1)); }
 function gotoLabel() {
   const b = $('tzhGtGo'); if (!b) return;
-  if (_gtMode === 'page') { b.textContent = 'Go to page ' + gtPageVal(); return; }
+  if (_gtMode === 'page') { b.textContent = 'Go to page ' + mzNo(gtPageVal()); return; }
   const s = +($('tzhGtSurah') || {}).value || 1;
   const a = +($('tzhGtAyah') || {}).value || 1;
   b.textContent = 'Go to ' + s + ':' + a;
@@ -566,8 +564,7 @@ function onRootClick(e) {
   // redraw the menu so the pressed button follows.
   if (act === 'pages') { setTimeout(refreshMenu, 0); return; }
   if (act === 'speed') {
-    const b = $(+t.dataset.d > 0 ? 'asFaster' : 'asSlower');
-    if (b) b.click();
+    changeAutoScrollSpeed(+t.dataset.d * AUTOSCROLL_STEP);   // h19: View has the slider alone now
     const sp = $('tzhSpeed'); if (sp) sp.textContent = speedText();
     return;
   }

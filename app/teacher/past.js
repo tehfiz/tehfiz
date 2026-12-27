@@ -85,7 +85,7 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'pm16';
+const VERSION = 'pm18';
 const KEY = 'tehfiz_past';
 const E = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -226,12 +226,12 @@ function clearBoxes() { document.querySelectorAll('.pm-span-box,.pm-span-n').for
    on a page already done it measures nothing and changes nothing. Reads all
    happen before any writes. Everything is redrawn only when the marks
    change, or the page width does (zoom, window size). */
-let drawn = new Map(), byPage = null, byPageOf = null;
+let drawn = new Map(), byPage = null, byPageOf = null, byPageIn = null;
 function spansByPage() {
-  if (byPageOf === spans) return byPage;
-  byPage = new Map(); byPageOf = spans;
+  if (byPageOf === spans && byPageIn === mzId()) return byPage;
+  byPage = new Map(); byPageOf = spans; byPageIn = mzId();
   spans.forEach((sp, k) => {
-    const pg = pageForVerse(sp.surah, sp.ayah);
+    const pg = mzPageOfVerse(sp.surah, sp.ayah);   // the page it is shown on
     (byPage.get(pg) || byPage.set(pg, []).get(pg)).push([k, sp]);
   });
   return byPage;
@@ -430,7 +430,7 @@ function controlsHTML() {
     `<button type="button" class="pm-seg${opt.n === v ? ' on' : ''}" aria-pressed="${opt.n === v}" data-pm-n="${v}">${l}</button>`).join('');
   return `<label class="pm-row"><span class="pm-t"><b>Past mistakes</b><span>This student's earlier lessons, drawn on the page · key P</span></span>` +
       `<input type="checkbox" class="pm-on" ${opt.on ? 'checked' : ''} aria-label="Show past mistakes"></label>` +
-    `<div class="pm-more"${opt.on ? '' : ' hidden'}>` +
+    `<div class="pm-more">` +
       `<span class="pm-l">From the last</span><div class="pm-segs" role="group" aria-label="How far back">${seg}</div>` +
       `<span class="pm-hint">${opt.n ? `Counted per page: the last ${opt.n === 1 ? 'time' : opt.n + ' times'} each page was recited, however long ago.` : 'Every earlier lesson.'}</span>` +
       `<div class="pm-chks"><label><input type="checkbox" data-pm-f="hifz" ${opt.hifz ? 'checked' : ''}> Hifz</label>` +
@@ -450,9 +450,21 @@ function status() {
 }
 function bar() {
   document.querySelectorAll('.pm-box').forEach((b) => { b.innerHTML = controlsHTML(); });
+  const v = document.getElementById('pmView');
+  if (v) {
+    v.innerHTML = `<label title="Show past mistakes (P)"><span>Past mistakes</span><input type="checkbox" class="pm-on" ${opt.on ? 'checked' : ''}></label><button type="button" class="vc-btn" data-pm-set title="Past mistakes settings">Settings ›</button>` +
+      (opt.on ? `<span class="pm-v-s">${status()}</span>` : '');
+  }
+}
+/* pm18: View keeps the on/off; how far back and which mistakes are in Settings → Display. */
+function openInSettings() {
+  if (window.TehfizHeader) TehfizHeader.closeView();
+  openSettings(); switchSetTab('display');
+  const box = document.querySelector('#stp-display .pm-in-settings');
+  if (box) requestAnimationFrame(() => box.scrollIntoView({ block: 'start' }));
 }
 function onControl(e) {
-  const box = e.target.closest('.pm-box'); if (!box) return;
+  const box = e.target.closest('.pm-box,#pmView'); if (!box) return;
   if (e.target.classList.contains('pm-on')) { set({ on: e.target.checked }); return; }
   const n = e.target.closest('[data-pm-n]'); if (n) { set({ n: +n.dataset.pmN }); return; }
   const f = e.target.dataset && e.target.dataset.pmF; if (f) set({ [f]: e.target.checked });
@@ -517,10 +529,11 @@ let ro = null;
 function stop() { if (ro) { ro.disconnect(); ro = null; } if (mo) { mo.disconnect(); mo = null; } if (poll) { clearInterval(poll); poll = null; } }
 
 function init() {
-  // Desktop: a block in the View pop-up, beside zoom and auto-scroll.
+  // Desktop: the on/off in the View pop-up, with a button to the rest.
   const vp = document.getElementById('tzhViewPop');
-  if (vp && !vp.querySelector('.pm-box')) {
-    const d = document.createElement('div'); d.className = 'view-controls pm-box pm-in-view'; vp.appendChild(d);
+  if (vp && !document.getElementById('pmView')) {
+    const d = document.createElement('div'); d.id = 'pmView'; vp.appendChild(d);
+    d.addEventListener('click', (e) => { if (e.target.closest('[data-pm-set]')) openInSettings(); });
   }
   document.addEventListener('change', onControl);
   document.addEventListener('click', (e) => { if (e.target.closest('[data-pm-n]')) onControl(e); });
@@ -579,7 +592,13 @@ css.textContent = `
 .pm-b{min-height:38px;border-radius:7px;border:1px solid var(--border2);background:var(--surface,#fff);color:var(--ink);font:500 13px var(--ui-font);cursor:pointer;}
 .pm-b.dark{background:var(--ink);color:var(--parchment);border-color:var(--ink);font-weight:600;}
 .pm-box{display:flex;flex-direction:column;gap:8px;}
-.pm-in-view{border-top:1px solid rgba(255,255,255,.12);padding-top:10px;margin-top:4px;min-width:290px;}
+#pmView{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;padding-top:10px;border-top:1px solid rgba(255,255,255,.14);}
+#pmView label{display:flex;align-items:center;gap:10px;flex:1;font:500 13px var(--ui-font);cursor:pointer;}
+#pmView .pm-on{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:36px;height:20px;margin:0;border-radius:10px;background:rgba(255,255,255,.25);transition:background .2s;}
+#pmView .pm-on::before{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s;}
+#pmView .pm-on:checked{background:#5b8def;}
+#pmView .pm-on:checked::before{transform:translateX(16px);}
+#pmView .pm-v-s{flex:none;width:0;min-width:100%;font:12px/1.4 var(--ui-font);color:rgba(255,255,255,.65);}
 .pm-row{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;}
 .pm-t{display:flex;flex-direction:column;}
 .pm-t span{font-size:12px;opacity:.75;}
