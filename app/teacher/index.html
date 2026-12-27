@@ -9,15 +9,15 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_491"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_493"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
 (function(){try{var d=document.documentElement,t=localStorage.getItem('tehfiz_theme'),m=localStorage.getItem('tehfiz_mode');
 if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
 if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
-<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s28">
-<script src="/app/shared/tehfiz-shared.js?v=s36"></script>
+<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s29">
+<script src="/app/shared/tehfiz-shared.js?v=s38"></script>
 <!-- v4_374: the progress report, shared with the viewer, runs here too (TehfizProgress, progress.js). -->
 <script src="/app/shared/tehfiz-report.js?v=rp11"></script>
 <!-- v4_469: before anything reads a teacher's things on this device -->
@@ -770,12 +770,10 @@ body.topbar-hidden .topbar-restore-btn{display:block!important;}
    order decides. It broke in the viewer for exactly that reason when the same
    CSS landed a few lines earlier. */
 .msl-hizb.msl-ruku{left:auto;right:-77px;direction:ltr;cursor:pointer;}
-.msl-ruku .mr-ain{font-size:1.9em;line-height:1;}
-.msl-ruku b{font-family:'IBM Plex Mono',monospace;font-weight:500;color:var(--ink2);
-  font-size:1.15em;line-height:1;margin-top:1px;}
-.msl-hizb.hizb-full{background:var(--gold);color:var(--on-gold);font-size:12px;}
-.msl-hizb.hizb-half{background:var(--amber-bg);color:var(--amber);font-size:14px;border-color:var(--amber);}
-.msl-hizb.hizb-quarter{background:var(--parchment2);color:var(--ink3);font-size:14px;border-color:var(--border);}
+/* What is written in the discs is styled in tehfiz-shared.css (s29). */
+.msl-hizb.hizb-full{background:var(--gold);color:var(--on-gold);}
+.msl-hizb.hizb-half{background:var(--amber-bg);color:var(--amber);border-color:var(--amber);}
+.msl-hizb.hizb-quarter{background:var(--parchment2);color:var(--ink3);border-color:var(--border);}
 
 /* Decorative buffer panel — fills the vertical gap on pages with fewer lines than
    the standard 15 (pages 1-2 of the Madinah mushaf have ornate, shorter layouts).
@@ -1666,7 +1664,7 @@ body.seg-arming .word-btn:hover,body.seg-arming .qcf-word:hover{outline:2px soli
    font first. Scheherazade New is never loaded and Amiri only as a subset of
    a few letters, so the browser mixed fonts letter by letter: joins broke and
    marks such as the small zero (U+06DF) dropped out. Headers keep theirs. */
-@font-face{font-family:'UthmanicHafs';src:url('https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2') format('woff2');font-display:swap;}
+@font-face{font-family:'UthmanicHafs';src:url('/app/shared/fonts/uthmanic-hafs-v22.woff2') format('woff2');font-display:swap;}
 
 /* SHORTCUTS MODAL TABS */
 /* .sc-tab (horizontal) retired — Help uses the .vtab-btn rail. */
@@ -2680,7 +2678,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_491';
+const APP_VERSION = 'v4_493';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -3804,20 +3802,11 @@ function computeMushafZoomMetrics(overrideWidth){
   const marginRight = Math.max(6,  Math.round(MUSHAF_REF_GUTTER_MARGIN_R * scale));
   const innerPadding = Math.max(8, Math.round(MUSHAF_REF_INNER_PADDING * scale));
 
-  // Hizb marker position is LOCKED to marginLeft as a single combined offset —
-  // never independently floored — so the marker always sits the same
-  // proportional distance outside the margin, at every zoom level including
-  // the extremes. This fixes the "drifts left/right at low/high zoom" bug.
-  const hizbGap = Math.round(MUSHAF_REF_HIZB_GAP * scale);
-  const hizbLeft = marginLeft + Math.max(4, hizbGap);
-
+  // The hizb and ruku discs take their size and place from these margins:
+  // mushafMarkerBox in tehfiz-shared.js.
   return {
     viewportW, widthPct, width, font, scale,
-    marginLeft, marginRight, innerPadding, hizbLeft,
-    hizbSize:    Math.max(14, Math.round(MUSHAF_REF_HIZB_SIZE * scale)),
-    hizbFontFull: Math.max(6, Math.round(MUSHAF_REF_HIZB_FONT_FULL * scale)),
-    hizbFontHalfQuarter: Math.max(6, Math.round(MUSHAF_REF_HIZB_FONT_HALFQ * scale)),
-    hizbFontBase: Math.max(4, Math.round(MUSHAF_REF_HIZB_FONT_BASE * scale)),
+    marginLeft, marginRight, innerPadding,
     // Header/footer — scaled the same way as everything else, floored gently
     // so text never disappears entirely at extreme low zoom.
     headerPadV: Math.max(2, Math.round(MUSHAF_REF_HEADER_PAD_V * scale)),
@@ -3905,18 +3894,7 @@ let _posNavSurahHi = 0;
 // anything that is not in this selector silently keeps whatever size it was
 // built at while everything around it rescales.
 function _applyHizbZoomToPages(pages, m){
-
-  pages.forEach(pageEl=>{
-    pageEl.querySelectorAll('.msl-hizb').forEach(el=>{
-      const ruku = el.classList.contains('msl-ruku');
-      el.style[ruku ? 'right' : 'left'] = `-${m.hizbLeft}px`;
-      el.style.width = m.hizbSize + 'px';
-      el.style.height = m.hizbSize + 'px';
-      el.style.fontSize = (el.classList.contains('hizb-full') ? m.hizbFontFull
-        : (el.classList.contains('hizb-half')||el.classList.contains('hizb-quarter')) ? m.hizbFontHalfQuarter
-        : m.hizbFontBase) + 'px';
-    });
-  });
+  applyMushafMarkers(pages, m);   // tehfiz-shared.js s38
 }
 
 let _mushafZoomBatchToken = 0;
@@ -4119,7 +4097,7 @@ async function loadJuz(juzNum, appendMode = 'replace') {
 
   // Mushaf is the only view now, so this is the only fetch path.
   {
-    // ── Fetch with line_number + code_v2 from quran.com ──
+    // ── Fetch the pages, with line_number + code_v2 ──
     // Fetch one extra page at each boundary so split pages appear whole.
     // The renderer groups by w.page_number so any overlapping words are merged correctly.
     // Fetch 3 extra pages before and after the juz boundary.
@@ -4134,6 +4112,12 @@ async function loadJuz(juzNum, appendMode = 'replace') {
     // Deduplicate (in case ranges overlap)
     const uniqueNums=[...new Set(pageNums)].sort((a,b)=>a-b);
     pageNums.length=0; pageNums.push(...uniqueNums);
+    // v4_492: the first screen's fonts are named after their pages, so they start
+    // together with the words instead of after them.
+    if(appendMode === 'replace'){
+      const first = _jumpTargetPage || startPage;
+      loadQcfFonts([first, first+1].filter(p=>p<=604)).catch(()=>{});
+    }
     try{
       const results = await fetchPagesCached(pageNums);
       const pageMap={};
@@ -4179,7 +4163,7 @@ async function loadJuz(juzNum, appendMode = 'replace') {
       const willVirtualize = pageNums.length > (JUZ_PAGES[2] - JUZ_PAGES[0]); // 3+ juz threshold
       if(!willVirtualize || appendMode !== 'replace'){
         const anchor = (appendMode === 'replace' && _jumpTargetPage) ? _jumpTargetPage : startPage;
-        const ordered = [...v2pages].sort((a,b) => Math.abs(a-anchor) - Math.abs(b-anchor));
+        const ordered = [...v2pages].sort((a,b) => Math.abs(a-anchor) - Math.abs(b-anchor) || b-a);   // next page before the one behind
         // One page fills most of the panel at normal zoom, so 1 would paint
         // fastest; 2 costs ~140 KB more and covers the case where the reader
         // scrolls immediately, before the streamed remainder has landed. Drop to
@@ -4214,8 +4198,10 @@ const QC_DB_NAME    = 'tehfiz_quran_cache';
 // open at the same version or whichever opens lower gets a VersionError.
 const QC_DB_VERSION = 2;
 const QC_STORE      = 'pages';
-const QC_VERSION    = 2; // bump to invalidate and rebuild cache
-// v2: MUSHAF_PAGE_URL now also requests text_uthmani_tajweed and ruku_number.
+const QC_VERSION    = 4; // bump to invalidate and rebuild cache
+// v4 (v4_493): the space after the hizb sign is back in the page files.
+// v3 (v4_492): pages come from our own files (fetchMushafPage in tehfiz-shared.js).
+// v2: the page address now also requests text_uthmani_tajweed and ruku_number.
 // Cached v1 pages have neither, so the tajweed rule row would report every word
 // as unannotated indefinitely. ANY change to the fetched field list has to bump
 // this or the new fields simply never arrive for anyone who has used the app.
@@ -4314,9 +4300,6 @@ async function qcClear(){
 }
 
 // Fetch a single page — from cache if available, else from network + cache result
-const MUSHAF_PAGE_URL = p=>
-  `https://api.quran.com/api/v4/verses/by_page/${p}?words=true&word_fields=text_uthmani,char_type_name,code_v2,line_number,v2_page,page_number&per_page=50&fields=text_uthmani,text_uthmani_tajweed,juz_number,page_number,rub_el_hizb_number,ruku_number`;
-
    // page → "S:A"
 let _pageIndexDirty = false;
 
@@ -4330,8 +4313,7 @@ async function fetchPageCached(p){
     return {page:p, verses:cached.verses, hizbByVerse:cached.hizbByVerse, fromCache:true};
   }
   // Fetch from network
-  const d = await fetch(MUSHAF_PAGE_URL(p)).then(r=>r.json());
-  const verses = d.verses||[];
+  const verses = await fetchMushafPage(p);   // our own file; Quran.com if it cannot be had
   const hizbByVerse = {};
   verses.forEach(v=>{ if(v.rub_el_hizb_number) hizbByVerse[v.verse_key]=v.rub_el_hizb_number; });
   // Store in cache asynchronously (don't await)
@@ -4341,50 +4323,86 @@ async function fetchPageCached(p){
 }
 
 
-// ─── BACKGROUND PREFETCH ──────────────────────────────────────────
+// ─── KEEPING THE MUSHAF ON THE DEVICE ─────────────────────────────
+/* v4_492: a few seconds after opening, the words of all 604 pages are saved
+   here (about 2 MB). It used to fetch all 604 page fonts as well, about 100 MB
+   on every new device and all held in memory. A page's font now comes when the
+   page is opened, and is kept from then on. "Save for offline" in Settings
+   fetches the rest of the fonts for a teacher who needs every page with no signal. */
+const MUSHAF_FONT_CACHE = 'tehfiz-mushaf-fonts';   // the same name in both apps' sw.js
 let _prefetchActive = false;
-let _prefetchProgress = {done:0, total:604, running:false};
+let _prefetchProgress = {done:0, total:604, running:false, fonts:false, failed:false};
+
+async function _runPool(items, n, fn){
+  let i = 0;
+  await Promise.all(Array.from({length:n}, async()=>{ while(i < items.length) await fn(items[i++]); }));
+}
 
 async function startBackgroundPrefetch(){
   if(_prefetchActive) return;
   _prefetchActive = true;
-  _prefetchProgress.running = true;
-
-  // Find uncached pages
-  const all = Array.from({length:604},(_,i)=>i+1);
-  const uncached = [];
-  for(const p of all){
-    const hit = await qcGet(p);
-    if(!hit) uncached.push(p);
-  }
-  _prefetchProgress.total = 604;
-  _prefetchProgress.done  = 604 - uncached.length;
-  _updateCacheUI();
-
-  if(!uncached.length){
+  try{
+    // Every page was saved on an earlier visit: nothing to look through.
+    if((await qcMetaGet('allPages'))?.value === QC_VERSION && await qcCountCached() >= 604){
+      Object.assign(_prefetchProgress, {done:604, running:false});
+      return;
+    }
+    const uncached = [];
+    for(let p=1;p<=604;p++) if(!(await qcGet(p))) uncached.push(p);
+    Object.assign(_prefetchProgress, {done:604-uncached.length, running:true, fonts:false, failed:false});
+    _updateCacheUI();
+    let missed = 0;
+    await _runPool(uncached, 4, async p=>{
+      try{ await fetchPageCached(p); _prefetchProgress.done++; }catch{ missed++; }
+      _updateCacheUI();
+    });
+    if(!missed) await qcMetaPut('allPages', QC_VERSION);
+  } finally {
     _prefetchProgress.running = false;
     _prefetchActive = false;
     _updateCacheUI();
-    return;
   }
+}
 
-  // Fetch 4 at a time — gentle on the API
-  let idx = 0;
-  async function worker(){
-    while(idx < uncached.length){
-      const p = uncached[idx++];
+async function countSavedFonts(){
+  try{ return (await (await caches.open(MUSHAF_FONT_CACHE)).keys()).length; }catch{ return 0; }
+}
+
+async function saveMushafOffline(){
+  await startBackgroundPrefetch();
+  if(_prefetchActive) return;
+  _prefetchActive = true;
+  let missed = 0;
+  try{
+    const cache = await caches.open(MUSHAF_FONT_CACHE);
+    const have = new Set((await cache.keys()).map(r=>new URL(r.url).pathname));
+    const need = [];
+    for(let p=1;p<=604;p++) if(!have.has(mushafFontUrl(p).split('?')[0])) need.push(p);
+    Object.assign(_prefetchProgress, {done:604-need.length, running:true, fonts:true, failed:false});
+    _updateCacheUI();
+    await _runPool(need, 4, async p=>{
+      if(missed >= 8) return;                       // no connection, or no room left
       try{
-        await fetchPageCached(p);
-        // Pre-register the font for this page while we have it
-        await loadQcfFonts([p]);
-      }catch{}
-      _prefetchProgress.done++;
+        const r = await fetch(mushafFontUrl(p));
+        if(!r.ok) throw new Error(r.status);
+        await cache.put(mushafFontUrl(p), r);
+        _prefetchProgress.done++;
+      }catch{ missed++; }
       _updateCacheUI();
-    }
+    });
+  }catch{ missed++; } finally {
+    Object.assign(_prefetchProgress, {running:false, fonts:true, failed:missed>0});
+    _prefetchActive = false;
+    _updateCacheUI();
   }
-  await Promise.all([worker(), worker(), worker(), worker()]);
-  _prefetchProgress.running = false;
-  _prefetchActive = false;
+}
+
+async function clearMushafCache(){
+  if(_prefetchActive) return;
+  await qcClear();
+  await qcMetaPut('allPages', 0);
+  try{ await caches.delete(MUSHAF_FONT_CACHE); }catch{}
+  _prefetchProgress = {done:0, total:604, running:false, fonts:false, failed:false};
   _updateCacheUI();
 }
 
@@ -4392,19 +4410,15 @@ function _updateCacheUI(){
   const bar  = document.getElementById('cacheProgressBar');
   const lbl  = document.getElementById('cacheProgressLabel');
   if(!bar||!lbl) return;
-  const {done, total, running} = _prefetchProgress;
-  const pct = Math.round(done/total*100);
-  bar.style.width = pct+'%';
-  if(done >= total){
-    lbl.textContent = `✓ Full Quran cached (${total} pages)`;
-    bar.style.background = 'var(--green)';
-  } else if(running){
-    lbl.textContent = `Caching Quran… ${done} / ${total} pages`;
-    bar.style.background = 'var(--gold)';
-  } else {
-    lbl.textContent = `${done} / ${total} pages cached`;
-    bar.style.background = 'var(--gold)';
-  }
+  const {done, total, running, fonts, failed} = _prefetchProgress;
+  bar.style.width = Math.round(done/total*100)+'%';
+  bar.style.background = done >= total ? 'var(--green)' : 'var(--gold)';
+  if(fonts && done >= total)  lbl.textContent = '✓ The whole mushaf is saved on this device';
+  else if(fonts && running)   lbl.textContent = `Saving for offline… ${done} of ${total} pages`;
+  else if(fonts && failed)    lbl.textContent = `Stopped at ${done} of ${total} pages. Press Save for offline to carry on.`;
+  else if(fonts)              lbl.textContent = `${done} of ${total} pages can be read offline`;
+  else if(running)            lbl.textContent = `Saving the text… ${done} of ${total} pages`;
+  else                        lbl.textContent = `Text of ${done} of ${total} pages saved`;
 }
 
 
@@ -4617,14 +4631,7 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
         const vkey = `${w.sNum}:${w.aNum}`;
         const rub = hizbByVerse[vkey];
         if(rub && rub !== prevRubOnPage){
-          const mod = rub % 4;
-          let hClass, hText;
-          if(mod===1){ hClass='hizb-full'; hText=`حزب\n${toAr(Math.ceil(rub/4))}`; }
-          else if(mod===2){ hClass='hizb-quarter'; hText='¼'; }
-          else if(mod===3){ hClass='hizb-half'; hText='½'; }
-          else           { hClass='hizb-quarter'; hText='¾'; }
-          const _hizbFont = hClass==='hizb-full' ? _zm.hizbFontFull : _zm.hizbFontHalfQuarter;
-          hizbMarker = `<span class="msl-hizb ${hClass}" style="left:-${_zm.hizbLeft}px;width:${_zm.hizbSize}px;height:${_zm.hizbSize}px;font-size:${_hizbFont}px;">${hText}</span>`;
+          hizbMarker = hizbMarkerHtml(rub, _zm);
           prevRubOnPage = rub;
           break; // only one marker per line
         }
@@ -4646,7 +4653,7 @@ function renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVer
                is sized, positioned and RE-sized by exactly the same code. Only
                the side and the contents differ. */
             const _rinfo = rukuInfo(w.sNum, rukuByVerse[`${w.sNum}:${w.aNum}`]);
-            rukuMarker = `<span class="msl-hizb msl-ruku" style="right:-${_zm.hizbLeft}px;width:${_zm.hizbSize}px;height:${_zm.hizbSize}px;font-size:${_zm.hizbFontBase}px;" title="End of ruku — ${_rinfo}" onclick="showToast('${_rinfo.replace(/'/g,"\\'")}')"><span class="mr-ain">ع</span><b>${rk}</b></span>`;
+            rukuMarker = rukuMarkerHtml(rk, _zm, `title="End of ruku — ${_rinfo}" onclick="showToast('${_rinfo.replace(/'/g,"\\'")}')"`);
             break;
           }
         }
@@ -12157,6 +12164,7 @@ function drawSpotGutterFull(){
       pillWrap.style.cssText = `position:absolute;top:${_offsetWithinBody(pillEl,body)-8}px;right:${rightOffset-40}px;pointer-events:auto;z-index:6;cursor:pointer;`;
       pillWrap.innerHTML = `<span class="spot-gutter-pill${isActive?' spot-gutter-pill-active':''}" onclick="goToSpot(${sIdx})">🎲 ${sIdx+1}</span>`;
       body.appendChild(pillWrap);
+      _spotPillClearDisc(pillWrap, pillEl);
     });
   });
 }
@@ -12244,8 +12252,18 @@ function _drawSpotGutterLazy(){
       pillWrap.style.cssText = `position:absolute;top:${_offsetWithinBody(pillEl,body)-8}px;right:${rightOffset-40}px;pointer-events:auto;z-index:6;cursor:pointer;`;
       pillWrap.innerHTML = `<span class="spot-gutter-pill${isActive?' spot-gutter-pill-active':''}" onclick="goToSpot(${sIdx})">🎲 ${sIdx+1}</span>`;
       body.appendChild(pillWrap);
+      _spotPillClearDisc(pillWrap, pillEl);
     });
   });
+}
+
+// v4_493: where a ruku disc is on the same line, the spot's numbered pill moves
+// up to sit just above the disc instead of over it. Call once it is on the page.
+function _spotPillClearDisc(wrap, wordEl){
+  const disc = wordEl.closest('.msl')?.querySelector('.msl-ruku'), pill = wrap.querySelector('.spot-gutter-pill');
+  if(!disc || !pill) return;
+  const over = pill.getBoundingClientRect().bottom + 5 - disc.getBoundingClientRect().top;
+  if(over > 0) wrap.style.top = (parseFloat(wrap.style.top) - over) + 'px';
 }
 
 function _offsetWithinBody(el, body){
@@ -12683,9 +12701,11 @@ function openSettings(){
   _addingCustomTypeCategory=null;
   renderMistakeTypeEditor();
   // Refresh cache progress display
-  qcCountCached().then(n=>{
-    _prefetchProgress.done  = n;
-    _prefetchProgress.total = 604;
+  Promise.all([qcCountCached(), countSavedFonts()]).then(([n,f])=>{
+    if(!_prefetchProgress.running){
+      _prefetchProgress.fonts = f > 0 && n >= 604;
+      _prefetchProgress.done  = _prefetchProgress.fonts ? Math.min(f,604) : n;
+    }
     _updateCacheUI();
   });
   // v4_470: reopened on the Account tab: draw it as things are now.
@@ -13134,21 +13154,22 @@ document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',e=>
       <button type="button" class="btn-tiny" style="min-height:34px;padding:4px 12px;" onclick="document.getElementById('importFile').click()">&#8681; Import a .qrs file</button>
     </div>
 <div class="edit-form-group" style="border-top:.5px solid var(--border);padding-top:10px;margin-top:4px;">
-      <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:6px;font-weight:600;">🗄 Quran Cache</label>
+      <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:6px;font-weight:600;">Mushaf on this device</label>
       <div style="background:var(--parchment3);border-radius:5px;height:8px;overflow:hidden;margin-bottom:5px;">
         <div id="cacheProgressBar" style="height:100%;width:0%;background:var(--gold);border-radius:5px;transition:width .4s ease;"></div>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <span id="cacheProgressLabel" style="font-size:12px;color:var(--ink3);flex:1;">Checking cache…</span>
-        <button onclick="qcClear().then(()=>{_prefetchProgress={done:0,total:604,running:false};_updateCacheUI();})"
+        <span id="cacheProgressLabel" style="font-size:12px;color:var(--ink3);flex:1;">Checking…</span>
+        <button onclick="clearMushafCache()"
           style="font-size:12px;padding:2px 8px;border-radius:4px;border:.5px solid var(--border2);background:var(--parchment);color:var(--ink3);cursor:pointer;font-family:var(--ui-font);white-space:nowrap;">
-          Clear cache
+          Clear
         </button>
-        <button onclick="startBackgroundPrefetch()"
+        <button onclick="saveMushafOffline()"
           style="font-size:12px;padding:2px 8px;border-radius:4px;border:.5px solid var(--border2);background:var(--parchment);color:var(--ink2);cursor:pointer;font-family:var(--ui-font);white-space:nowrap;">
-          Cache now
+          Save for offline
         </button>
       </div>
+      <div style="font-size:12px;color:var(--ink3);margin-top:6px;line-height:1.5;">Pages you have opened are kept on this device. Save for offline keeps all 604, about 100 MB, so use Wi-Fi.</div>
     </div>
         </div>
       </div>

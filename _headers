@@ -22,3 +22,9 @@
 /*
   X-Frame-Options: SAMEORIGIN
   Content-Security-Policy: frame-ancestors 'self'
+
+# The mushaf's page files and fonts never change under one address (the apps
+# add ?v= and raise it when the files are rebuilt), so a browser keeps them for
+# a year instead of asking again on every page.
+/app/shared/mushaf/*
+  Cache-Control: public, max-age=31536000, immutable

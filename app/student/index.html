@@ -8,15 +8,15 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v1_293"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v1_295"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
 (function(){try{var d=document.documentElement,t=localStorage.getItem('tehfiz_theme'),m=localStorage.getItem('tehfiz_mode');
 if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
 if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
-<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s28">
-<script src="/app/shared/tehfiz-shared.js?v=s36"></script>
+<link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s29">
+<script src="/app/shared/tehfiz-shared.js?v=s38"></script>
 <script src="/app/shared/tehfiz-report.js?v=rp11"></script>
 <script src="/app/shared/tehfiz-ornament.js?v=o2"></script>
 <script src="/app/shared/tehfiz-header.js?v=h17"></script>
@@ -340,9 +340,7 @@ body.hint-welcome .hint-tour-btn{display:inline-block;}
    unscaling position in the wrong gutter. Two classes beat one wherever these
    rules happen to sit. */
 .msl-hizb.msl-ruku{left:auto;right:-77px;direction:ltr;cursor:pointer;}
-.msl-ruku .mr-ain{font-size:1.9em;line-height:1;}
-.msl-ruku b{font-family:'IBM Plex Mono',monospace;font-weight:500;color:var(--ink2);
-  font-size:1.15em;line-height:1;margin-top:1px;}
+/* What is written in the discs is styled in tehfiz-shared.css (s29). */
 .mpf-prog{
   position:absolute;top:50%;transform:translateY(-50%);z-index:2;
   font-family:var(--ui-font);font-size:var(--mz-footer-prog,10px);
@@ -353,9 +351,9 @@ body.hint-welcome .hint-tour-btn{display:inline-block;}
 .mpf-prog-r{right:10px;}
 /* Hizb circle in left gutter */
 .msl-hizb{position:absolute;left:-77px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'Scheherazade New','Amiri',serif;font-size:7.5px;font-weight:600;line-height:1.2;border-radius:50%;color:var(--gold-ink);background:var(--gold-pale);border:1.5px solid var(--gold);text-align:center;}
-.msl-hizb.hizb-full{background:var(--gold);color:var(--on-gold);font-size:12px;}
-.msl-hizb.hizb-half{background:var(--amber-bg);color:var(--amber);font-size:14px;border-color:var(--amber);}
-.msl-hizb.hizb-quarter{background:var(--parchment2);color:var(--ink3);font-size:14px;border-color:var(--border);}
+.msl-hizb.hizb-full{background:var(--gold);color:var(--on-gold);}
+.msl-hizb.hizb-half{background:var(--amber-bg);color:var(--amber);border-color:var(--amber);}
+.msl-hizb.hizb-quarter{background:var(--parchment2);color:var(--ink3);border-color:var(--border);}
 /* Decorative buffer panel — fills the vertical gap on pages with fewer lines than
    the standard 15 (pages 1-2 of the Madinah mushaf have ornate, shorter layouts). */
 .msl-buffer{width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;flex-shrink:0;}
@@ -364,7 +362,7 @@ body.hint-welcome .hint-tour-btn{display:inline-block;}
    font first. Scheherazade New is never loaded and Amiri only as a subset of
    a few letters, so the browser mixed fonts letter by letter: joins broke and
    marks such as the small zero (U+06DF) dropped out. Headers keep theirs. */
-@font-face{font-family:'UthmanicHafs';src:url('https://verses.quran.foundation/fonts/quran/hafs/uthmanic_hafs/UthmanicHafs1Ver18.woff2') format('woff2');font-display:swap;}
+@font-face{font-family:'UthmanicHafs';src:url('/app/shared/fonts/uthmanic-hafs-v22.woff2') format('woff2');font-display:swap;}
 .loading-spinner{width:24px;height:24px;border:3px solid var(--parchment3);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 10px;}
 @keyframes spin{to{transform:rotate(360deg);}}
 
@@ -1857,7 +1855,7 @@ document.body.classList.add('tdy-on');document.getElementById('tdySeg').hidden=f
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v1_293';
+const APP_VERSION = 'v1_295';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz student viewer ' + APP_VERSION);
 
@@ -2452,6 +2450,11 @@ async function loadJuz(juzNum, appendMode='replace', scrollToPage=null){
     }
     const uniquePns=[...new Set(pns)].sort((a,b)=>a-b);
     pns.length=0;pns.push(...uniquePns);
+    // v1_294: the first screen's fonts start together with the words, not after them.
+    if(appendMode==='replace'){
+      const first=scrollToPage||sp;
+      loadQcfFonts([first,first+1].filter(p=>p<=604)).catch(()=>{});
+    }
     try{
       const results=await fetchPagesCached(pns);
       const pm={};
@@ -2483,7 +2486,7 @@ async function loadJuz(juzNum, appendMode='replace', scrollToPage=null){
       const _svWillVirtualize = pns.length > (JUZ_PAGES[2]-JUZ_PAGES[0]);
       if(!_svWillVirtualize || appendMode!=='replace'){
         const anchor = (appendMode==='replace' && scrollToPage) ? scrollToPage : sp;
-        const ordered = [...v2pages].sort((a,b)=>Math.abs(a-anchor)-Math.abs(b-anchor));
+        const ordered = [...v2pages].sort((a,b)=>Math.abs(a-anchor)-Math.abs(b-anchor)||b-a);   // next page before the one behind
         const FIRST_PAINT_PAGES = 2;
         await loadQcfFonts(ordered.slice(0, FIRST_PAINT_PAGES));
         // Deliberately NOT awaited. ff.display is 'block', so a page whose face
@@ -2504,7 +2507,7 @@ async function loadJuz(juzNum, appendMode='replace', scrollToPage=null){
   }
 
   try{
-    const res=await Promise.all(pns.map(p=>fetch(`https://api.quran.com/api/v4/verses/by_page/${p}?language=en&words=true&word_fields=text_uthmani,char_type_name&translations=20&per_page=50&fields=text_uthmani,juz_number,hizb_number,rub_el_hizb_number,page_number,ruku_number`).then(r=>r.json()).then(d=>({page:p,verses:d.verses||[]}))));
+    const res=await fetchPagesCached(pns);
     const pm={};res.forEach(r=>{pm[r.page]=r.verses;r.verses.forEach(v=>{const w=(v.words||[]).filter(x=>x.char_type_name==='word');if(w.length)allVerseWords[v.verse_key]=w;if(v.ruku_number)rukuByVerse[v.verse_key]=v.ruku_number;});});
     pageVerses=res.flatMap(r=>r.verses);
   }catch{
@@ -2617,12 +2620,14 @@ function _svScrollToPageWhenReady(pg){
 
 
 // the cache entirely. QC_VERSION is the cached-payload version (unrelated).
-/* QC_VERSION 1 -> 2: the fetch now asks for ruku_number, and a cached page from
+/* QC_VERSION 3 -> 4 (v1_295): the space after the hizb sign is back.
+   QC_VERSION 2 -> 3 (v1_294): pages come from our own files.
+   QC_VERSION 1 -> 2: the fetch now asks for ruku_number, and a cached page from
    before this carries verses without it. Leaving the version alone would serve
    those silently and every ruku marker would simply never appear — the same
    failure that made every word report "not annotated" when the fetch gained
    text_uthmani_tajweed and this was not bumped. */
-const QC_DB_NAME='tehfiz_quran_cache',QC_STORE='pages',QC_VERSION=2,QC_DB_VERSION=2;
+const QC_DB_NAME='tehfiz_quran_cache',QC_STORE='pages',QC_VERSION=4,QC_DB_VERSION=2;
 let _qcDb=null;
 
 let _qcOpenFailed = false;
@@ -2655,7 +2660,6 @@ async function qcOpen(){
 }
 async function qcGet(p){try{const db=await qcOpen();return new Promise((res)=>{const req=db.transaction(QC_STORE,'readonly').objectStore(QC_STORE).get(p);req.onsuccess=()=>{const r=req.result;res(r&&r.cacheVersion===QC_VERSION?r:null);};req.onerror=()=>res(null);});}catch{return null;}}
 async function qcPut(p,verses,hizbByVerse){try{const db=await qcOpen();return new Promise(res=>{const tx=db.transaction(QC_STORE,'readwrite');tx.objectStore(QC_STORE).put({page:p,cacheVersion:QC_VERSION,fetchedAt:new Date().toISOString(),verses,hizbByVerse});tx.oncomplete=()=>res(true);tx.onerror=()=>res(false);});}catch{return false;}}
-const SV_PAGE_URL=p=>`https://api.quran.com/api/v4/verses/by_page/${p}?words=true&word_fields=text_uthmani,char_type_name,code_v2,line_number,v2_page,page_number&per_page=50&fields=text_uthmani,juz_number,page_number,rub_el_hizb_number,ruku_number`;
    // page → "S:A"
 let _pageIndexDirty = false;
 
@@ -2664,8 +2668,7 @@ let _pageIndexDirty = false;
 async function fetchPageCached(p){
   const cached=await qcGet(p);
   if(cached){ notePageFirstVerse(p,cached.verses); return{page:p,verses:cached.verses,hizbByVerse:cached.hizbByVerse,fromCache:true}; }
-  const d=await fetch(SV_PAGE_URL(p)).then(r=>r.json());
-  const verses=d.verses||[];
+  const verses=await fetchMushafPage(p);   // our own file; Quran.com if it cannot be had
   const hizbByVerse={};
   verses.forEach(v=>{if(v.rub_el_hizb_number)hizbByVerse[v.verse_key]=v.rub_el_hizb_number;});
   qcPut(p,verses,hizbByVerse);
@@ -2717,19 +2720,11 @@ function computeMushafZoomMetrics(){
   const marginRight=Math.max(6,Math.round(MUSHAF_REF_GUTTER_MARGIN_R*scale));
   const innerPadding=Math.max(8,Math.round(MUSHAF_REF_INNER_PADDING*scale));
 
-  // Hizb marker position is LOCKED to marginLeft as a single combined offset —
-  // never independently floored — so the marker always sits the same
-  // proportional distance outside the margin, at every zoom level.
-  const hizbGap=Math.round(MUSHAF_REF_HIZB_GAP*scale);
-  const hizbLeft=marginLeft+Math.max(4,hizbGap);
-
+  // The hizb and ruku discs take their size and place from these margins:
+  // mushafMarkerBox in tehfiz-shared.js.
   return {
     viewportW, widthPct, width, font, scale,
-    marginLeft, marginRight, innerPadding, hizbLeft,
-    hizbSize:    Math.max(14,Math.round(MUSHAF_REF_HIZB_SIZE*scale)),
-    hizbFontFull: Math.max(6,Math.round(MUSHAF_REF_HIZB_FONT_FULL*scale)),
-    hizbFontHalfQuarter: Math.max(6,Math.round(MUSHAF_REF_HIZB_FONT_HALFQ*scale)),
-    hizbFontBase: Math.max(4,Math.round(MUSHAF_REF_HIZB_FONT_BASE*scale)),
+    marginLeft, marginRight, innerPadding,
     headerPadV: Math.max(2,Math.round(MUSHAF_REF_HEADER_PAD_V*scale)),
     headerPadH: Math.max(4,Math.round(MUSHAF_REF_HEADER_PAD_H*scale)),
     headerGap:  Math.max(2,Math.round(MUSHAF_REF_HEADER_GAP*scale)),
@@ -2804,19 +2799,7 @@ let _posNavSurahHi = 0;
 // they don't affect page height, so they can lag behind the resize itself.
 function _applyHizbZoomToPages(pages, m){
 
-  pages.forEach(pageEl=>{
-    /* The ruku badge is in this selector because it wears the .msl-hizb class:
-       it is the same object on the other side of the page. Anything NOT in here
-       keeps whatever size it was built at while everything around it rescales. */
-    pageEl.querySelectorAll('.msl-hizb').forEach(el=>{
-      el.style[el.classList.contains('msl-ruku')?'right':'left']=`-${m.hizbLeft}px`;
-      el.style.width=m.hizbSize+'px';
-      el.style.height=m.hizbSize+'px';
-      el.style.fontSize=(el.classList.contains('hizb-full')?m.hizbFontFull
-        :(el.classList.contains('hizb-half')||el.classList.contains('hizb-quarter'))?m.hizbFontHalfQuarter
-        :m.hizbFontBase)+'px';
-    });
-  });
+  applyMushafMarkers(pages, m);   // tehfiz-shared.js s38
 }
 
 let _mushafZoomBatchToken=0;
@@ -3133,13 +3116,7 @@ function renderMushafFromQuranCom(juzNum,pageMap,startPage,endPage,hizbByVerse={
         if(fwt.isEnd)continue;
         const vkey=`${fwt.sNum}:${fwt.aNum}`,rub=hizbByVerse[vkey];
         if(rub&&rub!==prevRubOnPage){
-          const mod=rub%4;let hClass,hText;
-          if(mod===1){hClass='hizb-full';hText=`حزب\n${toAr(Math.ceil(rub/4))}`;}
-          else if(mod===2){hClass='hizb-quarter';hText='¼';}
-          else if(mod===3){hClass='hizb-half';hText='½';}
-          else{hClass='hizb-quarter';hText='¾';}
-          const _hizbFont=hClass==='hizb-full'?_zm.hizbFontFull:_zm.hizbFontHalfQuarter;
-          hizbMarker=`<span class="msl-hizb ${hClass}" style="left:-${_zm.hizbLeft}px;width:${_zm.hizbSize}px;height:${_zm.hizbSize}px;font-size:${_hizbFont}px;">${hText}</span>`;
+          hizbMarker=hizbMarkerHtml(rub,_zm);
           prevRubOnPage=rub;
           break; // at most one marker per line
         }
@@ -3155,7 +3132,7 @@ function renderMushafFromQuranCom(juzNum,pageMap,startPage,endPage,hizbByVerse={
           if(!w.isEnd) continue;
           const rk=rukuEndAt(w.sNum,w.aNum);
           if(rk){
-            rukuMarker=`<span class="msl-hizb msl-ruku" style="right:-${_zm.hizbLeft}px;width:${_zm.hizbSize}px;height:${_zm.hizbSize}px;font-size:${_zm.hizbFontBase}px;" title="End of ruku — ${esc(rukuInfo(w.sNum, rukuByVerse[`${w.sNum}:${w.aNum}`]))}">‌<span class="mr-ain">ع</span><b>${rk}</b></span>`;
+            rukuMarker=rukuMarkerHtml(rk,_zm,`title="End of ruku — ${esc(rukuInfo(w.sNum, rukuByVerse[`${w.sNum}:${w.aNum}`]))}"`);
             break;
           }
         }

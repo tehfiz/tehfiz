@@ -5,7 +5,7 @@
    What it is for: the app opens with no signal — in a masjid basement, on a
    train — and installs to the home screen. What it is NOT for: the API, which
    is never cached here (a stale /api response would be wrong, not just old),
-   and the Quran page data and QCF fonts, which the app caches itself.
+   and the Quran page data, which the app caches itself.
 
    Strategy
    · Same-origin GETs under /app/ (the page, the shared files, the modules,
@@ -25,11 +25,12 @@
    each was stored beside the old ones for good. After a new copy is stored,
    older copies of the same path are now removed (see prune). The cache keeps
    its w1 name so that this update does not empty it. */
-const SW_VERSION = 'w3';
+const SW_VERSION = 'w4';
 const CACHE_VERSION = 'w1';
 const PREFIX = 'tehfiz-sw-student-';
 const CACHE = PREFIX + CACHE_VERSION;
 const FONTS = 'tehfiz-sw-fonts';
+const MUSHAF = '/app/shared/mushaf/', MUSHAF_FONTS = 'tehfiz-mushaf-fonts';   // w4; the name is also in the teacher app
 const START = '/app/student/';
 
 self.addEventListener('install', (e) => {
@@ -57,6 +58,13 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
   if (!url.pathname.startsWith('/app/')) return;
+  /* w4: the mushaf's files never change under one address. A page font is kept
+     the first time it is opened and never asked for again; the words of a page
+     are kept by the app itself (IndexedDB), so they are left alone here. */
+  if (url.pathname.startsWith(MUSHAF)) {
+    if (url.pathname.endsWith('.woff2')) e.respondWith(cacheFirst(req, MUSHAF_FONTS));
+    return;
+  }
   e.respondWith(networkFirst(req, e));
 });
 
@@ -121,6 +129,6 @@ async function cacheFirst(req, name) {
   const hit = await cache.match(req);
   if (hit) return hit;
   const res = await fetch(req);
-  if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
+  if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()).catch(() => {});
   return res;
 }

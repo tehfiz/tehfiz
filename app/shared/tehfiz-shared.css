@@ -1,4 +1,4 @@
-/* tehfiz-shared.css — s28
+/* tehfiz-shared.css — s29
    (vcheck.py compares the tag on the line above with the ?v= each app loads
    this file under: change them together.)
    Theme tokens, the theme picker, the one-row header and the mushaf page
@@ -409,6 +409,21 @@ body.compact-ui .tzh-bar .tzh-timer .btn-t-label{display:none;}
 /* Hizb and ruku discs in the margin */
 :root[data-tz-page] .msl-hizb{background:var(--parchment);color:var(--frame-ink);border:1.5px solid var(--frame);
   box-shadow:0 0 0 2px var(--parchment),0 0 0 3px color-mix(in srgb,var(--frame) 45%,transparent);}
+/* What the discs say. Sizes are in em of the disc's own font size, which is
+   10px on a 34px disc and follows it at every zoom (mushafMarkerBox). */
+.msl-hizb .mh-w,.msl-hizb .mr-ain{font-family:'UthmanicHafs','Scheherazade New',serif;font-weight:400;line-height:1;}
+.msl-hizb .mh-w{font-size:1.3em;height:.95em;}
+.msl-hizb .mh-n{font-family:'Scheherazade New','Amiri',serif;font-weight:700;font-size:1.25em;line-height:1;}
+.msl-hizb .mh-q{font-family:var(--ui-font);font-weight:600;font-size:1.35em;line-height:1;}
+.msl-hizb .mr-ain{font-size:1.25em;height:1.22em;margin-top:-.2em;}
+.msl-hizb .mr-n{font-family:var(--ui-font);font-weight:600;font-size:1em;line-height:1;margin-top:.08em;color:inherit;}
+/* A disc is drawn over the spot track, which runs down the same margin. */
+.msl-hizb.msl-ruku{z-index:6;}
+/* The small ع over an ayah's end keeps step with the zoom; it was 11px at any size. */
+.qcf-end-marker .qcf-ruku-ain{font-size:.42em;top:-.82em;}
+.qcf-end-marker:has(.qcf-end-latin) .qcf-ruku-ain{top:-1.15em;}
+/* On a phone the margin has no room for the second ring. */
+:root[data-tz-page] body.compact-ui .msl-hizb{border-width:1px;box-shadow:none;}
 :root[data-tz-page] .msl-hizb.hizb-full{background:var(--frame-tint);color:var(--frame-ink);}
 :root[data-tz-page] .msl-hizb.hizb-half,
 :root[data-tz-page] .msl-hizb.hizb-quarter{background:var(--parchment);color:var(--frame-ink);border-color:var(--frame);}

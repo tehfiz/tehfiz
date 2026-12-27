@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-shared.js — s36
+   tehfiz-shared.js — s38
    Loaded by BOTH apps (teacher /app/teacher/, viewer /app/student/) before
    their own scripts, from /app/shared/tehfiz-shared.js?v=<version>.
 
@@ -18,7 +18,7 @@
    · Nothing here may run against the page at load time: this file runs in the
      <head>, before <body> exists. Declarations and pure tables only.
    ═══════════════════════════════════════════════════════════════════════ */
-const TEHFIZ_SHARED_VERSION = 's36';
+const TEHFIZ_SHARED_VERSION = 's38';
 
 /* s35 (Emad): a mouse drag that starts inside a window (selecting a code in its
    field, say) and ends outside it is not a click outside. The browser reports
@@ -1242,16 +1242,7 @@ const MUSHAF_REF_GUTTER_MARGIN_L = 48;
 const MUSHAF_REF_GUTTER_MARGIN_R = 48;
 
  // .mushaf-page-body right margin at ref scale (teacher app only)
-const MUSHAF_REF_HIZB_GAP = 29;
-
- // hizb marker sits this far OUTSIDE the left margin, at ref scale (77-48)
 const MUSHAF_REF_HIZB_SIZE = 34;
-
-const MUSHAF_REF_HIZB_FONT_FULL = 12;
-
-const MUSHAF_REF_HIZB_FONT_HALFQ = 14;
-
-const MUSHAF_REF_HIZB_FONT_BASE = 7.5;
 
  // true from confirmPosNavEdit() until scroll fully settles
 
@@ -2149,21 +2140,64 @@ async function fetchPagesCached(pageNums, concurrency=8){
 }
 
 // Load QCF V2 per-page fonts from the Quran Foundation CDN
+/* ── THE MUSHAF'S OWN FILES (s37) ────────────────────────────────────
+   Page words, lines, tajweed rules and page fonts come from this site:
+     /app/shared/mushaf/madinah/p<page>.json        built by scripts/mushaf/build_mushaf.py
+     /app/shared/mushaf/madinah/fonts/p<page>.woff2 King Fahd Complex V2 page fonts
+   Quran.com, which the apps used before and which is retiring its open API,
+   is only asked when one of our files cannot be had.
+   The files are kept by browsers for a year (public/_headers), so raise
+   MUSHAF_TAG when they are rebuilt, and QC_VERSION in the three pages. */
+const MUSHAF_DIR = '/app/shared/mushaf/madinah/';
+const MUSHAF_TAG = '?v=2';       // the page files
+const MUSHAF_FONT_TAG = '?v=1';  // the fonts, on their own: they did not change when the pages did (s38)
+const mushafPageUrl = p => `${MUSHAF_DIR}p${p}.json${MUSHAF_TAG}`;
+const mushafFontUrl = p => `${MUSHAF_DIR}fonts/p${p}.woff2${MUSHAF_FONT_TAG}`;
+const mushafPageBackupUrl = p =>
+  `https://api.quran.com/api/v4/verses/by_page/${p}?words=true&word_fields=text_uthmani,char_type_name,code_v2,line_number,v2_page,page_number&per_page=50&fields=text_uthmani,text_uthmani_tajweed,juz_number,page_number,rub_el_hizb_number,ruku_number`;
+const mushafFontBackupUrl = p => `https://verses.quran.foundation/fonts/quran/hafs/v2/woff2/p${p}.woff2`;
+
+// The verses of one page. Throws when neither place has them, so an empty
+// answer is never kept as if it were the page.
+async function fetchMushafPage(p){
+  let err;
+  for(const url of [mushafPageUrl(p), mushafPageBackupUrl(p)]){
+    try{
+      const r = await fetch(url);
+      if(!r.ok) throw new Error(`page ${p}: ${r.status}`);
+      const d = await r.json();
+      if(d.verses && d.verses.length) return d.verses;
+      throw new Error(`page ${p}: empty`);
+    }catch(e){ err = err || e; }
+  }
+  throw err;
+}
+
+const _qcfLoading = new Map();   // page → its load under way, so asking twice loads once
+let _ownFontMisses = 0;          // our copies missing in a row: after three, go straight to the backup
 async function loadQcfFonts(pages){
-  const CDN='https://verses.quran.foundation';
-  await Promise.all(pages.map(async pg=>{
+  await Promise.all(pages.map(pg=>{
     const fname=`qcf-p${pg}-v2`;
     // Ask the document, not our own bookkeeping: check() is the only thing that
     // knows whether THIS document can actually render the face.
     if(loadedQcfFonts.has(fname) && document.fonts.check(`12px '${fname}'`)) return;
+    if(!_qcfLoading.has(pg)) _qcfLoading.set(pg, _loadQcfFont(pg, fname).finally(()=>_qcfLoading.delete(pg)));
+    return _qcfLoading.get(pg);
+  }));
+}
+async function _loadQcfFont(pg, fname){
+  const own = _ownFontMisses < 3;
+  for(const url of own ? [mushafFontUrl(pg), mushafFontBackupUrl(pg)] : [mushafFontBackupUrl(pg)]){
     try{
-      const ff=new FontFace(fname,`url('${CDN}/fonts/quran/hafs/v2/woff2/p${pg}.woff2')`);
+      const ff=new FontFace(fname,`url('${url}')`);
       ff.display='block';
       await ff.load();
       document.fonts.add(ff);
       loadedQcfFonts.add(fname);
-    }catch(e){ console.warn(`QCF font p${pg} failed:`,e); }
-  }));
+      if(own) _ownFontMisses = url.startsWith(MUSHAF_DIR) ? 0 : _ownFontMisses+1;
+      return;
+    }catch(e){ if(!url.startsWith(MUSHAF_DIR)) console.warn(`QCF font p${pg} failed:`,e); }
+  }
 }
 
 // ── SHARED MUSHAF HELPERS ──
@@ -2488,9 +2522,48 @@ function rukuEndAt(surah, ayah){
   return gn !== g ? surahRuku(surah, g) : null;
 }
 
+/* ── Hizb and ruku discs in the page margin (s38) ──
+   One place decides what they say, how big they are and where they sit, for
+   both apps and for print. A disc is centred in the margin between the page's
+   frame and its edge. The distance used to be a fixed 29px past the margin,
+   which was right for the old thin border: the illuminated frame is wider, so
+   the disc sat on it. `m` is the page's zoom metrics. */
+function mushafMarkerBox(m){
+  const style = document.documentElement.getAttribute('data-tz-page');
+  const phone = document.body.classList.contains('compact-ui');
+  const pad = (style === 'islimi' && !phone) ? 1.75 * m.font : m.innerPadding + (style === 'continuous' ? 0 : 1.5);
+  const size = margin => Math.max(10, Math.round(phone ? margin - 4 : Math.min(margin - 8, MUSHAF_REF_HIZB_SIZE * m.scale)));
+  const s = size(Math.min(m.marginLeft, m.marginRight));
+  return { size:s, font:s / MUSHAF_REF_HIZB_SIZE * 10,
+    left: +(pad + (m.marginLeft + s) / 2).toFixed(1), right: +(pad + (m.marginRight + s) / 2).toFixed(1) };
+}
+function _markerCss(box, side){
+  return `${side}:-${box[side]}px;width:${box.size}px;height:${box.size}px;font-size:${box.font.toFixed(2)}px;`;
+}
+function hizbMarkerHtml(rub, m){
+  const q = rub % 4;
+  const cls = q === 1 ? 'hizb-full' : q === 3 ? 'hizb-half' : 'hizb-quarter';
+  const inner = q === 1 ? `<span class="mh-w">حزب</span><b class="mh-n">${toAr(Math.ceil(rub/4))}</b>`
+    : `<span class="mh-q">${q === 2 ? '¼' : q === 3 ? '½' : '¾'}</span>`;
+  return `<span class="msl-hizb ${cls}" style="${_markerCss(mushafMarkerBox(m),'left')}">${inner}</span>`;
+}
+function rukuMarkerHtml(n, m, attrs){
+  return `<span class="msl-hizb msl-ruku" style="${_markerCss(mushafMarkerBox(m),'right')}" ${attrs||''}><span class="mr-ain">ع</span><b class="mr-n">${n}</b></span>`;
+}
+/* After a zoom, a resize or a change of page style. */
+function applyMushafMarkers(pages, m){
+  const box = mushafMarkerBox(m);
+  pages.forEach(p => p.querySelectorAll('.msl-hizb').forEach(el => {
+    const side = el.classList.contains('msl-ruku') ? 'right' : 'left';
+    el.style[side] = `-${box[side]}px`;
+    el.style.width = el.style.height = box.size + 'px';
+    el.style.fontSize = box.font.toFixed(2) + 'px';
+  }));
+}
+
 function _nextVerseKey(key){
   const n = keyAbs(key);
-  return Number.isFinite(n) ? keyFromAbs(n + 1) : null;
+  return Number.isFinite(n) && n < 6236 ? keyFromAbs(n + 1) : null;   // s38: nothing follows 114:6, so its ruku ends there
 }
 
 // ── ADDED vs MISSED ─────────────────────────────────────────────────
