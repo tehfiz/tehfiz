@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Tehfīz homepage, v0_80 (Turnstile bot check on the Get updates box), was v0_79 (larger logo), was v0_78 (the new logo), was v0_77 (24 Dec 2026: the practice step covers from the missed word itself, with ؟ on it. v0_72: spot tests get their own part under teachers; the practice step at the top keeps the missed word covered, as the Spot drill does; Privacy in the top menu. v0_71: redesigned from scratch for teachers, students, parents and organisations. Before: v0_70, for teachers). Shares /site/site.css and /site/site.js with /professionals/. Deploys to index.html at the root of the `tehfiz` repo. -->
+<!-- Tehfīz homepage, v0_81 (27 Dec 2026: the mushafs, Madinah and IndoPak, and line spacing), was v0_80 (Turnstile bot check on the Get updates box), was v0_79 (larger logo), was v0_78 (the new logo), was v0_77 (24 Dec 2026: the practice step covers from the missed word itself, with ؟ on it. v0_72: spot tests get their own part under teachers; the practice step at the top keeps the missed word covered, as the Spot drill does; Privacy in the top menu. v0_71: redesigned from scratch for teachers, students, parents and organisations. Before: v0_70, for teachers). Shares /site/site.css and /site/site.js with /professionals/. Deploys to index.html at the root of the `tehfiz` repo. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -209,6 +209,19 @@
 <div><h3>No teacher yet?</h3><p>Adults can use it alone, to note what they have memorised and practise it. Parents can start a record for their child too.</p></div>
 </div></div></section>
 
+<section class="band" id="mushaf" style="padding-top:0"><div class="wrap">
+<div class="story" id="mstory">
+<header><h2>Use the mushaf you learned from</h2>
+<p class="lead">Part of memorising is knowing where a word sits on the page. So Tehfīz has the Madinah mushaf and three IndoPak ones, with the same lines and pages as the printed copies.</p></header>
+<div><ol class="steps">
+<li><button type="button"><b>Madinah, 15 lines</b><span>The one printed by the King Fahd Complex, and the one you see when you first open the app.</span></button></li>
+<li><button type="button"><b>IndoPak, 15 or 16 lines</b><span>The script many families from Pakistan, India and Bangladesh grew up with. Fifteen lines as in the Qudratullah print, sixteen as in Taj Company’s.</span></button></li>
+<li><button type="button"><b>IndoPak, 13 lines</b><span>Fewer lines on a page, so the words are larger. Marks stay on the same words in every mushaf, even if your teacher uses a different one.</span></button></li>
+<li><button type="button"><b>Closer or wider lines</b><span>Choose the mushaf under View. The slider there brings the lines closer to fit more on the screen, or spreads them out.</span></button></li>
+</ol><button class="pause" type="button">Pause</button></div>
+<div class="stagebox"><div class="phone"><div class="screen" id="ms"></div></div></div>
+</div></div></section>
+
 <section class="band" id="teachers"><div class="wrap teach">
 <div class="txt"><h2>For teachers: listen, tap, send</h2>
 <p class="lead">You follow the page while they recite, and tap a word when it goes wrong. When they stop, press Send, and the student and their parents have it.</p>
@@ -349,7 +362,7 @@
 <details class="faq"><summary>What do I need to sign in?</summary><p>Teachers, parents and adult learners sign in with Google. Students with a teacher use a code and a 4-number PIN, with no email.</p></details>
 <details class="faq"><summary>Do I need to install anything?</summary><p>No. It opens in the browser on a phone, tablet or computer. You can add it to your home screen, and it then opens like an app and works offline, in light or dark.</p></details>
 <details class="faq"><summary>Is it for online lessons only?</summary><p>No. Use it beside a video call or with the student sitting in front of you. The lesson itself happens wherever you already teach.</p></details>
-<details class="faq"><summary>Which mushaf is it?</summary><p>The 15-line Madinah mushaf, in the King Fahd Complex’s own page fonts, so the lines and pages match the printed copy.</p></details>
+<details class="faq"><summary>Which mushaf is it?</summary><p>You choose: the 15-line Madinah mushaf, or an IndoPak one with 13, 15 or 16 lines. The lines and pages match the printed copies. <a href="/help/#which-mushaf">How to change it</a></p></details>
 <details class="faq" id="connect"><summary>Can you find me a teacher?</summary><p>We try, by hand. Sign in and choose “Find me a teacher”, or “Find a teacher” beside your child’s name. Tehfīz is a tool, not an academy: we don’t check qualifications, so please make your own checks and never leave a child unsupervised with someone you have not verified.</p></details>
 <p style="padding-top:20px"><a href="/help/">All help</a> · <a href="https://www.youtube.com/watch?v=3KipPz4yiUc">Watch the full walkthrough on YouTube</a></p>
 </div></div></section>
@@ -404,6 +417,11 @@ story(document.getElementById('rstory'),screens(document.getElementById('rs'),[
  {img:'s-old',alt:'Yusuf’s old revision: a line of strength scores, and juz 25 to 30 each with a score and when it was last heard'},
  {img:'s-spots',alt:'Yusuf’s spot tests: 7 passed, 7 partial, 6 failed, and each juz compared with how it was when recited in full'},
  {img:'s-next',alt:'My journey: the next lesson on Monday 28 December at 5 pm, what to prepare, and the lessons after it'}]),6400);
+story(document.getElementById('mstory'),screens(document.getElementById('ms'),[
+ {img:'m-madinah',alt:'The first page of Al-Mulk in the 15-line Madinah mushaf, with five words marked'},
+ {img:'m-indopak15',alt:'The same verses in the 15-line IndoPak mushaf, with the same five words marked'},
+ {img:'m-indopak13',alt:'The same verses in the 13-line IndoPak mushaf, with larger words and the same five words marked'},
+ {img:'m-view',alt:'The menu, with a line spacing slider, Madinah or IndoPak, and 15, 16 or 13 lines',z:1.2,x:0,y:.7}]),6400);
 story(document.getElementById('sstory'),screens(document.getElementById('ss'),[
  {img:'s-today',alt:'Today: 21 spots due, three of them listed, and the next lesson'},
  {img:'s-word',alt:'A marked word tapped: wrong word, level 2, hint',z:1.5,x:.7,y:.22},

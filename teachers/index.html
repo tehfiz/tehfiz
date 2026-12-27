@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Tehfīz for teachers, v0_6 (larger logo), was v0_5 (the new logo), was v0_4 (24 Dec 2026: says where rates and paid months are kept since v4_474. v0_3: explains itself from the start; what a spot test is comes before how to aim one). Everything the teacher app does, in the order a teacher meets it; the homepage keeps the short version and links here. Shares /site/site.css and /site/site.js. -->
+<!-- Tehfīz for teachers, v0_7 (27 Dec 2026: IndoPak mushafs, Student times, line spacing), was v0_6 (larger logo), was v0_5 (the new logo), was v0_4 (24 Dec 2026: says where rates and paid months are kept since v4_474. v0_3: explains itself from the start; what a spot test is comes before how to aim one). Everything the teacher app does, in the order a teacher meets it; the homepage keeps the short version and links here. Shares /site/site.css and /site/site.js. -->
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -98,6 +98,9 @@
 .first li::before{content:counter(n);display:block;font:600 64px/.8 var(--disp);margin-bottom:8px}
 .asks{display:grid;gap:30px clamp(28px,5vw,80px)}
 @media(min-width:900px){.asks{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}}
+.kinds{display:grid;gap:26px clamp(20px,3vw,40px);grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-top:clamp(28px,4vw,44px)}
+.kinds figure{display:grid;gap:12px;align-content:start}.kinds img{width:100%;height:auto;border:1px solid var(--line);border-radius:14px}
+.kinds b{display:block;font-size:20px;line-height:1.3;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -138,6 +141,17 @@
 <div><h3>You have the teacher app</h3><p>It holds the mushaf page you mark, and everything about your students: lesson times, reports and invoices.</p></div>
 <div><h3>They have the student app</h3><p>When you send a lesson, they see the same page with the same words marked, and practise them before you next meet. A parent can follow too.</p></div>
 <div><h3>A record builds up</h3><p>Every lesson is added to the ones before it. After a few weeks you can see what is strong, what is fading and what to hear next.</p></div>
+</div>
+<div class="intro" id="mushaf" style="margin-top:clamp(56px,8vw,104px)"><h3 class="big">Madinah or IndoPak</h3><p class="lead">Teach from the mushaf your student learned from. The lines and pages match the printed copies, and marks stay on the same words whichever one is open.</p></div>
+<div class="kinds">
+<figure><img src="/site/img/g-madinah.webp" width="700" height="983" loading="lazy" alt="The first page of Al-Mulk in the 15-line Madinah mushaf, with five words marked"><figcaption><b>Madinah, 15 lines</b>As printed by the King Fahd Complex. The app starts with this one.</figcaption></figure>
+<figure><img src="/site/img/g-indopak16.webp" width="700" height="983" loading="lazy" alt="The same verses in the 16-line IndoPak mushaf, with the same five words marked"><figcaption><b>IndoPak, 15 or 16 lines</b>Fifteen lines as in the Qudratullah print. Sixteen, shown here, as in Taj Company’s.</figcaption></figure>
+<figure><img src="/site/img/g-indopak13.webp" width="700" height="983" loading="lazy" alt="The same verses in the 13-line IndoPak mushaf, with larger words and the same five words marked"><figcaption><b>IndoPak, 13 lines</b>The Taj Company print with fewer lines on a page, so the words are larger.</figcaption></figure>
+</div>
+<div class="more">
+<div><h3>Each student’s own mushaf</h3><p>When you open a student, you see the mushaf they chose in their app. You can use another one for them, and nothing changes on their side.</p></div>
+<div><h3>One way of counting</h3><p>Reports and strength scores always count Madinah pages, so students on different mushafs can be compared.</p></div>
+<div><h3>Closer or wider lines</h3><p>A slider under View sets the space between lines. Bring them closer to see more of the page at once.</p></div>
 </div></div></section>
 
 <section class="band tint" id="planning"><div class="wrap">
@@ -146,6 +160,7 @@
 <div><ol class="steps">
 <li><button type="button"><b>Set their days once</b><span>Weekly times and lengths, plus single lessons when something comes up. You see your time zone, they see theirs.</span></button></li>
 <li><button type="button"><b>See everyone in one week</b><span>Every student in one calendar. It warns you when two lessons overlap and shows the ones that were missed.</span></button></li>
+<li><button type="button"><b>Check what time it is there</b><span>Student times shows every student’s clock beside yours, and who is likely asleep. Change one clock and the rest follow. Then tap a name to set a lesson at that time.</span></button></li>
 <li><button type="button"><b>Send the reminder</b><span>A reminder, running late or cancelled, already written with what to prepare. Copy it or open it in WhatsApp. You press send.</span></button></li>
 </ol><button class="pause" type="button">Pause</button></div>
 <div class="stagebox"><div class="desk only-d"><div class="screen"></div></div><div class="phone only-p"><div class="screen"></div></div></div>
@@ -254,7 +269,7 @@
 <div><h3>Parents get their own</h3><p>Invite a parent to follow along from their own phone, with their own sign-in.</p></div>
 <div><h3>Adults can use Google</h3><p>A student who is 18 or over can use their own account instead of a code.</p></div>
 <div><h3>They already use Tehfīz?</h3><p>Ask them for a teacher code, a one-time code they make in their own app. Their earlier lessons come with them.</p></div>
-<div><h3>Names follow you, not us</h3><p>They stay on your device. Turn on name sync to keep a copy in your own Google Drive for your other devices.</p></div>
+<div><h3>Names follow you, not us</h3><p>They stay on your device. Turn on name sync to keep a copy in your own Google Drive for your other devices. You can open a list of everything Tehfīz has saved there.</p></div>
 <div><h3>Room for more?</h3><p>Fill in your teaching profile and tick “Recommend students to me”. We introduce families by hand.</p></div>
 </div></div></section>
 
@@ -272,7 +287,7 @@
 <section class="band"><div class="wrap asks"><h2>What teachers ask</h2><div>
 <details class="faq"><summary>What does it cost?</summary><p>Nothing. No limit on students, no adverts, and no paid version for teachers. A school that wants an admin account and closer support can <a href="/#organisations">subscribe as an organisation</a>.</p></details>
 <details class="faq"><summary>I teach face to face. Is it still useful?</summary><p>Yes. Keep a phone or tablet in front of you instead of a mushaf and a notebook. Online, open it beside your video call.</p></details>
-<details class="faq"><summary>Which mushaf is it?</summary><p>The 15-line Madinah mushaf, in the King Fahd Complex’s own page fonts, so the lines and pages match the printed copy.</p></details>
+<details class="faq"><summary>Which mushaf is it?</summary><p>The 15-line Madinah mushaf, or an IndoPak one with 13, 15 or 16 lines. <a href="#mushaf">See them side by side</a>.</p></details>
 <details class="faq"><summary>My student has no phone. Can I still keep the record?</summary><p>Yes. The record builds up in your app whether or not they ever sign in. A parent can follow it too.</p></details>
 <details class="faq"><summary>Do I have to install anything?</summary><p>No. It opens in the browser on a phone, tablet or computer. You can add it to your home screen, and it then opens like an app.</p></details>
 <details class="faq"><summary>What happens if I stop using it?</summary><p>Your students keep the lessons you sent them. You can save lessons as files and reports as a PDF or a spreadsheet at any time.</p></details>
@@ -293,6 +308,7 @@ day:[['remind','A reminder for Yusuf, ready to copy or open in WhatsApp',{z:1.25
  ['inv','Invoices for December: four students, their hours, and what is still due',{},{}]],
 planning:[['plan','Yusuf’s weekly times, Monday and Wednesday at 5 pm, and his next lesson with what to prepare',{z:1.5,x:.5,y:.55},{}],
  ['week','The week’s lessons for four students',{},{}],
+ ['times','Student times: London 5 pm, Toronto noon, Dubai 9 pm and Sydney 4 am, marked likely asleep',{z:1.25,x:.5,y:.36},{}],
  ['remind','A reminder with the new, recent and old portions to prepare',{z:1.4,x:.5,y:.6,tap:[.585,.76]},{tap:[.73,.86]}]],
 lesson:[['set','Al-Mulk open, with three passages set for the lesson',{z:1.7,x:.88,y:.3},{}],
  ['tap','A word tapped, and the form asking what went wrong and how much help was given',{z:1.55,x:.82,y:.45,tap:[.88,.77]},{tap:[.82,.77]}],
