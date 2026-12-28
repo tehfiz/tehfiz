@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_503"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_505"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -2100,7 +2100,10 @@ body.compact-ui .quick-form::before{
       <div id="setupBody">
         <div class="student-row">
           <input class="tinput" id="studentName" placeholder="Student name" oninput="renderSetupSummary()" />
-          <input class="tinput" id="sessionName" placeholder="Session name (optional)" style="width:105px;flex:none;" oninput="renderSetupSummary()" title="Left blank, the session is named from the ranges recited" />
+          <!-- v4_505: a session is named from its ranges. This carries the name
+               only when the teacher typed one, with Rename in the Finish session
+               window or in an older lesson (see keptSessionName). -->
+          <input type="hidden" id="sessionName" />
         </div>
         <!-- v4_333: remarks and "this session is for" fold under More details;
              they open by themselves when remarks already has text. -->
@@ -2674,7 +2677,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_503';
+const APP_VERSION = 'v4_505';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -6190,7 +6193,6 @@ function applySetupCollapse(){
   renderSetupSummary();
 }
 function renderSetupSummary(){
-  refreshSessionNamePlaceholder();
   const sum=document.getElementById('setupSummary');
   if(!sum) return;
   const st=(document.getElementById('studentName')?.value||'').trim();
@@ -8521,15 +8523,19 @@ function autoSessionName(segs){
 // that touched sign-in state, which reads as the app fighting the teacher.
 let _studentsPanelAutoOpened = false;
 
-// Mirror the name a blank field would produce into the placeholder, so a
-// teacher can see what the session will be called before committing to it.
-// Only the placeholder: writing into the field would make it a typed name, and
-// typed names stop tracking the segments.
-function refreshSessionNamePlaceholder(){
-  const el = document.getElementById('sessionName');
-  if(!el) return;
-  const auto = autoSessionName(segments);
-  el.placeholder = auto || 'Session name (optional)';
+// v4_505: a session is named from its ranges unless the teacher typed a name:
+// Rename in the Finish session window, or the box older versions had. Given a
+// stored name and the ranges stored with it, this returns the typed name to
+// keep, or '' when the app wrote it itself, so that it goes on following the
+// ranges.
+let _sessionViewName = '';   // a stored "Surah 2" kind of name, for a lesson with no ranges to name it from
+const _nameBones = s => String(s||'').normalize('NFD').toLowerCase()
+  .replace(/[^a-z0-9–·+()]/g,'').replace(/[aeiouh]/g,'').replace(/([a-z])\1+/g,'$1');   // same name under the surah spellings used before 10 Nov 2026
+function keptSessionName(stored, segs){
+  const n = String(stored||'').trim(), auto = autoSessionName(segs);
+  const fromView = !auto && /^(?:(?:Mushaf )?Juz \d+|Surah (?:\d+|\?))$/.test(n);
+  _sessionViewName = fromView ? n : '';
+  return !n || fromView || _nameBones(n) === _nameBones(auto) ? '' : n;
 }
 
 // Called by every user-initiated save/export/share path — and by nothing else.
@@ -8551,6 +8557,7 @@ function buildSessionObj(){
   // nothing has been marked yet.
   const sessionName=document.getElementById('sessionName').value.trim()
     || autoSessionName(segments)
+    || _sessionViewName
     || (viewMode==='mushaf'?`Mushaf Juz ${curJuz}`:
         viewMode==='page'?`Juz ${curJuz}`:
         `Surah ${currentSurah||'?'}`);
@@ -8674,19 +8681,6 @@ function saveSession(){
   // Reuse existing ID so we update-in-place (same as autosave does)
   finalizeSegments();
   if(!_currentSessionId) _currentSessionId = Date.now();
-  // Commit the derived name into the field. Until now it existed only inside
-  // buildSessionObj, so the teacher saw the session named in the list but not
-  // in the form, and only discovered what it was called on re-import.
-  //
-  // Deliberately here and not in autoSaveSession(): that fires after every
-  // mistake, and filling the field mid-session would freeze the name at
-  // whatever had been marked by the first slip. finalizeSegments() has just
-  // run, so this is the first moment the ranges are actually final.
-  const _nameEl = document.getElementById('sessionName');
-  if(_nameEl && !_nameEl.value.trim()){
-    const auto = autoSessionName(segments);
-    if(auto){ _nameEl.value = auto; renderSetupSummary(); }
-  }
   const sess = buildSessionObj();
   sess.id = _currentSessionId;
   const sessions = getSessions().filter(x => x.id !== _currentSessionId);
@@ -8862,7 +8856,7 @@ function resetCurrent(){
   _setTimerBtnLabel('▶','Start');
   document.getElementById('studentName').value='';
   window.TehfizSync && TehfizSync.clearBinding();
-  document.getElementById('sessionName').value='';
+  document.getElementById('sessionName').value=''; _sessionViewName='';
   document.getElementById('sessionRemarks').value='';
   _setupMoreOpen=false; syncSetupMore();
   cancelSegmentArm();
@@ -8957,7 +8951,6 @@ async function loadSessionIntoEditor(sess){
   _segAutoOff = true;   // its stages are history: no map suggestions
   document.getElementById('studentName').value=sess.student||'';
   window.TehfizSync && TehfizSync.bindFromSession(sess);
-  document.getElementById('sessionName').value=sessionNameOf(sess);
   document.getElementById('sessionRemarks').value=sess.remarks||'';
   syncSetupMore();
   mistakes=migrateMistakes([...sess.mistakes]);
@@ -8983,6 +8976,8 @@ async function loadSessionIntoEditor(sess){
     const inf = inferSegment(mistakes);
     segments = inf ? [inf] : [];
   }
+  document.getElementById('sessionName').value = keptSessionName(sessionNameOf(sess), segments);
+  renderSetupSummary();
   renderSegments();
   // v4_445: an older session with mistakes outside its ranges says so on
   // opening, with the same choices as at saving (Cancel leaves it for later).
@@ -13813,22 +13808,23 @@ if (window.TehfizMushaf) TehfizMushaf.source = {
 
 function renderChip() {
   if (window.TehfizMushaf) TehfizMushaf.sync();
-  const chip = $('tsyChip');
-  if (!chip) return;
+  const chip = $('tsyChip'), code = $('tsyCode');
+  if (!chip || !code) return;
   const el = nameInput();
   const typed = el && el.value.trim();
+  /* v4_505: the code (or what is missing) beside the name, the rest below. */
+  const say = (cls, text) => { code.innerHTML = cls ? '<span class="tsy-chip ' + cls + '">' + esc(text) + '</span>' : ''; chip.innerHTML = ''; };
 
-  if (!signedIn())      { chip.innerHTML = ''; return; }
-  if (!isActive())      { chip.innerHTML = '<span class="tsy-chip tsy-warn">awaiting approval</span>'; return; }
+  if (!signedIn())      { say(); return; }
+  if (!isActive())      { say('tsy-warn', 'awaiting approval'); return; }
   if (binding)          {
-    chip.innerHTML = '<span class="tsy-chip tsy-ok">' + esc(binding.code) + '</span>' +
-      stuTzChip(studentById(binding.id) || binding) +   // v4_499: their time, when it differs
+    say('tsy-ok', binding.code);
+    chip.innerHTML = stuTzChip(studentById(binding.id) || binding) +   // v4_499: their time, when it differs
       (window.TehfizProfile ? '<button class="tsy-chip-btn" data-tsy="profile" data-id="' + esc(binding.id) + '">Profile \u203a</button>' : '');
     return;
   }
-  if (!typed)           { chip.innerHTML = '<span class="tsy-chip tsy-dim">no student linked</span>'; return; }
-  chip.innerHTML = '<span class="tsy-chip tsy-dim">not linked</span>' +
-    '<button class="tsy-chip-btn" data-tsy="newfromname">＋ create code</button>';
+  say('tsy-dim', 'not linked');
+  if (typed) chip.innerHTML = '<button class="tsy-chip-btn" data-tsy="newfromname">＋ create code</button>';
 }
 
 /* ── autocomplete ───────────────────────────────────────────────────────── */
@@ -13905,8 +13901,11 @@ function attachNameField() {
   wrap.className = 'tsy-ac-wrap';
   el.parentNode.insertBefore(wrap, el);
   wrap.appendChild(el);
-  wrap.insertAdjacentHTML('beforeend',
-    '<div class="tsy-ac" id="tsyAc"></div><div class="tsy-chip-row" id="tsyChip"></div>');
+  wrap.insertAdjacentHTML('beforeend', '<div class="tsy-ac" id="tsyAc"></div>');
+  /* v4_505: the code sits beside the name; the time and the buttons go under
+     both, with the full width to themselves. */
+  wrap.insertAdjacentHTML('afterend', '<div class="tsy-namecode" id="tsyCode"></div>');
+  wrap.parentNode.insertAdjacentHTML('afterend', '<div class="tsy-chip-row" id="tsyChip"></div>');
 
   el.setAttribute('autocomplete', 'off');
 
@@ -15418,8 +15417,10 @@ window.TehfizSync = {
 .tsy-ac-code{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink3);flex:none;}
 .tsy-ac-new{color:var(--green);font-weight:600;border-top:.5px solid var(--border);}
 
-.tsy-ac-wrap ~ .tinput{align-self:flex-start;}
-.tsy-chip-row{display:flex;gap:5px;align-items:center;margin-top:3px;min-height:13px;}
+.tsy-chip-row{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:3px;}
+.tsy-chip-row:empty,.tsy-namecode:empty{display:none;}
+.tsy-chip-row>.tsy-chip-btn:last-child{margin-left:auto;}   /* Profile and "create code" at the right end, the time at the left */
+.tsy-namecode{flex:none;align-self:center;white-space:nowrap;}
 .tsy-chip{font-family:'IBM Plex Mono',monospace;font-size:12px;border-radius:3px;padding:1px 5px;}
 .tsy-chip.tsy-ok{background:var(--green-bg);color:var(--green);}
 .tsy-chip.tsy-dim{background:var(--parchment3);color:var(--ink3);}
@@ -19079,12 +19080,11 @@ const BASE = [
           'leaves you holding codes and no names. Export it now and keep the ' +
           'file somewhere safe.' },
 
-  { title: 'Naming the session',
+  { title: 'Choosing the student',
     before: () => { closeRoster(); openTracker(); },
     find: () => pickAll('#setupBody .tinput') || pick(['#setupBody']),
-    body: 'Pick the student and, if you want, name the session. Leave the name ' +
-          'blank and Tehf\u012bz names it from the ranges recited, so you can skip it ' +
-          'entirely. Tehf\u012bz does not place the call \u2014 set that up however you ' +
+    body: 'Pick the student. The session gets its name from the ranges ' +
+          'recited, and you can rename it when you finish. Tehf\u012bz does not place the call \u2014 set that up however you ' +
           'normally do, on WhatsApp or wherever, then log the lesson here.' },
 
   { title: 'Two kinds of segment',
