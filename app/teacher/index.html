@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_505"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_506"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -2677,7 +2677,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_505';
+const APP_VERSION = 'v4_506';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -5654,7 +5654,11 @@ function _studentMapPages(sid){
     const id = sid || (window.TehfizSync && TehfizSync.currentStudentId && TehfizSync.currentStudentId());
     if(!id || !window.TehfizProfile || !TehfizProfile.planFor) return null;
     const c = TehfizProfile.planFor(id);
-    return c && c.map && c.map.pages || null;
+    const pages = c && c.map && c.map.pages || null;
+    // the part assigned and not heard yet shows as New, so "Next" is the part after it
+    const as = pages && TehfizProfile.assignedHalves ? TehfizProfile.assignedHalves(id) : [];
+    if(!as.length) return pages;
+    const a = pages.split(''); as.forEach(h=>{ if(a[h]==='-') a[h] = 'n'; }); return a.join('');
   }catch(e){ return null; }
 }
 function toggleSegmentRow(id){
@@ -15059,9 +15063,13 @@ document.addEventListener('click', async (e) => {
        It also punished the case it was most likely to hit: after a cleared
        browser or on a second device the whole roster is unnamed, which is
        precisely when a teacher needs to get on with the lesson. */
-    pick(s);
+    // What they were to prepare comes up too, unless this lesson is already under way.
+    const plan = window.TehfizProfile && TehfizProfile.planToStart ? TehfizProfile.planToStart(s.id) : [];
+    const fresh = !mistakes.length && timerSec < 60 && !segments.some((g) => g.startKey);
+    const up = fresh && plan.length > 0 && startSessionFromPlan(s.id, plan);
+    if (!up) pick(s);
     close();
-    toast((s.name || s.code) + (s.name ? ' · ' + s.code : ''));
+    toast((s.name || s.code) + (up ? ' · what to prepare is set up' : s.name ? ' · ' + s.code : ''));
   }
   if (act === 'pickfor' && pendingSendSession) {
     const clientId = pendingSendSession;
@@ -19368,7 +19376,7 @@ const TOPICS = [
       before: () => openTracker(),
       find: () => pick(['.tracker-footer']),
       body: 'Set a student’s weekly lessons in Profile → Schedule. When you finish a lesson, the next one fills itself in, ' +
-            'with what to prepare, and the student sees it in their viewer.' },
+            'with what to prepare, and the student sees it in their viewer. If a lesson is missed, what to prepare stays for the next one.' },
     { title: 'Calendar',
       find: _menuItem('calendar'),
       body: 'The whole week for every student, and a private link that puts your lessons in your own calendar app. Press C to open it.' },
@@ -20049,25 +20057,25 @@ span.seg-chip{display:flex;align-items:center;justify-content:center;box-sizing:
 })();
 </script>
 <script src="/app/teacher/sessions-sent.js?v=m10"></script>
-<script src="/app/teacher/finish-session.js?v=f26"></script>
+<script src="/app/teacher/finish-session.js?v=f27"></script>
 <script src="/app/teacher/invoices.js?v=i13"></script>
 <script src="/app/teacher/connected-apps.js?v=ca1"></script>
 <script src="/app/teacher/rotation-strip.js?v=rs2"></script>
-<script src="/app/shared/tehfiz-map.js?v=mp12"></script>
-<script src="/app/shared/tehfiz-time.js?v=t5"></script>
+<script src="/app/shared/tehfiz-map.js?v=mp13"></script>
+<script src="/app/shared/tehfiz-time.js?v=t6"></script>
 <script src="/app/shared/tehfiz-range.js?v=r8"></script>
 <script src="/app/teacher/progress.js?v=g7"></script>
 <script src="/app/teacher/past.js?v=pm20"></script>
 <script src="/app/teacher/spot-weak.js?v=ws2"></script>
-<script src="/app/teacher/profile.js?v=p36"></script>
+<script src="/app/teacher/profile.js?v=p37"></script>
 <script src="/app/teacher/learners.js?v=lr7"></script>
 <script src="/app/teacher/insights.js?v=in7"></script>
 <script src="/app/teacher/manage.js?v=mg2"></script>
 <script src="/app/shared/tehfiz-account.js?v=a8"></script>
 <script src="/app/teacher/account-tab.js?v=tat6"></script>
 <script src="/app/teacher/range-picker.js?v=rg7"></script>
-<script src="/app/teacher/lesson-editor.js?v=le11"></script>
-<script src="/app/teacher/calendar.js?v=c11"></script>
+<script src="/app/teacher/lesson-editor.js?v=le12"></script>
+<script src="/app/teacher/calendar.js?v=c12"></script>
 <script src="/app/teacher/remind.js?v=r3"></script>
 <script src="/app/teacher/tz-converter.js?v=tc4"></script>
 <script src="/app/teacher/grades.js?v=g5"></script>

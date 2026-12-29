@@ -1,6 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   calendar.js — TehfizCalendar — c11
-   Loaded by the teacher app only, from /app/teacher/calendar.js?v=c11.
+   calendar.js — TehfizCalendar — c12
+   Loaded by the teacher app only, from /app/teacher/calendar.js?v=c12.
+
+   c12 (0036): the next lesson carries what the student is to prepare, whichever
+   lesson that is; a missed one no longer holds it. Start and Log it now set
+   that up.
 
    c11: Log it now is a reschedule: the session is dated today (not the
    missed day), and the missed lesson stops showing as missed, as with
@@ -77,7 +81,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_CALENDAR_VERSION = 'c11';
+const TEHFIZ_CALENDAR_VERSION = 'c12';
 const MATCH_MS = 3 * 3600000;
 const K_PLANS = 'tehfiz_cal_plans';
 const K_DISMISS = 'tehfiz_cal_dismissed';
@@ -154,7 +158,7 @@ async function load() {
 function ttFor(p) {
   const id = p.student_id, pr = P();
   // c9: the server's, with unsent changes here on top (p24).
-  if (pr && pr.ttMerge && (p.slots || p.lessons || p.next_lesson || p.tz)) return pr.ttMerge(id, p);
+  if (pr && pr.ttMerge && (p.slots || p.lessons || p.next_lesson || p.tz || p.assignment)) return pr.ttMerge(id, p);
   const local = pr && pr.timetable ? pr.timetable(id) : null;
   const hasLocal = local && (Object.keys(local.days || {}).length || (local.lessons || []).length);
   if (hasLocal && pr.ttOf) {
@@ -162,7 +166,7 @@ function ttFor(p) {
     if (!t.next_lesson && p.next_lesson) t.next_lesson = p.next_lesson;
     return t;
   }
-  return { slots: p.slots || {}, tz: p.tz || null, lessons: p.lessons || [], next_lesson: p.next_lesson || null };
+  return { slots: p.slots || {}, tz: p.tz || null, lessons: p.lessons || [], next_lesson: p.next_lesson || null, assignment: p.assignment };
 }
 
 /* Everything for the week: [{at, len, sid, kind, status, ...}] */
@@ -221,7 +225,7 @@ function build() {
           if (dismissed[p.student_id + '|' + o.at]) return;
           status = 'missed';
         }
-        out.push({ ...o, sid: p.student_id, status, label: nm[p.student_id] || 'Student',
+        out.push({ ...(nextO && nextO.at === o.at ? nextO : o), sid: p.student_id, status, label: nm[p.student_id] || 'Student',
                    isNext: !!(nextO && nextO.at === o.at) });
       });
     });
@@ -584,7 +588,9 @@ async function review(e) {
 /* A new session for this student — the one open now stays in Sessions. */
 function startFor(e, dated) {
   close();
-  const planned = T().planOf(e);   // c10: Log it now too
+  // c12: the assignment, unless this lesson was planned ahead with something else.
+  const own = T().planOf(e), now = P() && P().planToStart ? P().planToStart(e.sid) : [];
+  const planned = (e.status === 'missed' || !own.length) && now.length ? now : own;
   if (typeof startSessionFromPlan === 'function') {
     if (!startSessionFromPlan(e.sid, planned)) { toast('Save or clear the current session first'); return; }
   } else if (sync().pickStudent) sync().pickStudent(e.sid);

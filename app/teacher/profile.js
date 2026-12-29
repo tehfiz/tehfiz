@@ -1,6 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   profile.js — TehfizProfile — p36
-   Loaded by the teacher app only, from /app/teacher/profile.js?v=p36.
+   profile.js — TehfizProfile — p37
+   Loaded by the teacher app only, from /app/teacher/profile.js?v=p37.
+
+   p37 (0036): what a student is to prepare is kept apart from the lesson's
+   date: workOf(id), saveWork(id, {plan, note}, was), queued in
+   'tehfiz_prof_asq'. A missed or moved lesson leaves it as it was; the next
+   lesson, whichever it is, carries it, and it shows with no day booked too.
+   Assigning another new part turns the last one heard Recent (TehfizMap.settle).
+   tidyNew also unpicks new lessons that had piled up side by side.
 
    p36: 25 page boundaries moved (tehfiz-shared.js s39); every map that comes in, from the server or this
    device, goes through TehfizMap.refit, so what is marked stays the same ayahs.
@@ -122,12 +129,13 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_PROFILE_VERSION = 'p36';
+const TEHFIZ_PROFILE_VERSION = 'p37';
 const K_TT = 'tehfiz_prof_tt';            // {sid: {days: {'1': {t:'17:00', len:45}, …}, lessons: [{at, len}]}}, 0 = Sunday — a cache
 const K_LSQ = 'tehfiz_prof_lsq';          // {sid: true} single lessons not yet on the server (p7)
 const K_MAPQ = 'tehfiz_prof_mapq';        // {sid: {pages, recent_auto, ayahs}} not yet on the server
 const K_TTQ = 'tehfiz_prof_ttq';          // {sid: true} timetable not yet on the server
 const K_NLQ = 'tehfiz_prof_nlq';          // {sid: next lesson | null} not yet on the server
+const K_ASQ = 'tehfiz_prof_asq';          // {sid: {plan, note, set_at}} the assignment, not yet on the server (p37)
 /* p3: the last plan seen per student, so a session can use the map (stage,
    new lesson) and Finish session can suggest the next lesson without waiting
    for the network — or without it at all. */
@@ -150,9 +158,12 @@ function cachedPlan(id) {
   const p = { map: { ...((c && c.map) || {}) }, timetable: { ...((c && c.timetable) || {}) }, at: c ? c.at : 0 };
   if (mq) { p.map.pages = mq.pages; p.map.recent_auto = mq.recent_auto; if (mq.ayahs != null) p.map.ayahs = mq.ayahs; }
   if (Object.prototype.hasOwnProperty.call(nq, id)) p.timetable.next_lesson = nq[id];
+  const aq = readJ(K_ASQ, {});
+  if (has(aq, id)) p.timetable.assignment = aq[id];
   p.map = fit(p.map);
   return p;
 }
+function has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
 const DAYS = [1, 2, 3, 4, 5, 6, 0];       // shown Monday first
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 // p6: the tabs read Memorisation and Schedule (the keys stay as they were).
@@ -214,7 +225,8 @@ function T() { return window.TehfizTime || null; }
 function ttOf(id) {
   const t = timetable(id), c = cachedPlan(id);
   return { slots: t.days, tz: T() ? T().myTz() : null, lessons: t.lessons,
-           next_lesson: c && c.timetable ? c.timetable.next_lesson || null : null };
+           next_lesson: c && c.timetable ? c.timetable.next_lesson || null : null,
+           assignment: c && c.timetable ? c.timetable.assignment : undefined };
 }
 /* p24: the server's timetable with this device's unsent changes on top, and
    the device copy brought up to date on the way (as opening the Profile
@@ -231,7 +243,8 @@ function ttMerge(id, tt) {
   const t = timetable(id), daysQ = !!readJ(K_TTQ, {})[id], nlq = readJ(K_NLQ, {});
   const myZ = T() ? T().myTz() : null;
   return { slots: t.days, tz: daysQ ? myZ : (tt.tz || myZ), lessons: t.lessons,
-           next_lesson: Object.prototype.hasOwnProperty.call(nlq, id) ? nlq[id] : (tt.next_lesson || null) };
+           next_lesson: Object.prototype.hasOwnProperty.call(nlq, id) ? nlq[id] : (tt.next_lesson || null),
+           assignment: has(readJ(K_ASQ, {}), id) ? readJ(K_ASQ, {})[id] : tt.assignment };
 }
 /* The student's own time zone when it differs from this device's, else ''. */
 function theirTz(id, ms) {
@@ -279,6 +292,7 @@ async function loadPlan(id) {
     if (mq) { plan.map = { ...plan.map, pages: mq.pages, recent_auto: mq.recent_auto, ...(mq.ayahs != null ? { ayahs: mq.ayahs } : {}) }; }
     planState = 'ok';
     if (Object.prototype.hasOwnProperty.call(readJ(K_NLQ, {}), id)) plan.timetable = { ...plan.timetable, next_lesson: readJ(K_NLQ, {})[id] };
+    if (has(readJ(K_ASQ, {}), id)) { plan.timetable = { ...plan.timetable, assignment: readJ(K_ASQ, {})[id] }; flush(); }
     if (mq || readJ(K_TTQ, {})[id] || readJ(K_LSQ, {})[id] || Object.prototype.hasOwnProperty.call(readJ(K_NLQ, {}), id)) flush();
   } catch (e) {
     if (id !== sid) return;
@@ -296,8 +310,8 @@ let flushing = false;
 async function flush() {
   if (flushing || !signedIn()) return;
   flushing = true;
-  const mq = readJ(K_MAPQ, {}), tq = readJ(K_TTQ, {}), nq = readJ(K_NLQ, {}), lq = readJ(K_LSQ, {});
-  const ids = Array.from(new Set(Object.keys(mq).concat(Object.keys(tq), Object.keys(nq), Object.keys(lq))));
+  const mq = readJ(K_MAPQ, {}), tq = readJ(K_TTQ, {}), nq = readJ(K_NLQ, {}), lq = readJ(K_LSQ, {}), aq = readJ(K_ASQ, {});
+  const ids = Array.from(new Set(Object.keys(mq).concat(Object.keys(tq), Object.keys(nq), Object.keys(lq), Object.keys(aq))));
   let failed = false;
   for (const id of ids) {
     const body = {};
@@ -306,6 +320,7 @@ async function flush() {
     if (tq[id]) { body.slots = timetable(id).days; if (T()) body.tz = T().myTz(); }
     if (lq[id]) body.lessons = timetable(id).lessons;
     if (Object.prototype.hasOwnProperty.call(nq, id)) body.next_lesson = nq[id];
+    if (has(aq, id)) body.assignment = aq[id];
     if (id === sid) setNote('Saving\u2026');
     try {
       const r = await sync().api('/api/students/' + encodeURIComponent(id) + '/plan', { method: 'PUT', body });
@@ -317,6 +332,8 @@ async function flush() {
       if (l2[id] && lq[id] && JSON.stringify(timetable(id).lessons) === JSON.stringify(body.lessons)) { delete l2[id]; writeJ(K_LSQ, l2); }
       const n2 = readJ(K_NLQ, {});
       if (Object.prototype.hasOwnProperty.call(nq, id) && JSON.stringify(n2[id]) === JSON.stringify(nq[id])) { delete n2[id]; writeJ(K_NLQ, n2); }
+      const a2 = readJ(K_ASQ, {});
+      if (has(aq, id) && JSON.stringify(a2[id]) === JSON.stringify(aq[id])) { delete a2[id]; writeJ(K_ASQ, a2); }
       r.map = fit(r.map);
       cachePlan(id, r);
       if (id === sid) { plan = { ...(plan || {}), ...r }; setNote('Saved'); }
@@ -326,7 +343,7 @@ async function flush() {
     }
   }
   flushing = false;
-  if (!failed && (Object.keys(readJ(K_MAPQ, {})).length || Object.keys(readJ(K_TTQ, {})).length || Object.keys(readJ(K_NLQ, {})).length || Object.keys(readJ(K_LSQ, {})).length)) scheduleSave();
+  if (!failed && (Object.keys(readJ(K_MAPQ, {})).length || Object.keys(readJ(K_TTQ, {})).length || Object.keys(readJ(K_NLQ, {})).length || Object.keys(readJ(K_LSQ, {})).length || Object.keys(readJ(K_ASQ, {})).length)) scheduleSave();
 }
 window.addEventListener('online', () => flush());
 function setNote(t) { saveNote = t; const el = $('tpfSaveNote'); if (el) el.textContent = t; }
@@ -346,10 +363,23 @@ function latestNewHalf(id) {
   });
   return best;
 }
+/* p37: new lessons that piled up side by side: what an earlier lesson had
+   already covered, and the latest new part does not, is Recent. */
+function unpile(id, pages) {
+  const M = window.TehfizMap, ls = lessonsOf(id).slice().sort((a, b) => String(a.isoDate || a.dateYMD || '').localeCompare(String(b.isoDate || b.dateYMD || '')));
+  const hs = (s, f) => { const o = new Set(); (s.segments || []).filter((g) => g.startKey && g.endKey && f(g)).forEach((g) => M.halvesForRange(g.startKey, g.endKey).forEach((h) => o.add(h))); return o; };
+  let i = ls.length - 1;
+  while (i >= 0 && !hs(ls[i], (g) => g.type === 'new').size) i--;
+  if (i < 1) return pages;
+  const now = hs(ls[i], (g) => g.type === 'new');
+  if (!Array.from(now).some((h) => pages[h] === 'n')) return pages;
+  const before = new Set(); ls.slice(0, i).forEach((s) => hs(s, (g) => g.mode !== 'spot').forEach((h) => before.add(h)));
+  return pages.split('').map((c, h) => (c === 'n' && !now.has(h) && before.has(h) ? 'r' : c)).join('');
+}
 function tidyNew(id, map) {
   const M = window.TehfizMap;
   if (!M || !M.oneNew || !map || !M.valid(map.pages)) return false;
-  let fixed = M.oneNew(map.pages, latestNewHalf(id));
+  let fixed = unpile(id, M.oneNew(map.pages, latestNewHalf(id)));
   if (fixed === map.pages) return false;
   if (map.recent_auto !== false) fixed = M.derive(fixed);
   queueMap(id, fixed, map.recent_auto, map.ayahs);
@@ -372,11 +402,12 @@ function onMapChange(pages, recentAuto, ayahs) {
 }
 function mapSummaryHtml(pages) {
   const M = window.TehfizMap; if (!M) return '';
-  const s = M.summary(pages);
+  const s = M.summary(pages), as = sid ? assignedHalves(sid) : [];
+  const nw = s.newAt ? M.newText(s) : as.length ? M.halvesText(as[0], as[as.length - 1]) : '';
   return '<span class="tpf-big">' + esc(s.text) + '</span>' +
     (s.memorised ? '<span class="tpf-mut">' + [
       s.recentJuz.length ? 'Recent: Juz ' + s.recentJuz.join(', ') : '',
-      s.newAt ? 'New lesson: ' + M.newText(s) : '',
+      nw ? 'New lesson: ' + nw : '',
     ].filter(Boolean).join(' \u00b7 ') + '</span>' : '');
 }
 /* The next scheduled lesson after `from` — a weekly day or a single lesson,
@@ -389,6 +420,57 @@ function nextOf(id) {
   const done = (typeof getSessions === 'function' ? getSessions() || [] : [])
     .filter((x) => x.studentId === id).map((x) => Date.parse(x.isoDate || '')).filter(Number.isFinite);
   return T().next(ttOf(id), Date.now(), done);
+}
+/* p37: the assignment, null when there is none. */
+function workOf(id) { return T() && T().work ? T().work(ttOf(id)) : null; }
+/* The half pages of its new part. */
+function newHalves(plan) {
+  const M = window.TehfizMap, out = new Set();
+  if (M) (plan || []).forEach((p) => { if (p.type === 'new' && p.mode !== 'spot' && p.start && p.end) M.halvesForRange(p.start, p.end).forEach((h) => out.add(h)); });
+  return Array.from(out).sort((a, b) => a - b);
+}
+function assignedHalves(id) { const w = workOf(id); return w ? newHalves(w.plan) : []; }
+/* Save it. `was` is the plan it follows (Finish session passes the parts kept
+   on; otherwise the assignment as it stands): a new part that is not in it is
+   another new lesson, so the one already heard turns Recent on the map. */
+function saveWork(id, w, was) {
+  const cur = workOf(id), prev = was || (cur && cur.plan) || [], plan = (w && w.plan) || [];
+  // One taken from a lesson planned ahead: that lesson has done its part.
+  if (cur && cur.from) usedPlan(id, Date.parse(cur.from));
+  const q = readJ(K_ASQ, {}); q[id] = { plan, note: ((w && w.note) || '').trim(), set_at: new Date().toISOString() }; writeJ(K_ASQ, q);
+  if (id === sid && plan_()) plan_().timetable = { ...plan_().timetable, assignment: q[id] };
+  const key = (p) => p.start + '|' + p.end, M = window.TehfizMap, c = cachedPlan(id);
+  const isNew = (p) => p.type === 'new' && p.mode !== 'spot' && p.start;
+  if (M && M.settle && c && M.valid(c.map.pages) && plan.some((p) => isNew(p) && !prev.some((x) => isNew(x) && key(x) === key(p)))) {
+    const pages = M.settle(c.map.pages, newHalves(plan), c.map.recent_auto !== false);
+    if (pages !== c.map.pages) { queueMap(id, pages, c.map.recent_auto !== false, c.map.ayahs); if (id === sid && plan_()) plan_().map = { ...plan_().map, pages }; }
+  }
+  scheduleSave();
+}
+function plan_() { return plan; }
+/* A lesson planned ahead, its plan now the assignment: only its time stays. */
+function usedPlan(id, at) {
+  const ls = timetable(id).lessons;
+  if (!ls.some((l) => Date.parse(l.at) === at && (l.plan || l.note))) return;
+  setLessons(id, ls.map((l) => { if (Date.parse(l.at) !== at) return l; const { plan: _p, note: _n, ...o } = l; return o; }));
+}
+/* The earliest lesson planned ahead still waiting its turn (not the one the
+   assignment came from), its date passed or not. skip: the session being finished. */
+function waiting(id, skip) {
+  const w = workOf(id), from = w && w.from ? Date.parse(w.from) : 0;
+  const last = Math.max(0, ...lessonsOf(id).concat(sync().localSessionsFor(id) || []).filter((x) => String(x.id) !== String(skip)).map((x) => Date.parse(x.isoDate || '') || 0));
+  return timetable(id).lessons.filter((l) => Array.isArray(l.plan) && l.plan.length && Date.parse(l.at) !== from && Date.parse(l.at) > last + 3 * 3600000)
+    .sort((a, b) => (a.at < b.at ? -1 : 1))[0] || null;
+}
+/* Before a session is finished, and back again when its send is undone. */
+function snapshot(id) { const c = cachedPlan(id); return { id, work: workOf(id), known: !!(c && c.timetable && c.timetable.assignment !== undefined), lessons: timetable(id).lessons, map: c && c.map && c.map.pages ? { pages: c.map.pages, recentAuto: c.map.recent_auto !== false, ayahs: c.map.ayahs || '' } : null }; }
+function restore(s) {
+  if (!s) return;
+  if (s.known) { const q = readJ(K_ASQ, {}); q[s.id] = s.work ? { plan: s.work.plan, note: s.work.note || '', set_at: s.work.set_at } : { plan: [] }; writeJ(K_ASQ, q); }
+  if (JSON.stringify(s.lessons) !== JSON.stringify(timetable(s.id).lessons)) setLessons(s.id, s.lessons);
+  const c = cachedPlan(s.id);
+  if (s.map && c && c.map.pages !== s.map.pages) restoreMap(s.id, s.map);
+  scheduleSave();
 }
 function nextLesson(id, from) {
   const now = from ? +new Date(from) : Date.now();
@@ -565,14 +647,43 @@ body.compact-ui .tpf-nxcard{max-width:none;border-radius:16px 16px 0 0;padding-b
 }
 
 /* ── tabs ───────────────────────────────────────────────────────────────── */
+/* p37: what to prepare first, then the day, each changed on its own. */
+function workCardHtml(s, o, w) {
+  const planned = w ? T().planOf(w) : [], note = w ? w.note : '';
+  const their = o ? theirLine(sid, o.at) : '', miss = missedLine(sid);
+  const from = !o ? '' : o.kind === 'set' ? '' : o.kind === 'single' ? 'Single lesson' : 'From ' + nameOf(s) + '’s weekly days';
+  const set = w && w.set_at ? new Date(w.set_at) : null;
+  return '<div class="tpf-card lead"><div class="tpf-row"><span class="tpf-h" style="flex:1">What to prepare' + (set ? ' · assigned ' + esc(dayText(set).replace(/^(Today|Yesterday)$/, (w) => w.toLowerCase())) : '') + '</span>' +
+      '<button class="tpf-link" data-tpf="wkedit">' + (planned.length ? 'Change' : 'Assign') + '</button></div>' +
+    (planned.length ? planned.map((p) => '<span class="tpf-cov"><b>' + esc(p.mode === 'spot' ? 'Spot test' : stageLabel(p.type)) + '</b> ' +
+      esc(p.label || p.text || (p.start ? p.start + '\u2013' + p.end : '')) + (p.label && p.text ? ' \u00b7 ' + esc(p.text) : '') + '</span>').join('')
+      : '<span class="tpf-mut">Nothing assigned yet.</span>') +
+    (note ? '<span class="tpf-mut">' + esc(note) + '</span>' : '') +
+    '<div class="tpf-row" style="border-top:1px solid var(--border);padding-top:8px"><span class="tpf-big" style="flex:1">' + (o ? esc(dayText(new Date(o.at))) + ' · ' + esc(timeText(new Date(o.at))) : 'No day set yet') + '</span>' +
+      '<button class="tpf-link" data-tpf="wkday">' + (o ? 'Change day' : 'Set a day') + '</button></div>' +
+    (their ? '<span class="tpf-their">' + esc(their) + '</span>' : '') +
+    (o ? '<span class="tpf-mut">' + esc([from, o.len ? o.len + ' min' : ''].filter(Boolean).join(' · ')) + '</span>' : '') +
+    (miss ? '<span class="tpf-mut">' + esc(miss) + '</span>' : '') +
+    '<div class="tpf-row"><button class="tpf-btn" data-tpf="nxstart">Start this session' + (planned.some((p) => p.start) ? ' \u00b7 set up' : '') + '</button></div></div>';
+}
+/* "Tuesday: no session logged": the last lesson of the past week that has none. */
+function missedLine(id) {
+  const now = Date.now(), gone = readJ('tehfiz_cal_dismissed', {});
+  const done = lessonsOf(id).concat(sync().localSessionsFor(id) || []).map((x) => Date.parse(x.isoDate || '')).filter(Number.isFinite);
+  const past = T().occurrences(ttOf(id), now - 6 * 86400000, now).filter((o) => o.at + (o.len || 30) * 60000 < now);
+  const l = past[past.length - 1];
+  if (!l || gone[id + '|' + l.at] || done.some((d) => d >= l.at - 3 * 3600000)) return '';
+  return T().dayText(l.at) + ': no session logged';
+}
 function nextCardHtml(s) {
   /* p7: the soonest of the three — the next lesson set in Finish session, a
      single lesson, a weekly day. */
-  const o = T() ? nextOf(sid) : null;
+  const o = T() ? nextOf(sid) : null, w = T() ? workOf(sid) : null;
+  if (w || (o && o.work)) return workCardHtml(s, o, w);
   if (!o) {
     return '<div class="tpf-card lead"><span class="tpf-h">Next lesson</span>' +
       '<span class="tpf-mut">No lessons scheduled yet.</span>' +
-      '<div><button class="tpf-btn" data-tpf="tab" data-t="timetable">Set up the schedule</button></div></div>';
+      '<div class="tpf-row"><button class="tpf-btn" data-tpf="wkedit">Assign what to prepare</button><button class="tpf-btn" data-tpf="tab" data-t="timetable">Set up the schedule</button></div></div>';
   }
   const at = new Date(o.at);
   const planned = T().planOf(o);
@@ -960,7 +1071,7 @@ function renderNow() {
   if (tzScroll && $('tpfTzList')) $('tpfTzList').scrollTop = tzScroll;
   const mapEl = $('tpfMap');
   if (mapEl && window.TehfizMap && plan) {
-    TehfizMap.render(mapEl, { pages: plan.map.pages, ayahs: plan.map.ayahs || '', recentAuto: plan.map.recent_auto !== false, editable: true,
+    TehfizMap.render(mapEl, { pages: plan.map.pages, ayahs: plan.map.ayahs || '', recentAuto: plan.map.recent_auto !== false, editable: true, assigned: assignedHalves(sid),
                               state: mapView, onChange: onMapChange });
   }
 }
@@ -1009,6 +1120,8 @@ async function onClick(e) {
   if (a === 'tzpick') { sync().setStudentTz(sid, t.dataset.z); tzQ = ''; tzEdit = false; return render(); }
   if (a === 'tzchange') { tzEdit = true; tzQ = ''; render(); const q = document.querySelector('#tpfRoot [data-tpfin="tzq"]'); if (q) q.focus({ preventScroll: true }); return; }
   if (a === 'tzcancel') { tzEdit = false; tzQ = ''; return render(); }
+  if (a === 'wkedit') { lessonEditor({ sid, occ: nextOf(sid), work: workOf(sid) || {}, only: 'plan' }); return; }
+  if (a === 'wkday') { lessonEditor({ sid, occ: nextOf(sid), work: workOf(sid) || {}, only: 'time' }); return; }
   if (a === 'nxedit') { const o = T() && nextOf(sid); if (o) lessonEditor({ sid, occ: o }); return; }
   if (a === 'nameedit') { nameEdit = true; return render(); }
   if (a === 'namecancel') { nameEdit = false; return render(); }
@@ -1456,8 +1569,8 @@ function lessonEditor(opts) {
 function editLesson(id, occ, onDone) { lessonEditor({ sid: id, occ, onDone }); }
 /* p27: the next lesson (or a new one) in the editor, its Old part set. */
 function planOld(id, seg) {
-  const o = T() ? nextOf(id) : null;
-  lessonEditor(o ? { sid: id, occ: o } : { sid: id });
+  const o = T() ? nextOf(id) : null, w = workOf(id);
+  lessonEditor(w ? { sid: id, occ: o, work: w, only: 'plan' } : o ? { sid: id, occ: o } : { sid: id });
   setTimeout(() => { if (window.TehfizLesson && TehfizLesson.setOld) TehfizLesson.setOld(seg); }, 0);
 }
 /* What to recite next, from the map, as planned segments: the next half page
@@ -1467,7 +1580,7 @@ function suggestPlan(id, pagesAfter) {
   const pages = pagesAfter || (c && c.map && c.map.pages);
   if (!M || !M.valid(pages) || !M.halfKeys) return [];
   const out = [];
-  const h = M.nextHalf(pages);
+  const as = assignedHalves(id), h = M.nextHalf(pages, as.length ? Math.max(0, as[0] - 1) : null);
   if (h != null) { const k = M.halfKeys(h); out.push({ type: 'new', mode: 'recite', start: k[0], end: k[1], label: M.halvesText(h, h), unit: 'page', utext: String(Math.floor(h / 2) + 1) }); }
   const s = M.summary(pages);
   s.recentJuz.forEach((j) => { const k = M.juzKeys(j); out.push({ type: 'recent', mode: 'recite', start: k[0], end: k[1], label: 'Juz ' + j, unit: 'juz', utext: String(j) }); });
@@ -1476,9 +1589,13 @@ function suggestPlan(id, pagesAfter) {
   return out;
 }
 /* Start this session: the student's next lesson, its segments set up. */
+function planToStart(id) {
+  if (!T()) return [];
+  const w = workOf(id), o = w || nextOf(id);
+  return o ? T().planOf(o) : [];
+}
 function startFromPlan(id) {
-  const o = T() && nextOf(id);
-  const planned = o ? T().planOf(o) : [];
+  const planned = planToStart(id);
   close();
   if (typeof startSessionFromPlan === 'function') {
     if (startSessionFromPlan(id, planned)) toast('New session for ' + nameOf(stu() || sync().student(id)) + (planned.length ? ' \u00b7 ' + planned.length + ' segment' + (planned.length === 1 ? '' : 's') + ' set up' : ''));
@@ -1490,7 +1607,7 @@ function saveNextLesson(id, nx) {
   scheduleSave();
 }
 
-window.TehfizProfile = { open, close, isOpen: () => isOpen, nextLesson, nextOf, timetable, theirLine, ttOf, ttMerge, editLesson, setLessons, suggestPlan, startFromPlan,
+window.TehfizProfile = { workOf, saveWork, usedPlan, waiting, snapshot, restore, planToStart, assignedHalves, open, close, isOpen: () => isOpen, nextLesson, nextOf, timetable, theirLine, ttOf, ttMerge, editLesson, setLessons, suggestPlan, startFromPlan,
   isEditing: () => !!(window.TehfizLesson && window.TehfizLesson.isOpen()),
   planFor, practiceLine, previewLesson, applyLesson, restoreMap, suggestNext, saveNextLesson, oldRotation, warmLessons, lessonsOf, planOld, showMap, version: TEHFIZ_PROFILE_VERSION };
 })();

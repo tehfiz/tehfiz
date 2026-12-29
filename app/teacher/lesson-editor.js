@@ -1,6 +1,10 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   lesson-editor.js — TehfizLesson — le11
-   Loaded by the teacher app only, from /app/teacher/lesson-editor.js?v=le11.
+   lesson-editor.js — TehfizLesson — le12
+   Loaded by the teacher app only, from /app/teacher/lesson-editor.js?v=le12.
+
+   le12 (0036): what to recite on the next lesson is the student's assignment,
+   kept apart from the date (TehfizProfile.saveWork). open() takes `work` (the
+   assignment) and `only`: 'plan' or 'time', to change one without the other.
 
    le11: setOld(seg) and currentSid(), for the rotation window: a juz or run
    of pages picked there becomes this lesson's Old part.
@@ -69,7 +73,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_LESSON_VERSION = 'le11';
+const TEHFIZ_LESSON_VERSION = 'le12';
 const K_HOURS = 'tehfiz_teach_hours';     // {from:'15:00', to:'21:00'} — optional, set in Settings
 const K_PLANS = 'tehfiz_cal_plans';       // the calendar's copy of every student's timetable
 const SNAP = 15;
@@ -117,7 +121,7 @@ function weekdayIdx(ms) { return T().partsIn(ms, myZ()).wd; }
 function allTimetables() {
   const out = {};
   const cached = readJ(K_PLANS, null);
-  ((cached && cached.plans) || []).forEach((p) => { out[p.student_id] = { slots: p.slots || {}, tz: p.tz || null, lessons: p.lessons || [], next_lesson: p.next_lesson || null }; });
+  ((cached && cached.plans) || []).forEach((p) => { out[p.student_id] = { slots: p.slots || {}, tz: p.tz || null, lessons: p.lessons || [], next_lesson: p.next_lesson || null, assignment: p.assignment }; });
   // This device's copies win: they hold changes not sent yet.
   const pr = P();
   (S() && S().roster ? S().roster() : []).forEach((s) => {
@@ -161,10 +165,11 @@ function open(opts) {
     sid: opts.sid, occ: o, mode: opts.mode || 'save', onDone: opts.onDone || null, title: opts.title || '',
     pages: opts.pages || null,   // le6: a map to show instead of the saved one (Finish: with this lesson added)
     at: start, len: d.len || (o && o.len) || 30,
-    plan: (d.plan ? d.plan.map((x) => ({ ...x })) : T().planOf(o || {})),
-    note: d.note != null ? d.note : ((o && o.note) || ''),
+    plan: (d.plan ? d.plan.map((x) => ({ ...x })) : T().planOf(opts.work || o || {})),
+    note: d.note != null ? d.note : (((opts.work || o || {}).note) || ''),
     replaces: d.replaces || null,
     weekStart: 0, monthOpen: false, monthAt: 0, keepBoth: false, moveFrom: null,
+    work: !!(opts.work || (o && o.work)), only: opts.only || '',
     fold: { time: false, plan: false }, typing: null,   // typing: 'me' | 'them' while a readout is a field
     onClear: opts.onClear || null,
   };
@@ -337,9 +342,9 @@ function render() {
     : ed.occ.kind === 'single' ? 'A single lesson.' : '';
   root.innerHTML = '<div class="tle-wrap"><div class="tle-scrim" data-tle="cancel"></div>' +
     '<div class="tle-card" role="dialog" aria-modal="true" aria-labelledby="tleT">' +
-      '<div class="tle-head"><b id="tleT">' + esc(ed.title || 'Lesson \u00b7 ' + name) + '</b><button type="button" class="tle-x" data-tle="cancel" aria-label="Close">\u2715</button></div>' +
+      '<div class="tle-head"><b id="tleT">' + esc(ed.title || (ed.only === 'plan' ? 'What to prepare \u00b7 ' : ed.only === 'time' ? 'Next lesson \u00b7 ' : 'Lesson \u00b7 ') + name) + '</b><button type="button" class="tle-x" data-tle="cancel" aria-label="Close">\u2715</button></div>' +
       '<div class="tle-body">' +
-        (ed.fold.time
+        (ed.only === 'plan' ? '' : ed.fold.time
           ? '<div class="tle-box"><button type="button" class="tle-fold" data-tle="fold" data-k="time" aria-expanded="false"><span class="tle-h">Time of session</span>' +
               '<span class="tle-foldv">' + esc(T().whenText(ed.at, myZ())) + ' \u00b7 ' + ed.len + ' min' + (z ? ' \u00b7 ' + esc(name) + ' ' + esc(T().timeText(ed.at, z)) : '') +
               (c.over.length || (c.same && !ed.keepBoth) ? ' \u00b7 \u26a0' : '') + '</span><span class="tle-chev">\u203a</span></button></div>'
@@ -358,7 +363,7 @@ function render() {
             '<input class="tle-in tle-num" type="number" min="5" max="240" step="5" data-tlein="len" value="' + esc(ed.len) + '" aria-label="Length in minutes"><span class="tle-mut">min</span></div>' +
           (kindNote ? '<div class="tle-mut">' + esc(kindNote) + '</div>' : '') +
         '</div>') +
-        (ed.fold.plan
+        (ed.only === 'time' ? '' : ed.fold.plan
           ? '<div class="tle-box"><button type="button" class="tle-fold" data-tle="fold" data-k="plan" aria-expanded="false"><span class="tle-h">What to recite</span>' +
               '<span class="tle-foldv">' + (ed.plan.length ? esc(T().planText({ plan: ed.plan }, stage)) || ed.plan.length + ' segment' + (ed.plan.length === 1 ? '' : 's') : '<span class="tle-mut">Nothing planned</span>') + '</span><span class="tle-chev">\u203a</span></button></div>'
           : '<div class="tle-box"><div class="tle-h"><button type="button" class="tle-fold open" data-tle="fold" data-k="plan" aria-expanded="true"><span>What to recite</span><span class="tle-chev">\u203a</span></button>' +
@@ -367,11 +372,11 @@ function render() {
             '<div class="tle-row"><button type="button" class="tle-chip" data-tle="addrec">+ Recite</button><button type="button" class="tle-chip" data-tle="addspot">+ Spot test</button></div>' +
             rotationHtml() +
           '</div>') +
-        '<div class="tle-box"><div class="tle-h">Note</div><input class="tle-in" data-tlein="note" value="' + esc(ed.note) + '" placeholder="Optional \u2014 shown to ' + esc(name) + '"></div>' +
+        (ed.only === 'time' ? '' : '<div class="tle-box"><div class="tle-h">Note</div><input class="tle-in" data-tlein="note" value="' + esc(ed.note) + '" placeholder="Optional \u2014 shown to ' + esc(name) + '"></div>') +
       '</div>' +
       '<div class="tle-foot">' +
-        (ed.occ && ed.occ.kind === 'single' && ed.mode === 'save' ? '<button type="button" class="tle-link danger" data-tle="delete">Delete this lesson</button>' : '') +
-        (ed.occ && ed.occ.kind === 'set' && ed.mode === 'save' ? '<button type="button" class="tle-link" data-tle="clearset">Remove these details</button>' : '') +
+        (ed.occ && ed.occ.kind === 'single' && ed.mode === 'save' && ed.only !== 'plan' ? '<button type="button" class="tle-link danger" data-tle="delete">Delete this lesson</button>' : '') +
+        (ed.occ && ed.occ.kind === 'set' && ed.mode === 'save' && ed.only !== 'plan' ? '<button type="button" class="tle-link" data-tle="clearset">' + (ed.work ? 'Remove this day' : 'Remove these details') + '</button>' : '') +
         (ed.onClear ? '<button type="button" class="tle-link" data-tle="clearnext">No next lesson</button>' : '') +
         '<span class="tle-sp"></span><button type="button" class="tle-btn" data-tle="cancel">Cancel</button>' +
         '<button type="button" class="tle-btn pri" data-tle="save">' + (ed.mode === 'draft' ? 'Done' : 'Save') + '</button></div>' +
@@ -512,7 +517,7 @@ function onClick(e) {
     pr.setLessons(ed.sid, pr.timetable(ed.sid).lessons.filter((l) => Date.parse(l.at) !== Date.parse(ed.occ.orig || ed.occ.at)));
     toast('Lesson deleted'); return done(null);
   }
-  if (a === 'clearset') { P().saveNextLesson(ed.sid, null); toast('Details removed'); return done(null); }
+  if (a === 'clearset') { P().saveNextLesson(ed.sid, null); toast(ed.work ? 'Day removed' : 'Details removed'); return done(null); }
   if (a === 'save') return save();
 }
 function onInput(e) {
@@ -599,8 +604,8 @@ function legacy(plan) {
 function save() {
   if (!ed) return;
   readText();
-  const plan = cleanPlanOut();
-  const at = ed.at, len = ed.len, note = (ed.note || '').trim();
+  let plan = cleanPlanOut(), note = (ed.note || '').trim();
+  const at = ed.at, len = ed.len;
   const iso = new Date(at).toISOString();
   // "Move that one here": this IS that lesson, moved.
   const occ = ed.moveOcc || ed.occ;
@@ -609,6 +614,14 @@ function save() {
     return done({ at, len, plan, note, replaces });
   }
   const pr = P(); if (!pr) return;
+  // le12: what to recite goes to the assignment; the lesson keeps only its time,
+  // or the plan it already had for its own date.
+  if (ed.work && pr.saveWork) {
+    if (ed.only !== 'time') pr.saveWork(ed.sid, { plan, note });
+    if (ed.only === 'plan') { toast('Saved'); return done({ plan, note }); }
+    if (occ && occ.at === at && (occ.len || 30) === len) { toast('Lesson saved'); return done({ at, len, plan, note }); }
+    const own = occ && occ.own; plan = own ? own.plan : []; note = own ? own.note : '';
+  }
   const list = pr.timetable(ed.sid).lessons.slice();
   if (occ && occ.kind === 'set') {
     const nx = { at: iso, len, plan, note, ...legacy(plan) };

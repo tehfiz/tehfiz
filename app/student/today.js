@@ -2,7 +2,9 @@
    today.js — TehfizToday — td3
    td3: a lesson's marks are painted on the pages already there
    td2: headline(lesson) and showLesson(lesson), shared with the lesson cards
-   Loaded by the student viewer only, from /app/student/today.js?v=td4.
+   Loaded by the student viewer only, from /app/student/today.js?v=td6.
+   td6 (0036): the next lesson shows what to prepare first, then the day, or
+   that no day is set yet
 
    "Today": the screen the student app opens on once someone is signed in
    (mock-ups approved by Emad, 23 Dec 2026). What to practise, the next lesson
@@ -36,7 +38,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const VERSION = 'td5';
+const VERSION = 'td6';
 const KEY_OPEN = 'tehfiz_open_on';
 const SPOTS_SHOWN = 3;
 
@@ -196,7 +198,8 @@ function nextCard(w) {
   if (st === 'error') return card('next', kick, 'Could not load it', p('Check your connection.'), btn('retry', 'Try again'));
   const up = j.next();
   if (!up.length) return card('next', kick, 'Not set yet', p((w.parent ? w.n + '’s' : 'Your') + ' teacher will set the day and what to prepare.'));
-  return up.slice(0, 2).map((l, i) => card('next' + i, kick + (up.length > 1 && l.teacher ? ' with ' + l.teacher : ''), l.day + ', ' + l.time, l.rows)).join('');
+  return up.slice(0, 2).map((l, i) => card('next' + i, kick + (up.length > 1 && l.teacher ? ' with ' + l.teacher : ''), l.planned ? 'What to prepare' : l.day + ', ' + l.time,
+    l.rows + (l.planned ? '<p class="tdy-p tdy-day">' + esc(l.at ? l.day + ', ' + l.time : 'No day set yet') + '</p>' : ''))).join('');
 }
 /* "Monday, 30 min, 2 mistakes" */
 function headline(s) {
@@ -471,6 +474,7 @@ function css() {
 .tdy-ar{position:relative;font-size:22px;line-height:1.75;min-height:38px;min-width:0;color:var(--ink);text-align:right;}
 .tdy-card .tjy-kv{font-size:15px;}
 .tdy-card .tjy-mut{font-size:14px;color:var(--ink2);}
+.tdy-day{border-top:1px solid var(--border);padding-top:10px;}
 .tdy-links{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
 .tdy-links button{width:100%;min-height:60px;display:flex;align-items:center;gap:14px;padding:8px 16px;border:0;background:none;color:var(--ink);font-family:var(--ui-font);text-align:left;cursor:pointer;}
 .tdy-links button+button{border-top:1px solid var(--border);}

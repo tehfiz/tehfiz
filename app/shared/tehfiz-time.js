@@ -1,7 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-time.js — TehfizTime — t5
+   tehfiz-time.js — TehfizTime — t6
    Loaded by the teacher app and the student viewer, from
-   /app/shared/tehfiz-time.js?v=t5.
+   /app/shared/tehfiz-time.js?v=t6.
+
+   t6: what to prepare is the timetable's `assignment` {plan, note, set_at},
+   apart from any date (0036). next() puts it on whichever lesson is next, and
+   work(tt) gives it on its own, for when no day is booked.
 
    t5: times follow Settings → Clock (12-hour unless set to 24-hour), not
    the browser's language: timeText(ms, tz, h12?), and clockOpts(o, h12?).
@@ -38,7 +42,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_TIME_VERSION = 't5';
+const TEHFIZ_TIME_VERSION = 't6';
 const DAY = 86400000;
 
 function deviceTz() {
@@ -240,7 +244,7 @@ function next(tt, now, done) {
   const t = now || Date.now();
   const list = occurrences(tt, t - 4 * 3600000, t + 15 * DAY);
   const set = tt && tt.next_lesson ? Date.parse(tt.next_lesson.at) : NaN;
-  return list.find((o) => {
+  const hit = list.find((o) => {
     if (o.at + Math.max(o.len || 30, 1) * 60000 <= t) return false;
     if (o.at <= t && o.kind !== 'set') {
       if (Number.isFinite(set) && set > o.at) return false;
@@ -248,6 +252,23 @@ function next(tt, now, done) {
     }
     return true;
   }) || null;
+  return withWork(hit, tt);
+}
+/* t6: the assignment, or null. */
+function work(tt) {
+  const a = tt && tt.assignment;
+  return a && Array.isArray(a.plan) && a.plan.length ? a : null;
+}
+/* A lesson carrying the assignment. `work` marks it, so that an edit goes to
+   the assignment; a plan of its own (made ahead for that date) waits in `own`.
+   A timetable from a server before 0036 has no such field: left as it is. */
+function withWork(o, tt) {
+  if (!o || !tt || tt.assignment === undefined) return o;
+  const a = work(tt);
+  if (!a) return { ...o, work: true };
+  const mine = a.from && Date.parse(a.from) === o.at;
+  return { ...o, plan: a.plan, note: a.note || '', new: '', recent: '', old: '', work: true,
+           ...(o.kind === 'single' && !mine && Array.isArray(o.plan) && o.plan.length ? { own: { plan: o.plan, note: o.note || '' } } : {}) };
 }
 /* A weekly slot as wall time somewhere else: {wd, t, dayShift} for the zone
    `to`, using its next occurrence (so DST is the one in force then). */
@@ -280,5 +301,5 @@ function planOf(o) {
 }
 
 window.TehfizTime = { clockOpts, myTz, deviceTz, planText, planOf, validTz, partsIn, offsetMin, zonedToMs, city, country, zoneSearch, zoneScore, tzLabel, diffText, sameOffset,
-  timeText, dayText, whenText, weekdayShort, zones, occurrences, next, slotIn, version: TEHFIZ_TIME_VERSION };
+  timeText, dayText, whenText, weekdayShort, zones, occurrences, next, work, withWork, slotIn, version: TEHFIZ_TIME_VERSION };
 })();

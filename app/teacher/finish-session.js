@@ -1,6 +1,12 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   finish-session.js — TehfizFinish — f26
-   Loaded by the teacher app only, from /app/teacher/finish-session.js?v=f26.
+   finish-session.js — TehfizFinish — f27
+   Loaded by the teacher app only, from /app/teacher/finish-session.js?v=f27.
+
+   f27 (0036): Next lesson starts from what the student was to prepare, part by
+   part: heard = Done, not heard = stays, heard in part = the rest stays. A tap
+   changes a part (Done, Keep, Repeat); what comes next is added to it. The day
+   is separate and can be left open. A lesson sent before and finished again
+   leaves the assignment alone. Undo send puts the assignment back too.
 
    f26: the student box starts with the name typed in the session panel, with
    "Create a code for …" under it; the Sent screen offers the invitation while
@@ -71,7 +77,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_FINISH_VERSION = 'f26';
+const TEHFIZ_FINISH_VERSION = 'f27';
 
 let open_ = false, view = 'form', moreOpen = false;
 let st = null;   // the sheet's working state, see begin()
@@ -457,18 +463,67 @@ function recitedRanges() {
    The plan is the lesson already planned for that time if there is one,
    else what the map suggests. */
 function T() { return window.TehfizTime || null; }
+/* f27: how much of each part of the assignment this session heard.
+   heard: 'all' | 'some' | 'none'; rest: what is left of a part heard in part. */
+function partsOf(plan) {
+  const got = { recite: new Set(), spot: new Set() }, types = new Set();
+  (segments || []).map((sg) => segOrdered(sg)).forEach((o) => {
+    if (!keyValid(o.startKey)) return;
+    types.add((o.mode === 'spot' ? 'spot' : 'recite') + (o.type || ''));
+    if (!keyValid(o.endKey)) return;
+    const a = keyAbs(o.startKey), b = keyAbs(o.endKey), s = got[o.mode === 'spot' ? 'spot' : 'recite'];
+    for (let v = Math.min(a, b); v <= Math.max(a, b); v++) s.add(v);
+  });
+  return (plan || []).map((p) => {
+    const m = p.mode === 'spot' ? 'spot' : 'recite';
+    if (!p.start || !p.end) { const all = types.has(m + p.type); return { p, heard: all ? 'all' : 'none', state: all ? 'done' : 'keep' }; }
+    const a = keyAbs(p.start), b = keyAbs(p.end), left = [];
+    for (let v = a; v <= b; v++) if (!got[m].has(v)) left.push(v);
+    if (!left.length) return { p, heard: 'all', state: 'done' };
+    // A spot test asks from places in the range, so any of it is the test done.
+    if (left.length === b - a + 1) return { p, heard: 'none', state: 'keep' };
+    if (m === 'spot') return { p, heard: 'all', state: 'done' };
+    const k = (n) => { const v = verseFromAbs(n); return v.surah + ':' + v.ayah; }, s = k(left[0]), e = k(left[left.length - 1]);
+    return { p, heard: 'some', state: 'keep', rest: { type: p.type, mode: 'recite', start: s, end: e, label: describeRange(s, e) } };
+  });
+}
+function keptOf(n) { return n.parts.filter((x) => x.state !== 'done').map((x) => (x.state === 'keep' && x.rest ? x.rest : x.p)); }
+function rebuildNext(n) { n.plan = keptOf(n).concat(n.extra); }
+const segKey = (p) => [p.type, p.mode === 'spot' ? 'spot' : 'recite', p.start || '', p.end || '', p.start ? '' : p.text || ''].join('|');
+/* The plan as the editor left it, back into parts kept and parts added. */
+function fromEditor(n, plan) {
+  const left = plan.slice(), take = (p) => { const i = left.findIndex((x) => segKey(x) === segKey(p)); if (i < 0) return false; left.splice(i, 1); return true; };
+  n.parts.forEach((x) => {
+    if (x.rest && take(x.rest)) x.state = 'keep';
+    else if (take(x.p)) x.state = x.heard === 'none' ? 'keep' : 'repeat';
+    else x.state = 'done';
+  });
+  n.extra = left; n.plan = plan;
+}
+function partRow(x, i) {
+  const p = x.p, what = p.label || p.text || (p.start ? describeRange(p.start, p.end) : '');
+  const how = x.heard === 'all' ? 'Heard' : x.heard === 'some' ? 'Heard in part' : 'Not heard';
+  const btn = x.state === 'done' ? 'Done' : x.state === 'repeat' ? 'Repeat' : x.rest ? 'Keep the rest' : 'Keep';
+  const now = x.state === 'keep' && x.rest ? ' · left: ' + x.rest.label : '';
+  return '<div class="tfs-seg tfs-part"><span><b>' + esc(p.mode === 'spot' ? 'Spot test' : stageName(p.type)) + '</b> · ' + esc(what) +
+    '<small class="tfs-dim" style="display:block">' + esc(how + now) + '</small></span>' +
+    '<button type="button" class="tfs-chip' + (x.state === 'done' ? '' : ' on') + '" data-tfs="nxpart" data-i="' + i + '" aria-label="' + esc(btn + '. Tap to change') + '">' + btn + '</button></div>';
+}
 function suggestFor(P, id, pages) {
   const sug = P.suggestNext(id, pages);
-  let planned = null, occ = null;
+  let planned = null, occ = null, planAt = 0;
   if (T() && P.ttOf) {
     const tt = P.ttOf(id); tt.next_lesson = null;
     occ = T().occurrences(tt, Date.now() + 60000, Date.now() + 15 * 86400000)[0] || null;
-    if (occ && Array.isArray(occ.plan) && occ.plan.length) planned = occ.plan.map((x) => ({ ...x }));
+    // f27: the earliest lesson planned ahead, its date passed or not, once
+    // nothing is left of the assignment.
+    const w = P.waiting ? P.waiting(id, _currentSessionId) : null;
+    if (w) { planned = w.plan.map((x) => ({ ...x })); planAt = Date.parse(w.at); occ = occ || w; if (occ.at !== planAt) occ = { ...occ, note: w.note || '' }; }
   }
   // f15: a lesson already planned keeps its plan; otherwise the plan starts
   // empty — the map's suggestion is one tap (Suggest), not filled in for you.
   return { at: sug.at ? +sug.at : null, len: sug.len || 0, fromTimetable: sug.fromTimetable,
-           plan: planned || [], note: (occ && occ.note) || '' };
+           plan: planned || [], note: (planned && occ && occ.note) || '', planAt };
 }
 function planState() {
   const P = window.TehfizProfile, b = bound();
@@ -477,15 +532,23 @@ function planState() {
   const pv = P.previewLesson(b.id, recitedRanges());
   const plan = P.planFor(b.id);
   const pages = pv ? pv.pages : (plan && plan.map ? plan.map.pages : null);
-  if (!st.next) {
+  if (!st.next || st.next.sid !== b.id) {   // f27: another student chosen starts over
     const s = suggestFor(P, b.id, pages);
-    st.next = { on: !!s.at, fromTimetable: s.fromTimetable, noPlan: !plan, at: s.at || 0, len: s.len || 30, plan: s.plan, note: s.note, replaces: null };
+    const w = P.workOf ? P.workOf(b.id) : null, parts = partsOf(w && w.plan), kept = parts.some((x) => x.state !== 'done');
+    st.next = { sid: b.id, on: !st.wasSent, fromTimetable: s.fromTimetable, noPlan: !plan, at: s.at || 0, len: s.len || 30, replaces: null,
+      parts, extra: kept ? [] : s.plan, planAt: kept ? 0 : s.planAt, plan: [], note: kept ? (w.note || '') : s.note };
+    rebuildNext(st.next);
+    if (parts.length && !st.wasSent) st.open.next = true;
   } else if (st.next.noPlan && plan) {
     // The plan arrived after the form opened: fill whatever is still empty.
     const s = suggestFor(P, b.id, pages);
     st.next.noPlan = false;
-    if (!st.next.plan.length) st.next.plan = s.plan;
-    if (!st.next.at && s.at) { st.next.on = true; st.next.fromTimetable = true; st.next.at = s.at; st.next.len = s.len || 30; }
+    const w = P.workOf ? P.workOf(b.id) : null;
+    if (!st.next.parts.length && w) { st.next.parts = partsOf(w.plan); if (!st.wasSent) st.open.next = true; }
+    if (!keptOf(st.next).length && !st.next.extra.length) { st.next.extra = s.plan; st.next.planAt = s.planAt; if (!st.next.note) st.next.note = s.note; }
+    else if (w && !st.next.note) st.next.note = w.note || '';
+    rebuildNext(st.next);
+    if (!st.next.at && s.at) { st.next.fromTimetable = true; st.next.at = s.at; st.next.len = s.len || 30; }
   }
   return { pv };
 }
@@ -498,23 +561,26 @@ function nextLine(ps) {
   if (!ps) return '';
   const n = st.next, b = bound(), nm = esc(b.name || b.code);
   const what = T() ? esc(T().planText({ plan: n.plan }, stageName)) : '';
-  const on = n.on && n.at;
-  const val = on ? esc(nextWhen(n)) : '<span class="tfs-dim">Not set</span>';
-  const sub = on ? (what || 'Nothing planned for it yet') : (n.fromTimetable === false ? 'No lessons scheduled for ' + nm + ' yet' : '');
-  const their = on && window.TehfizProfile && window.TehfizProfile.theirLine ? window.TehfizProfile.theirLine(b.id, n.at) : '';
+  const on = n.on;
+  const val = !on ? '<span class="tfs-dim">' + (st.wasSent ? 'Left as it is' : 'Not changed') + '</span>' : n.at ? esc(nextWhen(n)) : 'No day set yet';
+  const sub = on ? (what || 'Nothing to prepare yet') : '';
+  const their = on && n.at && window.TehfizProfile && window.TehfizProfile.theirLine ? window.TehfizProfile.theirLine(b.id, n.at) : '';
   return line('next', 'Next lesson', val, sub, () => n.on
     ? (their ? '<div class="tfs-their">' + esc(their) + '</div>' : '') +
-      (n.plan.length ? '<div class="tfs-plan">' + n.plan.map((p) => '<div class="tfs-seg"><span><b>' + esc(p.mode === 'spot' ? 'Spot test' : stageName(p.type)) + '</b> · ' +
+      (n.parts.length ? '<div class="tfs-dim">What ' + nm + ' was to prepare. Tap to change what stays for next time.</div><div class="tfs-plan">' + n.parts.map(partRow).join('') + '</div>' : '') +
+      (n.extra.length ? (n.parts.length ? '<div class="tfs-dim">Added for next time</div>' : '') + '<div class="tfs-plan">' + n.extra.map((p) => '<div class="tfs-seg"><span><b>' + esc(p.mode === 'spot' ? 'Spot test' : stageName(p.type)) + '</b> · ' +
         esc(p.label || p.text || (p.start ? p.start + '–' + p.end : '')) + '</span>' + (p.start ? '<span class="tfs-v">' + esc(p.start) + '</span>' : '') + '</div>').join('') + '</div>' : '') +
-      '<div class="tfs-row"><button type="button" class="tfs-chip" data-tfs="nxchange">Change time or plan…</button>' +
-        (!n.plan.length && window.TehfizProfile && window.TehfizProfile.suggestPlan ? '<button type="button" class="tfs-chip" data-tfs="nxsuggest">Suggest from the map</button>' : '') + '</div>' +
-      '<div class="tfs-dim">' + (n.fromTimetable ? 'From ' + nm + '’s schedule. ' : '') +
-        'Shown to ' + nm + ' in their viewer. <button type="button" class="tfs-inl" data-tfs="nxoff">Don’t set a next lesson</button></div>'
-    : '<button type="button" class="tfs-chip" data-tfs="nxon">Set a next lesson</button>');
+      '<div class="tfs-row"><button type="button" class="tfs-chip" data-tfs="nxplan">' + (n.plan.length ? 'Add or change…' : 'Add what to prepare…') + '</button>' +
+        '<button type="button" class="tfs-chip" data-tfs="nxchange">' + (n.at ? 'Change day…' : 'Set a day…') + '</button>' +
+        (n.at ? '<button type="button" class="tfs-chip" data-tfs="nxnoday">No day yet</button>' : '') +
+        (!n.extra.length && window.TehfizProfile && window.TehfizProfile.suggestPlan ? '<button type="button" class="tfs-chip" data-tfs="nxsuggest">Suggest from the map</button>' : '') + '</div>' +
+      '<div class="tfs-dim">' + (n.at && n.fromTimetable ? 'The day is from ' + nm + '’s schedule. ' : '') +
+        'Shown to ' + nm + ' in their viewer. <button type="button" class="tfs-inl" data-tfs="nxoff">Leave it as it was</button></div>'
+    : '<button type="button" class="tfs-chip" data-tfs="nxon">' + (st.wasSent ? 'Change what is assigned' : 'Set what to prepare') + '</button>');
 }
 /* The lesson editor, for the next lesson: nothing is stored until the
    session is saved, so it hands the lesson back. */
-function openNextEditor() {
+function openNextEditor(only) {
   const b = bound();
   if (!window.TehfizLesson || !b || !st.next) return;
   const n = st.next;
@@ -531,13 +597,15 @@ function openNextEditor() {
   // f16: the editor's range picker and Suggest see the map as it will be once
   // this lesson is added, not as it was before the session.
   const ps = planState(), pv = ps && ps.pv;
-  window.TehfizLesson.open({ sid: b.id, mode: 'draft', title: 'Next lesson · ' + (b.name || b.code), moveFrom: from,
+  window.TehfizLesson.open({ sid: b.id, mode: 'draft', only, title: (only === 'plan' ? 'What to prepare · ' : 'Next lesson · ') + (b.name || b.code), moveFrom: from,
     pages: pv && st.mapOn ? pv.pages : null,
-    onClear: () => { if (!st) return; st.next.on = false; st.open.next = false; render(); },
+    onClear: only === 'plan' ? null : () => { if (!st) return; st.next.at = 0; st.next.replaces = null; render(); },
     draft: { at: n.at || null, len: n.len || 30, plan: n.plan, note: n.note, replaces: n.replaces },
     onDone: (r) => {
       if (!st || !r) return;
-      Object.assign(st.next, { on: true, at: r.at, len: r.len, plan: r.plan, note: r.note, replaces: r.replaces || null });
+      st.next.on = true;
+      if (only !== 'time') { fromEditor(st.next, r.plan); st.next.note = r.note; }
+      if (only !== 'plan') { if (r.at !== st.next.at) st.next.fromTimetable = false; Object.assign(st.next, { at: r.at, len: r.len, replaces: r.replaces || null }); }
       st.open.next = true; render();
     } });
 }
@@ -700,7 +768,7 @@ function fixHtml(r, who) {
       '<div class="tfs-sec2"><button class="tfs-sec" type="button" data-tfs="fix-cancel">Back</button></div></div>';
     return '<div class="tfs-fix"><label for="tfsMoveTo">Send it to this student instead of ' + esc(nm) + '</label>' +
       '<select id="tfsMoveTo" class="tfs-fixsel">' + others.map((s) => '<option value="' + esc(s.id) + '">' + esc(s.name ? s.name + ' · ' + s.code : s.code) + '</option>').join('') + '</select>' +
-      '<span>' + esc(nm) + ' stops seeing it.' + (mapNote ? ' It comes off their map and goes onto the other student’s.' : '') + ' A next lesson you set stays as it is.</span>' +
+      '<span>' + esc(nm) + ' stops seeing it.' + (mapNote ? ' It comes off their map and goes onto the other student’s.' : '') + ' What ' + esc(nm) + ' is to prepare goes back to how it was before you sent it. The other student’s stays as it is.</span>' +
       '<div class="tfs-sec2"><button class="tfs-sec strong" type="button" data-tfs="do-move"' + (st.fixBusy ? ' disabled' : '') + '>' + (st.fixBusy ? 'Moving…' : 'Send to them') + '</button>' +
       '<button class="tfs-sec" type="button" data-tfs="fix-cancel">Cancel</button></div></div>';
   }
@@ -726,6 +794,8 @@ async function doUndo() {
   }
   st.mapBack = !!(st.mapPv && st.mapPv.before && window.TehfizProfile && window.TehfizProfile.restoreMap && window.TehfizProfile.restoreMap(st.mapFor, st.mapPv.before));
   st.mapPv = null;
+  if (st.before && window.TehfizProfile && window.TehfizProfile.restore) window.TehfizProfile.restore(st.before);   // f27
+  st.before = null;
   // f18: back to the form, everything as it was when it was sent.
   st.notice = 'Send undone. It is no longer in ' + (who ? (who.name || who.code) : 'the student') + '’s viewer' +
     (st.mapBack ? ' or on their map' : '') + '. Change what you need and send it again, or choose another student.';
@@ -747,6 +817,8 @@ async function doMove() {
   const had = !!(st.mapPv && st.mapPv.before);
   if (had && P && P.restoreMap) P.restoreMap(st.mapFor, st.mapPv.before);
   st.mapPv = null;
+  if (st.before && P && P.restore) P.restore(st.before);   // f27: their assignment too
+  st.before = P && P.snapshot ? P.snapshot(to.id) : null;
   if (had && P) { st.mapPv = P.applyLesson(to.id, recitedRanges()); st.mapFor = to.id; }
   // The session still open in the app is this one: bind it to the new student
   // too. f23: not once it has been cleared — the app holds a fresh lesson then.
@@ -849,14 +921,17 @@ function commit() {
   const b = bound();
   if (b && window.TehfizProfile && canSync()) {
     // f17: kept, so an undone or moved send can put this map back.
-    if (st.mapOn) { st.mapPv = window.TehfizProfile.applyLesson(b.id, recitedRanges()); st.mapFor = b.id; }
-    const n = st.next;
+    const TP = window.TehfizProfile, n = st.next && st.next.sid === b.id ? st.next : null;
+    st.before = TP.snapshot ? TP.snapshot(b.id) : null;   // f27: for an undone send
+    if (st.mapOn) { st.mapPv = TP.applyLesson(b.id, recitedRanges()); st.mapFor = b.id; }
+    // f27: what to prepare, apart from the day. Left alone when it was never read.
+    if (n && n.on && TP.saveWork && !(n.noPlan && !n.plan.length)) {
+      TP.saveWork(b.id, { plan: n.plan, note: n.note }, keptOf(n).concat(n.parts.filter((x) => x.state !== 'done').map((x) => x.p)));
+      if (n.planAt && TP.usedPlan) TP.usedPlan(b.id, n.planAt);
+    }
+    if (n && n.on && !n.at && !n.noPlan) TP.saveNextLesson(b.id, null);
     if (n && n.on && n.at) {
-      // f12: the planned segments, with the older New/Recent/Old words beside
-      // them for viewers from before plans.
-      const words = (k) => n.plan.filter((p) => p.type === k && p.mode !== 'spot').map((p) => p.label || p.text || '').filter(Boolean).join(', ').slice(0, 140);
-      window.TehfizProfile.saveNextLesson(b.id, { at: new Date(n.at).toISOString(), len: n.len || 0, plan: n.plan,
-        note: (n.note || '').trim(), new: words('new'), recent: words('recent'), old: words('old'),
+      TP.saveNextLesson(b.id, { at: new Date(n.at).toISOString(), len: n.len || 0,
         ...(n.replaces ? { replaces: n.replaces } : {}) });
     }
   }
@@ -1066,21 +1141,29 @@ document.addEventListener('click', (e) => {
   if (a === 'fold') {
     readForm(); const k = t.dataset.k;
     // f13: one tap on Next lesson opens the lesson editor.
-    if (k === 'next' && st.next && window.TehfizLesson) { st.next.on = true; return openNextEditor(); } st.open[k] = !st.open[k]; render();
+    if (k === 'next' && st.next && window.TehfizLesson && !st.next.plan.length && !st.next.parts.length && !st.wasSent) { st.next.on = true; return openNextEditor(); } st.open[k] = !st.open[k]; render();
     const f = st.open[k] && { dur: 'tfsMin', note: 'tfsNote' }[k];
     if (f && $(f) && !compact()) $(f).focus();
     return;
   }
   if (a === 'rename') { readForm(); st.renaming = true; render(); const i = $('tfsSName'); if (i) { i.focus(); i.select(); } return; }
-  if (a === 'nxon' && st.next) { readForm(); st.next.on = true; if (!st.next.at) return openNextEditor(); render(); return; }
-  if (a === 'nxchange' && st.next) { readForm(); return openNextEditor(); }
+  if (a === 'nxon' && st.next) { readForm(); st.next.on = true; render(); return; }
+  if (a === 'nxchange' && st.next) { readForm(); return openNextEditor('time'); }
+  if (a === 'nxplan' && st.next) { readForm(); return openNextEditor('plan'); }
+  if (a === 'nxnoday' && st.next) { readForm(); st.next.at = 0; st.next.replaces = null; render(); return; }
+  if (a === 'nxpart' && st.next) {
+    readForm(); const x = st.next.parts[+t.dataset.i]; if (!x) return;
+    const go = x.heard === 'none' ? ['keep', 'done'] : x.heard === 'all' ? ['done', 'repeat'] : ['keep', 'repeat', 'done'];
+    x.state = go[(go.indexOf(x.state) + 1) % go.length]; rebuildNext(st.next); render(); return;
+  }
   if (a === 'nxsuggest' && st.next) {
     readForm();
     const P = window.TehfizProfile, b = bound(), ps = planState();
     const pages = ps && ps.pv && st.mapOn ? ps.pv.pages : null;
     const plan = P && b ? P.suggestPlan(b.id, pages) : [];
     if (!plan.length) { toast('Mark what ' + (b.name || b.code) + ' has memorised on the map to get suggestions'); return; }
-    st.next.plan = plan; render(); return;
+    const kept = new Set(keptOf(st.next).map((p) => p.type));
+    st.next.extra = plan.filter((p) => !kept.has(p.type)); st.next.planAt = 0; rebuildNext(st.next); render(); return;
   }
   if (a === 'nxoff' && st.next) { readForm(); st.next.on = false; st.open.next = false; render(); return; }
   if (a === 'create') return createFromQuery();

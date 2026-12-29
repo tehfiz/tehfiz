@@ -1,5 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-map.js — TehfizMap — mp12
+   tehfiz-map.js — TehfizMap — mp13
+
+   mp13: going over the last new part again no longer keeps it New: only what
+   was not memorised before a lesson becomes the new lesson (withLesson), so
+   new lessons can't pile up. settle(pages, keep) turns the new part Recent,
+   once it has been heard and another is assigned. render's `assigned` (half
+   pages) shows what is assigned and not heard yet with the New hatching,
+   without counting it as memorised. By hand, a new part marked beside one
+   from before turns that one Recent too; marks made in one sitting join.
 
    mp12: mp11 and mp10 in one file (mp11 was made from mp9 and had lost mp10).
 
@@ -23,7 +31,7 @@
    quarter of the new lesson's juz is memorised, the second half of the juz
    before it stays Recent too; past a quarter, that juz is Old.
    Loaded by the teacher app (Profile → Memorised, sessions) and, read-only,
-   by the student viewer, from /app/shared/tehfiz-map.js?v=mp12.
+   by the student viewer, from /app/shared/tehfiz-map.js?v=mp13.
 
    mp6: By surah's search is the app's own surah search (other names,
    Arabic, spellings that sound alike).
@@ -72,7 +80,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_MAP_VERSION = 'mp12';
+const TEHFIZ_MAP_VERSION = 'mp13';
 const PAGES = 604, LEN = PAGES * 2;
 const STATES = { '-': 'Not yet', o: 'Old', r: 'Recent', n: 'New lesson' };
 const MEMO = (c) => c === 'o' || c === 'r' || c === 'n';
@@ -244,8 +252,8 @@ function surahAbs(i) { return [absVerse(i + 1, 1), absVerse(i + 1, AYAH_COUNTS[i
    mp8: early in a juz (under a quarter of it memorised), the second half of
    the juz before stays Recent as well, so crossing into a new juz does not
    turn the pages just learnt Old at once. */
-function derive(pages) {
-  const last = pages.lastIndexOf('n');
+function derive(pages, at) {   // at (mp13): the last half assigned, when nothing is marked New
+  const n = pages.lastIndexOf('n'), last = n < 0 && at != null ? at : n;
   if (last < 0) return pages;
   const j = juzOfPage(pageOf(last));
   let a = (juzStart(j) - 1) * 2;
@@ -301,12 +309,19 @@ function stageFor(pages, startKey, endKey) {
 function withLesson(pages, ranges, recentAuto) {
   if (!valid(pages)) pages = empty();
   const fresh = new Set();
-  ranges.forEach(([s, e]) => halvesForRange(s, e).forEach((h) => { if (pages[h] === '-' || pages[h] === 'n') fresh.add(h); }));
+  ranges.forEach(([s, e]) => halvesForRange(s, e).forEach((h) => { if (pages[h] === '-') fresh.add(h); }));
   if (!fresh.size) return { pages, added: [] };
   let out = pages.replace(/n/g, 'r');               // last lesson's new part is memorised now: Recent (mp8)
   out = set(out, Array.from(fresh), 'n');
   if (recentAuto !== false) out = derive(out);
-  return { pages: out, added: Array.from(fresh).sort((a, b) => a - b).filter((h) => pages[h] === '-') };
+  return { pages: out, added: Array.from(fresh).sort((a, b) => a - b) };
+}
+/* mp13: the new part turns Recent, except the halves in `keep`. Recent and Old
+   are worked out while the new part is still known. */
+function settle(pages, keep, recentAuto) {
+  if (!valid(pages) || pages.indexOf('n') < 0) return pages;
+  const k = new Set(keep || []), out = recentAuto !== false ? derive(pages) : pages;
+  return out.split('').map((c, h) => (c === 'n' && !k.has(h) ? 'r' : c)).join('');
 }
 
 function summary(pages) {
@@ -340,8 +355,8 @@ function halvesText(a, b) {
 }
 function newText(s) { return s.newAt ? halvesText(s.newAt.from, s.newAt.to) : ''; }
 /* The next half page after the new lesson — what "next ½ page" means. */
-function nextHalf(pages) {
-  const last = valid(pages) ? pages.lastIndexOf('n') : -1;
+function nextHalf(pages, at) {   // mp13: at = the last half assigned, when no part is marked New
+  const n = valid(pages) ? pages.lastIndexOf('n') : -1, last = n < 0 && at != null ? at : n;
   if (last < 0 || last >= LEN - 1) return null;
   return last + 1;
 }
@@ -527,10 +542,11 @@ function juzEditor(st) {
   for (let pg = a; pg <= b; pg++) {
     const h0 = (pg - 1) * 2, c0 = st.pages[h0], c1 = st.pages[h0 + 1];
     const both = MEMO(c0) && MEMO(c1) && c0 !== 'n' && c1 !== 'n';
+    const as = (c, h) => (c === '-' && st.assigned && st.assigned.includes(h) ? 'n' : c);   // mp13
     const rk = st.recentAuto ? '' : (c0 === 'r' || c1 === 'r') ? '<span class="tzm-rk">R</span>' : '';
     cells.push('<div class="tzm-pc" data-pg="' + pg + '" title="p. ' + pg + ' · ' + stName(st, c0) + (c0 !== c1 ? ' / ' + stName(st, c1) : '') + '">' +
       '<span class="tzm-pn">' + pg + '</span>' + rk +
-      '<div class="tzm-hf s-' + c0 + '" data-h="' + h0 + '"></div><div class="tzm-hf s-' + c1 + '" data-h="' + (h0 + 1) + '"></div>' +
+      '<div class="tzm-hf s-' + as(c0, h0) + '" data-h="' + h0 + '"></div><div class="tzm-hf s-' + as(c1, h0 + 1) + '" data-h="' + (h0 + 1) + '"></div>' +
       (both ? '<span class="tzm-tk">✓</span>' : '') + '</div>');
   }
   const head = '<div class="tzm-head"><button type="button" class="tzm-back" data-tzm="out">‹ All juz</button><b>Juz ' + j + '</b>' +
@@ -585,7 +601,7 @@ function writeHalves(st, hs, mode) {
 }
 function commit(el) {
   const st = el._tzm;
-  if (st.recentAuto && !st.plain) st.pages = derive(st.pages);
+  if (st.recentAuto && !st.plain) st.pages = derive(st.pages, st.assigned && st.assigned.length ? Math.max(...st.assigned) : null);
   st.bits = reconcileBits(st.pages, st.bits);
   draw(el);
   if (st.onChange) st.onChange(st.pages, st.recentAuto, ayahsText(st.bits));
@@ -695,6 +711,7 @@ function attach(el) {
     let mode = st.brush;
     if (mode === 'm') mode = first.every((h) => st.pages[h] !== '-' && st.pages[h] !== 'n') ? 'u' : 'm';
     else if (mode === '-') mode = 'u';
+    if (!st.sitting) st.sitting = new Set();
     run = { mode, done: new Set() };
     visit(cell, hf);
   });
@@ -713,8 +730,11 @@ function attach(el) {
     if (changed && r.mode === 'n') {
       const st = el._tzm, a = st.pages.split('');
       const old = []; a.forEach((c, h) => { if (c === 'n' && !r.done.has(h)) old.push(h); });
-      const touches = old.some((h) => r.done.has(h - 1) || r.done.has(h + 1));
-      if (old.length && !touches) { old.forEach((h) => { a[h] = 'r'; }); st.pages = a.join(''); }
+      const near = old.some((h) => st.sitting.has(h) && (r.done.has(h - 1) || r.done.has(h + 1)));
+      old.forEach((h) => { if (!near || !st.sitting.has(h)) a[h] = 'r'; });   // mp13: only this sitting's marks join
+      if (old.length) st.pages = a.join('');
+      if (!near) st.sitting.clear();
+      r.done.forEach((h) => st.sitting.add(h));
     }
     if (changed) commit(el);
   };
@@ -743,7 +763,7 @@ function render(el, opts) {
     bits: null,
     editable: !!opts.editable, openReadOnly: opts.openReadOnly !== false,
     onChange: opts.onChange || null,
-    plain: !!opts.plain,
+    plain: !!opts.plain, assigned: opts.assigned || null,
   };
   el._tzm.bits = reconcileBits(el._tzm.pages, parseAyahs(opts.ayahs || '') || bitsEmpty());
   if (first) attach(el);
@@ -759,7 +779,7 @@ function viewState(el) {
   return s ? { view: s.view, juz: s.juz, brush: s.brush, halves: s.halves, ayr: s.ayr, ayrFrom: s.ayrFrom, ayrTo: s.ayrTo, sq: s.sq } : null;
 }
 
-window.TehfizMap = { LEN, empty, valid, derive, summary, newText, halvesText, nextHalf, juzOfPage, juzStart, juzEnd, halfKeys, halvesKeys, juzKeys,
+window.TehfizMap = { LEN, empty, valid, derive, settle, summary, newText, halvesText, nextHalf, juzOfPage, juzStart, juzEnd, halfKeys, halvesKeys, juzKeys,
                      halvesForRange, stageFor, withLesson, oneNew, render, viewState,
                      reconcile, refit, withRanges, validAyahs: (x) => parseAyahs(x) !== null, version: TEHFIZ_MAP_VERSION };
 })();

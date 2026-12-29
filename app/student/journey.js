@@ -1,6 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
    journey.js — TehfizJourney — j16
-   Loaded by the student viewer only, from /app/student/journey.js?v=j15.
+   Loaded by the student viewer only, from /app/student/journey.js?v=j17.
+
+   j17 (0036): what to prepare stays when a lesson is missed or moved, and
+   shows with no day booked ("No day set yet").
 
    j15: a map saved before 25 page boundaries moved (tehfiz-shared.js s39) keeps its ayahs (TehfizMap.refit).
 
@@ -71,7 +74,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_JOURNEY_VERSION = 'j16';
+const TEHFIZ_JOURNEY_VERSION = 'j17';
 const KEY_PLAN = 'tehfiz_journey_plan';
 const REFRESH_MS = 5 * 60 * 1000;
 const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -173,8 +176,12 @@ function upcoming() {
     const o = TT().next(tt);
     if (o) out.push({ teacher: tt.teacher, at: new Date(o.at), len: o.len || 0, set: o.kind === 'set', kind: o.kind,
                       new: o.new || '', recent: o.recent || '', old: o.old || '', note: o.note || '', plan: o.plan || null });
+    else {
+      const w = TT().work ? TT().work(tt) : null;          // j17: assigned, no day booked
+      if (w) out.push({ teacher: tt.teacher, at: null, len: 0, set: true, kind: 'set', new: '', recent: '', old: '', note: w.note || '', plan: w.plan });
+    }
   });
-  return out.sort((a, b) => a.at - b.at);
+  return out.sort((a, b) => (a.at ? +a.at : Infinity) - (b.at ? +b.at : Infinity) || 0);
 }
 /* The few lessons after those, over the next two weeks. */
 function comingUp() {
@@ -187,6 +194,7 @@ function comingUp() {
   return all.sort((a, b) => a.at - b.at).slice(0, 6);
 }
 
+const whenOf = (l) => (l.at ? dayText(l.at) + ' \u00b7 ' + timeText(l.at) : 'No day set yet');
 /* ── text ───────────────────────────────────────────────────────────────── */
 function dayText(d) {
   if (TT()) return TT().dayText(+d);
@@ -244,7 +252,7 @@ function lessonCard(l, many) {
   if (Array.isArray(l.plan) && l.plan.length) {
     return '<div class="tjy-card tjy-nl">' +
       '<div class="tjy-who"><span>' + esc(l.teacher || teacherText()) + '</span><span>' + (l.len ? l.len + ' min' : '') + '</span></div>' +
-      '<div class="tjy-big">' + esc(dayText(l.at)) + ' \u00b7 ' + esc(timeText(l.at)) + '</div>' + planRows(l.plan) +
+      '<div class="tjy-big">' + esc(whenOf(l)) + '</div>' + planRows(l.plan) +
       (l.note ? '<div class="tjy-mut">' + esc(l.note) + '</div>' : '') + '</div>';
   }
   const rows = [['New', l.new], ['Recent', l.recent], ['Old', l.old]].filter(([, v]) => v && String(v).trim());
@@ -280,6 +288,14 @@ function daysHtml() {
       (TT() && TT().validTz(tt.tz) && !TT().sameOffset(tt.tz, TT().myTz()) ? '<span class="tjy-who1">In your time. ' + esc(tt.teacher) + '\u2019s time is ' + esc(TT().city(tt.tz)) + '.</span>' : '') +
       '</div>').join('');
 }
+/* j17: the half pages of the new part assigned, for the map. */
+function assignedHalves() {
+  const M = window.TehfizMap, out = new Set();
+  if (M && TT() && TT().work) (plan && plan.timetables || []).forEach((tt) => ((TT().work(tt) || {}).plan || []).forEach((p) => {
+    if (p.type === 'new' && p.mode !== 'spot' && p.start && p.end) M.halvesForRange(p.start, p.end).forEach((h) => out.add(h));
+  }));
+  return Array.from(out).sort((a, b) => a - b);
+}
 function mapHtml() {
   const M = window.TehfizMap;
   const pages = plan && plan.map && plan.map.pages;
@@ -295,7 +311,8 @@ function mapHtml() {
     return '<div class="tjy-h">Memorisation</div><div class="tjy-card tjy-pad"><span class="tjy-mut">' +
       (review() ? 'Nothing marked on the map yet.' : esc(teacherText()) + ' hasn’t marked what ' + (whose().n ? 'they’ve' : 'you’ve') + ' memorised yet.') + '</span></div>';
   }
-  const extra = [s.recentJuz.length ? 'Recent: Juz ' + s.recentJuz.join(', ') : '', s.newAt ? 'New lesson: ' + M.newText(s) : '']
+  const as = assignedHalves(), nw = s.newAt ? M.newText(s) : as.length ? M.halvesText(as[0], as[as.length - 1]) : '';
+  const extra = [s.recentJuz.length ? 'Recent: Juz ' + s.recentJuz.join(', ') : '', nw ? 'New lesson: ' + nw : '']
     .filter(Boolean).join(' · ');
   return '<div class="tjy-h">Memorisation · ' + esc(s.text) + '</div>' +
     '<div class="tjy-card tjy-pad">' + (extra ? '<span class="tjy-mut">' + esc(extra) + '</span>' : '') +
@@ -362,7 +379,7 @@ function stripHtml() {
     : l.new ? 'New ' + l.new : l.recent ? 'Recent ' + l.recent : '';
   const t = p0 && p0.start ? { key: p0.start } : target(l.new || l.recent);
   return '<button type="button" class="tjy-sopen" data-tjy="open" aria-label="Open the journey">' +
-      '<b>Next lesson</b><span class="tjy-when">' + esc(dayText(l.at)) + ' ' + esc(timeText(l.at)) + '</span></button>' +
+      '<b>' + (l.at ? 'Next lesson' : 'To prepare') + '</b><span class="tjy-when">' + (l.at ? esc(dayText(l.at)) + ' ' + esc(timeText(l.at)) : '') + '</span></button>' +
     (what ? (t ? '<button type="button" class="tjy-go tjy-swhat" data-tjy="go" ' + (t.key ? 'data-k="' + esc(t.key) + '"' : t.page ? 'data-p="' + t.page + '"' : 'data-j="' + t.juz + '"') + ' title="Go to it in the mushaf">' + esc(what) + '</button>'
               : '<span class="tjy-swhat">' + esc(what) + '</span>') : '') +
     '<button type="button" class="tjy-schev" data-tjy="open" aria-label="Open the journey">›</button>';
@@ -388,7 +405,7 @@ function render() {
       if (m && window.TehfizMap) {
         const pm = plan.map || {}, ed = canEdit();
         window.TehfizMap.render(m, { pages: pm.pages || EMPTY_PAGES, ayahs: pm.ayahs || '', recentAuto: pm.recent_auto !== false && pm.recent_auto !== 0,
-          editable: ed, openReadOnly: true, state: mapState || undefined, ...(ed ? { onChange: onMapEdit } : {}) });
+          editable: ed, openReadOnly: true, assigned: ed ? null : assignedHalves(), state: mapState || undefined, ...(ed ? { onChange: onMapEdit } : {}) });
       }
       const nb = $('tjyBody'); if (nb && keep) nb.scrollTop = keep;
     }
@@ -601,6 +618,6 @@ function goTo(t) {
   const d = {}; if (t.key) d.k = t.key; else if (t.page) d.p = t.page; else d.j = t.juz;
   go({ dataset: d });
 }
-window.TehfizJourney = { next: () => upcoming().map((l) => ({ teacher: l.teacher, at: +l.at, day: dayText(l.at), time: timeText(l.at), rows: rowsHtml(l) })),
+window.TehfizJourney = { next: () => upcoming().map((l) => ({ teacher: l.teacher, at: l.at ? +l.at : 0, day: l.at ? dayText(l.at) : '', time: l.at ? timeText(l.at) : '', planned: !!(l.plan && l.plan.length), rows: rowsHtml(l) })),
   status: () => (plan ? 'ok' : state === 'idle' ? 'loading' : state), firstTarget, goTo, go, open: openPanel, close: () => close(), toggle, isOpen: () => open_, refresh: fetchPlan, map: mapOf, version: TEHFIZ_JOURNEY_VERSION };
 })();
