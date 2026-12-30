@@ -1,6 +1,16 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   finish-session.js — TehfizFinish — f27
-   Loaded by the teacher app only, from /app/teacher/finish-session.js?v=f27.
+   finish-session.js — TehfizFinish — f29
+   Loaded by the teacher app only, from /app/teacher/finish-session.js?v=f29.
+
+   f29: two cards, Today and Next lesson. Everything about today is in the
+   first; the day and what to prepare are together in the second. What was
+   heard needs no answer: it is finished unless "Repeat from today" is tapped.
+   What was not heard is already in the list to prepare, with a × to take it
+   off. The student is in the header; a session's name shows only when typed.
+
+   f28: Next lesson says what was assigned for today and what to prepare for next
+   time under their own titles. Each part shows all its choices, the current
+   one filled. What stays or repeats is in the list for next time.
 
    f27 (0036): Next lesson starts from what the student was to prepare, part by
    part: heard = Done, not heard = stays, heard in part = the rest stays. A tap
@@ -77,7 +87,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_FINISH_VERSION = 'f27';
+const TEHFIZ_FINISH_VERSION = 'f29';
 
 let open_ = false, view = 'form', moreOpen = false;
 let st = null;   // the sheet's working state, see begin()
@@ -177,6 +187,23 @@ body.compact-ui .tfs-body{padding:4px 16px 14px;gap:14px;}
 .tfs-their{font-size:13px;color:var(--ink2);}
 .tfs-plan{display:flex;flex-direction:column;gap:4px;}
 .tfs-their:empty{display:none;}
+.tfs-h{font-size:16px;font-weight:600;color:var(--ink);}
+.tfs-title .tfs-dim{font-weight:400;font-size:13px;}
+.tfs-title .tfs-inl{margin-left:auto;}
+.tfs-named{font-size:14px;font-weight:600;}
+.tfs-who{font-size:14px;color:var(--ink2);margin-top:2px;}
+.tfs-r-plain,.tfs-r-plain:hover{cursor:default;background:none;}
+.tfs-next{padding:11px 14px 14px;display:flex;flex-direction:column;gap:12px;overflow:visible;}
+.tfs-k{display:flex;gap:12px;}
+.tfs-k>.tfs-rk{padding-top:1px;}
+.tfs-k>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;}
+.tfs-next small{display:block;font-size:12px;color:var(--ink3);margin-top:1px;}
+.tfs-item{align-items:center;}
+.tfs-del{flex:none;width:36px;height:36px;margin:-6px -8px -6px 0;border:none;border-radius:8px;background:none;color:var(--ink3);font:400 20px/1 var(--ui-font);cursor:pointer;}
+.tfs-del:hover{background:var(--parchment2);color:var(--ink);}
+.tfs-del:focus-visible{outline:2px solid var(--gold);outline-offset:-2px;}
+.tfs-next .tfs-chip{height:auto;min-height:38px;}
+.tfs-mini{height:auto;min-height:34px;padding:4px 12px;font-size:13px;text-align:left;}
 .tfs-links{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;}
 .tfs-links .tfs-link{min-height:36px;padding:4px;}
 .tfs-notice{font-size:13px;color:var(--ink);background:var(--parchment2);border:1px solid var(--border2);border-radius:10px;padding:10px 12px;margin-bottom:12px;}
@@ -354,9 +381,7 @@ function studentField() {
       '<div class="tfs-dim" style="margin-top:6px;">Sign in to send sessions to students. This one will be saved on this device.</div></div>';
   }
   if (b && !st.picking) {
-    return '<div class="tfs-bound"><span><b>' + esc(b.name || 'Unnamed student') + '</b>' +
-      ' <span class="tfs-code">' + esc(b.code) + '</span></span>' +
-      '<button class="tfs-change" type="button" data-tfs="change">Change</button></div>';
+    return '';   // f29: in the header
   }
   return '<div class="tfs-stu"><label class="tfs-l" for="tfsStu">Student <b>· needed to send</b></label>' +
     '<input class="tfs-in" id="tfsStu" value="' + esc(st.query) + '" placeholder="Type a name or code" autocomplete="off" ' +
@@ -419,7 +444,7 @@ function line(k, label, val, sub, body) {
 function durationLine() {
   if (st.untimed) return '';
   const note = billingNote();
-  return line('dur', 'Duration', esc(st.minutes) + ' min', 'From the timer' + (note ? ' · ' + esc(note) : ''), () =>
+  return line('dur', 'Duration', esc(st.minutes) + ' min', esc(note), () =>
     '<div class="tfs-row"><input class="tfs-in tfs-min" id="tfsMin" inputmode="numeric" aria-label="Minutes" value="' + esc(st.minutes) + '">' +
       '<span>min</span></div>' +
     '<div class="tfs-dim" id="tfsBill">' + esc(note) + '</div>');
@@ -448,10 +473,10 @@ function strengthLine() {
     val = whole.computed + '% · ' + esc(strengthBand(whole.computed).label);
   } else val = '<span class="tfs-dim">Not enough recited to compute</span>';
   const sub = graded ? 'Your grade' + (whole.computed != null ? ' · computed ' + whole.computed + '%' : '')
-    : 'Computed · tap to add your own grade';
+    : '';
   return line('grade', 'Strength', val, sub, () =>
     window.TehfizGrades.rowsHtml(st.gradeParts, st.grades) +
-    '<div class="tfs-dim">A %, a band or both. Each is kept as you gave it, beside the computed score.</div>');
+    '<div class="tfs-dim">' + (graded ? '' : 'Computed from the mistakes. Tap to give your own. ') + 'A %, a band or both. Each is kept as you gave it, beside the computed score.</div>');
 }
 function recitedRanges() {
   return (segments || []).filter((sg) => sg.mode !== 'spot').map((sg) => segOrdered(sg))
@@ -500,14 +525,25 @@ function fromEditor(n, plan) {
   });
   n.extra = left; n.plan = plan;
 }
-function partRow(x, i) {
-  const p = x.p, what = p.label || p.text || (p.start ? describeRange(p.start, p.end) : '');
-  const how = x.heard === 'all' ? 'Heard' : x.heard === 'some' ? 'Heard in part' : 'Not heard';
-  const btn = x.state === 'done' ? 'Done' : x.state === 'repeat' ? 'Repeat' : x.rest ? 'Keep the rest' : 'Keep';
-  const now = x.state === 'keep' && x.rest ? ' · left: ' + x.rest.label : '';
-  return '<div class="tfs-seg tfs-part"><span><b>' + esc(p.mode === 'spot' ? 'Spot test' : stageName(p.type)) + '</b> · ' + esc(what) +
-    '<small class="tfs-dim" style="display:block">' + esc(how + now) + '</small></span>' +
-    '<button type="button" class="tfs-chip' + (x.state === 'done' ? '' : ' on') + '" data-tfs="nxpart" data-i="' + i + '" aria-label="' + esc(btn + '. Tap to change') + '">' + btn + '</button></div>';
+const partText = (p) => '<b>' + esc(p.mode === 'spot' ? 'Spot test' : stageName(p.type)) + '</b> · ' + esc(p.label || p.text || (p.start ? describeRange(p.start, p.end) : ''));
+/* f29: everything the student will prepare, in one list, each with a ×. */
+function nextRows(n) {
+  const row = (p, tag, set) => '<div class="tfs-seg tfs-item"><span>' + partText(p) + (tag ? '<small>' + tag + '</small>' : '') + '</span>' +
+    '<button type="button" class="tfs-del" ' + set + ' aria-label="Take off ' + esc(p.label || p.text || p.start || '') + '">×</button></div>';
+  return n.parts.map((x, i) => x.state === 'done' ? '' : row(x.state === 'keep' && x.rest ? x.rest : x.p,
+      x.state === 'repeat' ? 'Repeat' : x.rest ? 'Left from today' : 'Not heard today', 'data-tfs="nxpart" data-i="' + i + '" data-s="done"')).join('') +
+    n.extra.map((p, i) => row(p, '', 'data-tfs="nxdrop" data-i="' + i + '"')).join('');
+}
+/* What can come back from today: heard parts to repeat, others taken off. */
+function backRows(n) {
+  const rep = [], put = [];
+  n.parts.forEach((x, i) => {
+    const b = (p, to) => '<button type="button" id="tfsNx' + i + to + '" class="tfs-chip tfs-mini" data-tfs="nxpart" data-i="' + i + '" data-s="' + to + '">' + partText(p) + '</button>';
+    if (x.state === 'done' && x.heard !== 'all') put.push(b(x.rest || x.p, 'keep'));
+    if (x.state === 'done' && x.heard === 'all' || x.state === 'keep' && x.rest) rep.push(b(x.p, 'repeat'));
+  });
+  const r = (t, l) => l.length ? '<div class="tfs-row"><span class="tfs-dim">' + t + '</span>' + l.join('') + '</div>' : '';
+  return r('Put back', put) + r('Repeat from today', rep);
 }
 function suggestFor(P, id, pages) {
   const sug = P.suggestNext(id, pages);
@@ -538,13 +574,12 @@ function planState() {
     st.next = { sid: b.id, on: !st.wasSent, fromTimetable: s.fromTimetable, noPlan: !plan, at: s.at || 0, len: s.len || 30, replaces: null,
       parts, extra: kept ? [] : s.plan, planAt: kept ? 0 : s.planAt, plan: [], note: kept ? (w.note || '') : s.note };
     rebuildNext(st.next);
-    if (parts.length && !st.wasSent) st.open.next = true;
   } else if (st.next.noPlan && plan) {
     // The plan arrived after the form opened: fill whatever is still empty.
     const s = suggestFor(P, b.id, pages);
     st.next.noPlan = false;
     const w = P.workOf ? P.workOf(b.id) : null;
-    if (!st.next.parts.length && w) { st.next.parts = partsOf(w.plan); if (!st.wasSent) st.open.next = true; }
+    if (!st.next.parts.length && w) st.next.parts = partsOf(w.plan);
     if (!keptOf(st.next).length && !st.next.extra.length) { st.next.extra = s.plan; st.next.planAt = s.planAt; if (!st.next.note) st.next.note = s.note; }
     else if (w && !st.next.note) st.next.note = w.note || '';
     rebuildNext(st.next);
@@ -557,26 +592,23 @@ function nextWhen(n) {
   return T() ? T().whenText(n.at) : new Date(n.at).toLocaleString();
 }
 function stageName(id) { return typeof sessionTypeLabel === 'function' ? sessionTypeLabel(id) : id; }
-function nextLine(ps) {
+function nextCard(ps) {
   if (!ps) return '';
-  const n = st.next, b = bound(), nm = esc(b.name || b.code);
-  const what = T() ? esc(T().planText({ plan: n.plan }, stageName)) : '';
-  const on = n.on;
-  const val = !on ? '<span class="tfs-dim">' + (st.wasSent ? 'Left as it is' : 'Not changed') + '</span>' : n.at ? esc(nextWhen(n)) : 'No day set yet';
-  const sub = on ? (what || 'Nothing to prepare yet') : '';
-  const their = on && n.at && window.TehfizProfile && window.TehfizProfile.theirLine ? window.TehfizProfile.theirLine(b.id, n.at) : '';
-  return line('next', 'Next lesson', val, sub, () => n.on
-    ? (their ? '<div class="tfs-their">' + esc(their) + '</div>' : '') +
-      (n.parts.length ? '<div class="tfs-dim">What ' + nm + ' was to prepare. Tap to change what stays for next time.</div><div class="tfs-plan">' + n.parts.map(partRow).join('') + '</div>' : '') +
-      (n.extra.length ? (n.parts.length ? '<div class="tfs-dim">Added for next time</div>' : '') + '<div class="tfs-plan">' + n.extra.map((p) => '<div class="tfs-seg"><span><b>' + esc(p.mode === 'spot' ? 'Spot test' : stageName(p.type)) + '</b> · ' +
-        esc(p.label || p.text || (p.start ? p.start + '–' + p.end : '')) + '</span>' + (p.start ? '<span class="tfs-v">' + esc(p.start) + '</span>' : '') + '</div>').join('') + '</div>' : '') +
-      '<div class="tfs-row"><button type="button" class="tfs-chip" data-tfs="nxplan">' + (n.plan.length ? 'Add or change…' : 'Add what to prepare…') + '</button>' +
-        '<button type="button" class="tfs-chip" data-tfs="nxchange">' + (n.at ? 'Change day…' : 'Set a day…') + '</button>' +
-        (n.at ? '<button type="button" class="tfs-chip" data-tfs="nxnoday">No day yet</button>' : '') +
-        (!n.extra.length && window.TehfizProfile && window.TehfizProfile.suggestPlan ? '<button type="button" class="tfs-chip" data-tfs="nxsuggest">Suggest from the map</button>' : '') + '</div>' +
-      '<div class="tfs-dim">' + (n.at && n.fromTimetable ? 'The day is from ' + nm + '’s schedule. ' : '') +
-        'Shown to ' + nm + ' in their viewer. <button type="button" class="tfs-inl" data-tfs="nxoff">Leave it as it was</button></div>'
-    : '<button type="button" class="tfs-chip" data-tfs="nxon">' + (st.wasSent ? 'Change what is assigned' : 'Set what to prepare') + '</button>');
+  const n = st.next, b = bound();
+  const head = '<div class="tfs-title"><span class="tfs-h">Next lesson</span>';
+  if (!n.on) return '<section class="tfs-card tfs-next" aria-label="Next lesson">' + head + '</div><div class="tfs-row"><span class="tfs-dim">Left as it is</span>' +
+    '<button type="button" class="tfs-inl" data-tfs="nxon">Change it</button></div></section>';
+  const P = window.TehfizProfile, their = n.at && P && P.theirLine ? P.theirLine(b.id, n.at) : '';
+  const k = (l, body) => '<div class="tfs-k"><span class="tfs-rk">' + l + '</span><div>' + body + '</div></div>';
+  return '<section class="tfs-card tfs-next" aria-label="Next lesson">' + head +
+      (st.wasSent ? '<button type="button" class="tfs-inl" data-tfs="nxoff">Leave it as it was</button>' : '') + '</div>' +
+    k('Day', '<div class="tfs-seg"><span>' + (n.at ? esc(nextWhen(n)) : 'No day set yet') + (their ? '<small>' + esc(their) + '</small>' : '') + '</span>' +
+      '<button type="button" class="tfs-inl" data-tfs="nxchange">' + (n.at ? 'Change' : 'Set a day') + '</button></div>') +
+    k('To prepare', (nextRows(n) || '<div class="tfs-dim">Nothing yet</div>') +
+      '<div class="tfs-row"><button type="button" class="tfs-chip" data-tfs="nxplan">' + (n.plan.length ? 'Add or change…' : 'Add…') + '</button>' +
+        (!n.extra.length && P && P.suggestPlan ? '<button type="button" class="tfs-chip" data-tfs="nxsuggest" title="Suggest from the map">Suggest</button>' : '') + '</div>' +
+      backRows(n)) +
+  '</section>';
 }
 /* The lesson editor, for the next lesson: nothing is stored until the
    session is saved, so it hands the lesson back. */
@@ -606,14 +638,14 @@ function openNextEditor(only) {
       st.next.on = true;
       if (only !== 'time') { fromEditor(st.next, r.plan); st.next.note = r.note; }
       if (only !== 'plan') { if (r.at !== st.next.at) st.next.fromTimetable = false; Object.assign(st.next, { at: r.at, len: r.len, replaces: r.replaces || null }); }
-      st.open.next = true; render();
+      render();
     } });
 }
 function mapLine(ps) {
   const pv = ps && ps.pv;
   if (!pv || !pv.added.length) return '';
   return '<label class="tfs-r tfs-r-sw"><span class="tfs-rk">Map</span>' +
-    '<span class="tfs-rv">Add ' + esc(pv.addedText) + ' as the new lesson<small>Recited past the memorised part</small></span>' +
+    '<span class="tfs-rv">Add ' + esc(pv.addedText) + ' as the new lesson</span>' +
     '<input type="checkbox" class="tfs-sw" id="tfsMapOn"' + (st.mapOn ? ' checked' : '') + ' aria-label="Add to the map"></label>';
 }
 function noteLine() {
@@ -627,39 +659,36 @@ function heardRows() {
   const segs = (segments || []).map((sg) => segOrdered(sg)).filter((o) => keyValid(o.startKey));
   return segs.map((o) => {
     const range = keyValid(o.endKey) ? describeRange(o.startKey, o.endKey) : o.startKey.split(':').slice(0, 2).join(':') + ' → …';
-    const n = segVerseCount(o);
     return '<div class="tfs-seg"><span><b>' + esc(sessionTypeLabel(o.type || 'unassigned')) + '</b>' +
-      (o.mode === 'spot' ? ' (spot test)' : '') + ' · ' + esc(range) + '</span>' +
-      (n ? '<span class="tfs-v">' + n + ' v</span>' : '') + '</div>';
+      (o.mode === 'spot' ? ' (spot test)' : '') + ' · ' + esc(range) + '</span></div>';
   }).join('') || '<div class="tfs-dim">No range marked. The session is named from where the mistakes are.</div>';
 }
-function mistakeLine() {
+function mistakeRow() {
   const ms = mistakes || [];
-  if (!ms.length) return 'No mistakes — a clean recitation.';
   let taj = 0; const lv = {};
   ms.forEach((m) => {
     const cat = (getType(m.type) || {}).category;
     if (cat === 'tajweed') { taj++; return; }
     lv[m.correction || 'c0'] = (lv[m.correction || 'c0'] || 0) + 1;
   });
-  const parts = CORRECTION_TYPES.filter((c) => lv[c.id]).map((c) => c.shortLabel + ' · ' + lv[c.id]);
-  if (taj) parts.push('Tajweed · ' + taj);
-  return ms.length + ' mistake' + (ms.length === 1 ? '' : 's') + (parts.length ? ' — ' + parts.join(', ') : '');
+  const parts = CORRECTION_TYPES.filter((c) => lv[c.id]).map((c) => lv[c.id] + ' at ' + c.shortLabel);
+  if (taj) parts.push(taj + ' tajweed');
+  return '<div class="tfs-r tfs-r-plain"><span class="tfs-rk">Mistakes</span><span class="tfs-rv">' +
+    (!ms.length ? 'None' : parts.length === 1 ? esc(parts[0]) : ms.length + (parts.length ? ' · ' + esc(parts.join(', ')) : '')) + '</span></div>';
 }
 function titleHtml() {
-  if (st.renaming) {
-    return '<input class="tfs-in tfs-title-in" id="tfsSName" value="' + esc(st.name) + '" placeholder="' +
-      esc(st.autoName || 'Named from what was recited') + '" aria-label="Session name">';
-  }
-  return '<div class="tfs-title"><span>' + esc(st.name.trim() || st.autoName || 'This session') + '</span>' +
-    '<button type="button" class="tfs-inl" data-tfs="rename">✎ Rename</button></div>';
+  const nm = st.name.trim();
+  return '<div class="tfs-title"><span class="tfs-h">Today</span><span class="tfs-dim">' + esc(dateText()) + '</span>' +
+      (st.renaming ? '' : '<button type="button" class="tfs-inl" data-tfs="rename">' + (nm ? 'Rename' : 'Name it') + '</button>') + '</div>' +
+    (st.renaming ? '<input class="tfs-in tfs-title-in" id="tfsSName" value="' + esc(st.name) + '" placeholder="' +
+      esc(st.autoName || 'Named from what was recited') + '" aria-label="Session name">'
+      : nm ? '<div class="tfs-named">' + esc(nm) + '</div>' : '');
 }
 
 function dateText() {
   try {
     const d = sessionInstant();
-    const today = new Date().toDateString() === d.toDateString();
-    return (today ? 'Today, ' : '') + d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   } catch { return ''; }
 }
 
@@ -675,22 +704,21 @@ function sendLabel() {
 }
 
 function formHtml() {
-  const s = sendLabel();
+  const s = sendLabel(), b = bound();
   const ps = planState();
   return '<div class="tfs-grab"></div>' +
-    '<div class="tfs-head"><h2 id="tfsTitle">Finish session</h2>' +
+    '<div class="tfs-head"><div><h2 id="tfsTitle">Finish session</h2>' +
+      (b && canSync() && !st.picking ? '<div class="tfs-who">' + esc(b.name || b.code) + ' <button class="tfs-inl" type="button" data-tfs="change" aria-label="Change student">Change</button></div>' : '') + '</div>' +
       '<button class="tfs-x" type="button" data-tfs="close" aria-label="Back to the session">' + ICON_X + '</button></div>' +
     '<div class="tfs-body">' +
       (st.notice ? '<div class="tfs-notice" role="status">' + esc(st.notice) + '</div>' : '') +
       studentField() +
       durationAsk() +
-      '<div class="tfs-card">' +
-        '<div class="tfs-sum">' + titleHtml() +
-          '<div class="tfs-dim">' + esc(dateText()) + '</div>' +
-          heardRows() +
-          '<div class="tfs-mk">' + esc(mistakeLine()) + '</div></div>' +
-        '<div class="tfs-rows">' + durationLine() + strengthLine() + nextLine(ps) + mapLine(ps) + noteLine() + '</div>' +
-      '</div>' +
+      '<section class="tfs-card" aria-label="Today">' +
+        '<div class="tfs-sum">' + titleHtml() + heardRows() + '</div>' +
+        '<div class="tfs-rows">' + mistakeRow() + durationLine() + strengthLine() + mapLine(ps) + noteLine() + '</div>' +
+      '</section>' +
+      nextCard(ps) +
       (st.error ? '<div class="tfs-err" role="alert">' + esc(st.error) + '</div>' : '') +
     '</div>' +
     '<div class="tfs-foot">' +
@@ -1140,8 +1168,7 @@ document.addEventListener('click', (e) => {
   if (a === 'pick') return pickId(t.dataset.id);
   if (a === 'fold') {
     readForm(); const k = t.dataset.k;
-    // f13: one tap on Next lesson opens the lesson editor.
-    if (k === 'next' && st.next && window.TehfizLesson && !st.next.plan.length && !st.next.parts.length && !st.wasSent) { st.next.on = true; return openNextEditor(); } st.open[k] = !st.open[k]; render();
+    st.open[k] = !st.open[k]; render();
     const f = st.open[k] && { dur: 'tfsMin', note: 'tfsNote' }[k];
     if (f && $(f) && !compact()) $(f).focus();
     return;
@@ -1150,11 +1177,10 @@ document.addEventListener('click', (e) => {
   if (a === 'nxon' && st.next) { readForm(); st.next.on = true; render(); return; }
   if (a === 'nxchange' && st.next) { readForm(); return openNextEditor('time'); }
   if (a === 'nxplan' && st.next) { readForm(); return openNextEditor('plan'); }
-  if (a === 'nxnoday' && st.next) { readForm(); st.next.at = 0; st.next.replaces = null; render(); return; }
+  if (a === 'nxdrop' && st.next) { readForm(); st.next.extra.splice(+t.dataset.i, 1); rebuildNext(st.next); render(); return; }
   if (a === 'nxpart' && st.next) {
     readForm(); const x = st.next.parts[+t.dataset.i]; if (!x) return;
-    const go = x.heard === 'none' ? ['keep', 'done'] : x.heard === 'all' ? ['done', 'repeat'] : ['keep', 'repeat', 'done'];
-    x.state = go[(go.indexOf(x.state) + 1) % go.length]; rebuildNext(st.next); render(); return;
+    x.state = t.dataset.s; rebuildNext(st.next); render(); return;
   }
   if (a === 'nxsuggest' && st.next) {
     readForm();
@@ -1165,7 +1191,7 @@ document.addEventListener('click', (e) => {
     const kept = new Set(keptOf(st.next).map((p) => p.type));
     st.next.extra = plan.filter((p) => !kept.has(p.type)); st.next.planAt = 0; rebuildNext(st.next); render(); return;
   }
-  if (a === 'nxoff' && st.next) { readForm(); st.next.on = false; st.open.next = false; render(); return; }
+  if (a === 'nxoff' && st.next) { readForm(); st.next.on = false; render(); return; }
   if (a === 'create') return createFromQuery();
   if (a === 'mins') { readForm(); st.minutes = +t.dataset.n; st.error = ''; render(); return; }
   if (a === 'send') return doSend();

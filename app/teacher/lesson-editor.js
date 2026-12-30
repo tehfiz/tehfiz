@@ -1,6 +1,9 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   lesson-editor.js — TehfizLesson — le12
-   Loaded by the teacher app only, from /app/teacher/lesson-editor.js?v=le12.
+   lesson-editor.js — TehfizLesson — le13
+   Loaded by the teacher app only, from /app/teacher/lesson-editor.js?v=le13.
+
+   le13: the button that clears the day says "No day yet" when only the day is
+   being chosen.
 
    le12 (0036): what to recite on the next lesson is the student's assignment,
    kept apart from the date (TehfizProfile.saveWork). open() takes `work` (the
@@ -73,7 +76,7 @@
    ═══════════════════════════════════════════════════════════════════════ */
 (function () {
 'use strict';
-const TEHFIZ_LESSON_VERSION = 'le12';
+const TEHFIZ_LESSON_VERSION = 'le13';
 const K_HOURS = 'tehfiz_teach_hours';     // {from:'15:00', to:'21:00'} — optional, set in Settings
 const K_PLANS = 'tehfiz_cal_plans';       // the calendar's copy of every student's timetable
 const SNAP = 15;
@@ -377,7 +380,7 @@ function render() {
       '<div class="tle-foot">' +
         (ed.occ && ed.occ.kind === 'single' && ed.mode === 'save' && ed.only !== 'plan' ? '<button type="button" class="tle-link danger" data-tle="delete">Delete this lesson</button>' : '') +
         (ed.occ && ed.occ.kind === 'set' && ed.mode === 'save' && ed.only !== 'plan' ? '<button type="button" class="tle-link" data-tle="clearset">' + (ed.work ? 'Remove this day' : 'Remove these details') + '</button>' : '') +
-        (ed.onClear ? '<button type="button" class="tle-link" data-tle="clearnext">No next lesson</button>' : '') +
+        (ed.onClear ? '<button type="button" class="tle-link" data-tle="clearnext">' + (ed.only === 'time' ? 'No day yet' : 'No next lesson') + '</button>' : '') +
         '<span class="tle-sp"></span><button type="button" class="tle-btn" data-tle="cancel">Cancel</button>' +
         '<button type="button" class="tle-btn pri" data-tle="save">' + (ed.mode === 'draft' ? 'Done' : 'Save') + '</button></div>' +
     '</div></div>';
