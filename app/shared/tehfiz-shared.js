@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════
-   tehfiz-shared.js — s44
+   tehfiz-shared.js — s44b
    Loaded by BOTH apps (teacher /app/teacher/, viewer /app/student/) before
    their own scripts, from /app/shared/tehfiz-shared.js?v=<version>.
 
@@ -18,7 +18,7 @@
    · Nothing here may run against the page at load time: this file runs in the
      <head>, before <body> exists. Declarations and pure tables only.
    ═══════════════════════════════════════════════════════════════════════ */
-const TEHFIZ_SHARED_VERSION = 's44';
+const TEHFIZ_SHARED_VERSION = 's44b';
 
 /* s35 (Emad): a mouse drag that starts inside a window (selecting a code in its
    field, say) and ends outside it is not a click outside. The browser reports
@@ -2127,7 +2127,8 @@ async function flushPageIndex(){
 
 
 // Fetch multiple pages with concurrency limit — returns array in same order as input
-async function fetchPagesCached(pageNums, concurrency=8){
+// 30: a juz at once. Eight at a time made a new device wait four times over before the first page.
+async function fetchPagesCached(pageNums, concurrency=30){
   const results = new Array(pageNums.length);
   let next = 0;
   async function worker(){
@@ -2175,17 +2176,110 @@ async function fetchMushafPage(p){
 }
 
 const _qcfLoading = new Map();   // page → its load under way, so asking twice loads once
+const _qcfHeld = new Map();      // page → its font, here but not given to the document yet
 let _ownFontMisses = 0;          // our copies missing in a row: after three, go straight to the backup
+// Ask the document, not our own bookkeeping: check() is the only thing that
+// knows whether THIS document can actually render the face.
+const _qcfReady = pg => loadedQcfFonts.has(`qcf-p${pg}-v2`) && document.fonts.check(`12px 'qcf-p${pg}-v2'`);
+function _qcfGet(pg){
+  if(_qcfReady(pg) || _qcfHeld.has(pg)) return;
+  if(!_qcfLoading.has(pg)) _qcfLoading.set(pg, _loadQcfFont(pg, `qcf-p${pg}-v2`).finally(()=>_qcfLoading.delete(pg)));
+  return _qcfLoading.get(pg);
+}
+/* Giving the document a font makes the browser lay out every loaded page again,
+   and ten fonts given together cost the same as one. So they go in together:
+   one at a time, as they arrived, made auto-scroll jerk while a juz loaded. */
+function _qcfRelease(){
+  for(const [pg, ff] of _qcfHeld){ document.fonts.add(ff); loadedQcfFonts.add(`qcf-p${pg}-v2`); }
+  _qcfHeld.clear();
+}
 async function loadQcfFonts(pages){
-  await Promise.all(pages.map(pg=>{
-    const fname=`qcf-p${pg}-v2`;
-    // Ask the document, not our own bookkeeping: check() is the only thing that
-    // knows whether THIS document can actually render the face.
-    if(loadedQcfFonts.has(fname) && document.fonts.check(`12px '${fname}'`)) return;
-    if(!_qcfLoading.has(pg)) _qcfLoading.set(pg, _loadQcfFont(pg, fname).finally(()=>_qcfLoading.delete(pg)));
-    return _qcfLoading.get(pg);
+  await Promise.all(pages.map(_qcfGet));
+  if(pages.some(pg => _qcfHeld.has(pg))) _qcfRelease();
+}
+
+/* The pages of a juz that are not on the screen yet: nearest first, four at a
+   time, so the next page is not held up by the twenty after it. Their fonts go
+   in while the page stands still. While it moves they wait until all have come,
+   or until one of those pages is nearly in view. */
+let _qcfQuiet = 0, _qcfTick = 0, _mzMovedAt = -1e9;
+async function loadQcfFontsQuietly(pages){
+  _qcfQuiet++;
+  if(!_qcfTick) _qcfTick = setInterval(_qcfWatch, 200);
+  let i = 0;
+  await Promise.all(Array.from({length: 4}, async()=>{
+    while(i < pages.length){ const pg = pages[i++]; if(_juzStillOpen(pg)) await _qcfGet(pg); }
+  }));
+  _qcfQuiet--;
+}
+function _qcfWatch(){
+  if(!_qcfQuiet){ clearInterval(_qcfTick); _qcfTick = 0; _qcfRelease(); return; }
+  if(!_qcfHeld.size) return;
+  if(performance.now() - _mzMovedAt > 300){ _qcfRelease(); return; }
+  const pr = document.getElementById('pageContent')?.getBoundingClientRect();
+  for(const pg of pr ? _qcfHeld.keys() : []){
+    const r = document.getElementById(`pg-${pg}`)?.getBoundingClientRect();
+    if(r && r.bottom > pr.top - pr.height && r.top < pr.bottom + pr.height){ _qcfRelease(); return; }
+  }
+}
+// False once the reader has gone to another juz: the rest of the old one is not fetched.
+function _juzStillOpen(pg){
+  if(typeof _activeJuzs === 'undefined' || !_activeJuzs.length) return true;
+  return pg >= JUZ_PAGES[Math.min(..._activeJuzs)-1] - 1 && pg <= (JUZ_PAGES[Math.max(..._activeJuzs)] || 605);
+}
+
+/* The fonts of a juz about to be drawn. Opening one waits for the page being
+   opened and the next; a juz added above or below is off the screen, so it
+   waits for none. at: the page the reader is going to. */
+async function mzJuzFonts(pages, mode, at, start, end){
+  if(mode === 'prepend') at = end;
+  const list = pages.filter(p => p >= start-1 && p <= end+1)
+    .sort((a,b) => Math.abs(a-at) - Math.abs(b-at) || b-a);   // next page before the one behind
+  const now = mode === 'replace' ? 2 : 0;
+  if(now) await mzLoadFonts(list.slice(0, now));
+  mzLoadFonts(list.slice(now), true).catch(()=>{});
+  setTimeout(_mzAhead, 4000);
+}
+
+/* ── THE NEXT JUZ, FETCHED EARLY ──
+   Within eight pages of the end of what is loaded (or of its start, going up),
+   the words and fonts of the juz that comes next are put in the browser's
+   store, two at a time, so that it is added without waiting for the network.
+   Not with data saver on. Only the Madinah pages have a font each. */
+const AHEAD_PAGES = 8;
+const _aheadDone = new Set();
+let _aheadAt = 0, _aheadTimer = 0;
+async function _mzAhead(){
+  if(typeof _activeJuzs === 'undefined' || !_activeJuzs.length || mzIsIndoPak() || (window.TehfizTajweed && TehfizTajweed.on())) return;
+  if(navigator.onLine === false || navigator.connection?.saveData) return;
+  const pg = +(_posNavTopPage()?.id.slice(3) || 0);
+  if(!pg) return;
+  const up = pg < _aheadAt, lo = Math.min(..._activeJuzs), hi = Math.max(..._activeJuzs);
+  _aheadAt = pg;
+  const juz = !up && hi < 30 && mzJuzEnd(hi) - pg <= AHEAD_PAGES ? hi + 1
+            : up && lo > 1 && pg - JUZ_PAGES[lo-1] <= AHEAD_PAGES ? lo - 1 : 0;
+  if(!juz || _aheadDone.has(juz)) return;
+  _aheadDone.add(juz);
+  const list = [];
+  for(let p = JUZ_PAGES[juz-1]; p <= Math.min(604, mzJuzEnd(juz) + 1); p++) list.push(p);   // a juz can end on the next one's first page
+  if(juz < lo) list.reverse();
+  let i = 0;
+  await Promise.all([0, 1].map(async()=>{
+    while(i < list.length){
+      const p = list[i++];
+      try{
+        await fetchPageCached(p);
+        if(!_qcfReady(p) && !_qcfHeld.has(p)) await (await fetch(mushafFontUrl(p), {priority: 'low'})).arrayBuffer();
+      }catch{ _aheadDone.delete(juz); return; }
+    }
   }));
 }
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.getElementById('pageContent')?.addEventListener('scroll', ()=>{
+    _mzMovedAt = performance.now();
+    if(!_aheadTimer) _aheadTimer = setTimeout(()=>{ _aheadTimer = 0; _mzAhead(); }, 1000);
+  }, {passive: true});
+});
 async function _loadQcfFont(pg, fname){
   const own = _ownFontMisses < 3;
   for(const url of own ? [mushafFontUrl(pg), mushafFontBackupUrl(pg)] : [mushafFontBackupUrl(pg)]){
@@ -2193,8 +2287,7 @@ async function _loadQcfFont(pg, fname){
       const ff=new FontFace(fname,`url('${url}')`);
       ff.display='block';
       await ff.load();
-      document.fonts.add(ff);
-      loadedQcfFonts.add(fname);
+      _qcfHeld.set(pg, ff);
       if(own) _ownFontMisses = url.startsWith(MUSHAF_DIR) ? 0 : _ownFontMisses+1;
       return;
     }catch(e){ if(!url.startsWith(MUSHAF_DIR)) console.warn(`QCF font p${pg} failed:`,e); }
@@ -2376,8 +2469,8 @@ async function mzFetchPages(pages){
   setTimeout(_ipKeepOffline, 5000);
   return Promise.all(pages.map(_ipPage));
 }
-function mzLoadFonts(pages){
-  if(!mzIsIndoPak()) return loadQcfFonts(pages);
+function mzLoadFonts(pages, quietly){
+  if(!mzIsIndoPak()) return quietly ? loadQcfFontsQuietly(pages) : loadQcfFonts(pages);
   if(!_ipFontLoad){
     const ff = new FontFace(INDOPAK_FONT, `url('${INDOPAK_DIR}font.woff2${INDOPAK_TAG}')`);
     ff.display = 'block';

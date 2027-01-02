@@ -9,7 +9,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="tehfiz-version" content="v4_506c"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
+<meta name="tehfiz-version" content="v4_506d"><!-- p3: read by the update bar; vcheck keeps it equal to APP_VERSION -->
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <script>/* Theme and light/dark before first paint — see TehfizTheme and TehfizMode.
    Unknown or missing → Graphite, light. */
@@ -17,7 +17,7 @@
 if(t==='classic'||t==='lapis'||t==='mulberry')d.setAttribute('data-tz-theme',t);
 if(m==='dark'||((m==='device'||!m||(m!=='light'&&m!=='dark'))&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))d.setAttribute('data-tz-mode','dark');}catch(e){}})();</script>
 <link rel="stylesheet" href="/app/shared/tehfiz-shared.css?v=s34">
-<script src="/app/shared/tehfiz-shared.js?v=s44"></script>
+<script src="/app/shared/tehfiz-shared.js?v=s44b"></script>
 <!-- v4_374: the progress report, shared with the viewer, runs here too (TehfizProgress, progress.js). -->
 <script src="/app/shared/tehfiz-report.js?v=rp11"></script>
 <!-- v4_469: before anything reads a teacher's things on this device -->
@@ -1664,7 +1664,7 @@ body.seg-arming .word-btn:hover,body.seg-arming .qcf-word:hover{outline:2px soli
    font first. Scheherazade New is never loaded and Amiri only as a subset of
    a few letters, so the browser mixed fonts letter by letter: joins broke and
    marks such as the small zero (U+06DF) dropped out. Headers keep theirs. */
-@font-face{font-family:'UthmanicHafs';src:url('/app/shared/fonts/uthmanic-hafs-v22.woff2') format('woff2');font-display:swap;}
+@font-face{font-family:'UthmanicHafs';src:url('/app/shared/fonts/uthmanic-hafs-v22.woff2?v=1') format('woff2');font-display:swap;}
 
 /* SHORTCUTS MODAL TABS */
 /* .sc-tab (horizontal) retired — Help uses the .vtab-btn rail. */
@@ -2677,7 +2677,7 @@ body.compact-ui .quick-form::before{
    console as APP_VERSION, or grep the deployed HTML for it. Bumped on every
    saved build; vcheck.py asserts it matches the filename, so a forgotten bump
    fails the integrity check rather than shipping a lie. */
-const APP_VERSION = 'v4_506c';
+const APP_VERSION = 'v4_506d';
 window.APP_VERSION = APP_VERSION;
 console.info('Tehfiz teacher app ' + APP_VERSION);
 
@@ -4172,33 +4172,9 @@ async function loadJuz(juzNum, appendMode = 'replace') {
       const v2pages=new Set();
       newVerses.forEach(v=>(v.words||[]).forEach(w=>{if(w.v2_page)v2pages.add(w.v2_page);}));
       if(!v2pages.size) pageNums.forEach(p=>v2pages.add(p));
-      // FONTS: block on the first screen only, stream the rest.
-      //
-      // QCF v2 ships one font per mushaf page, averaging ~140 KB, so a 20-page
-      // juz is roughly 2.7 MB. Awaiting all of it before calling the renderer
-      // meant nothing appeared until the whole juz had downloaded — the very
-      // thing per-page loading was supposed to prevent. It survived only in the
-      // virtualized 3+ juz path, which almost nobody hits.
-      //
-      // Ordered by distance from where the reader will actually be looking, so
-      // the pages just below the fold arrive first as they scroll.
-      const willVirtualize = pageNums.length > (JUZ_PAGES[2] - JUZ_PAGES[0]); // 3+ juz threshold
-      if(!willVirtualize || appendMode !== 'replace'){
-        const anchor = (appendMode === 'replace' && _jumpTargetPage) ? _jumpTargetPage : startPage;
-        const ordered = [...v2pages].sort((a,b) => Math.abs(a-anchor) - Math.abs(b-anchor) || b-a);   // next page before the one behind
-        // One page fills most of the panel at normal zoom, so 1 would paint
-        // fastest; 2 costs ~140 KB more and covers the case where the reader
-        // scrolls immediately, before the streamed remainder has landed. Drop to
-        // 1 if first paint matters more than that.
-        const FIRST_PAINT_PAGES = 2;
-        await mzLoadFonts(ordered.slice(0, FIRST_PAINT_PAGES));
-        // Deliberately NOT awaited. ff.display is 'block', so a page whose face
-        // has not landed shows nothing for a moment and then fills in, rather
-        // than flashing a fallback — and the reader is not held at a spinner
-        // for two and a half megabytes they cannot see yet.
-        const rest = ordered.slice(FIRST_PAINT_PAGES);
-        if(rest.length) mzLoadFonts(rest).catch(()=>{});
-      }
+      // FONTS: wait for the first screen only; the rest follow (mzJuzFonts, shared file).
+      if(pageNums.length <= JUZ_PAGES[2] - JUZ_PAGES[0] || appendMode !== 'replace')   // 3+ juz load theirs as they show
+        await mzJuzFonts([...v2pages], appendMode, _jumpTargetPage || startPage, startPage, endPage);
       renderMushafFromQuranCom(juzNum, pageMap, startPage, endPage, hizbByVerse, null, appendMode);
     }catch(err){
       console.error(err);
